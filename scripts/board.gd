@@ -1,19 +1,25 @@
 extends Node3D
-## Tablero de ganchos para un tipo de llave.
+## Tablero de ganchos para un tipo de llave. Al llenarse se archiva y queda vacío.
+
+signal filled(board)
 
 const KF = preload("res://scripts/key_factory.gd")
 const COLS := 16
 const ROWS := 6
 const CAP := COLS * ROWS
 
+var zone := 0
 var type_idx := 0
-var count := 0
-var _reserved := 0
+var count := 0          # llaves colgadas en total en este tablero
+var _reserved := 0      # llaves en el aire hacia este tablero
 var _mm: MultiMesh
 var _label: Label3D
+var _sub: Label3D
+var _panel: MeshInstance3D
 
 
-func setup(t: int) -> void:
+func setup(z: int, t: int) -> void:
+	zone = z
 	type_idx = t
 
 
@@ -21,7 +27,7 @@ func _ready() -> void:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.42, 0.26, 0.15)
 	wood.roughness = 0.85
-	_add_box(Vector3(2.5, 2.2, 0.08), Vector3(0, 1.38, -0.04), wood)
+	_panel = _add_box(Vector3(2.5, 2.2, 0.08), Vector3(0, 1.38, -0.04), wood)
 	_add_box(Vector3(0.12, 2.6, 0.12), Vector3(-1.3, 1.3, -0.06), wood)
 	_add_box(Vector3(0.12, 2.6, 0.12), Vector3(1.3, 1.3, -0.06), wood)
 
@@ -29,7 +35,7 @@ func _ready() -> void:
 	plate.albedo_color = KF.type_color(type_idx)
 	plate.metallic = 0.3
 	plate.roughness = 0.4
-	_add_box(Vector3(1.6, 0.34, 0.06), Vector3(0, 2.68, 0.0), plate)
+	_add_box(Vector3(1.7, 0.34, 0.06), Vector3(0, 2.68, 0.0), plate)
 
 	_label = Label3D.new()
 	_label.font_size = 72
@@ -39,9 +45,15 @@ func _ready() -> void:
 	_label.outline_modulate = Color(1, 1, 1, 0.9)
 	_label.position = Vector3(0, 2.68, 0.04)
 	add_child(_label)
-	_update_label()
+	_sub = Label3D.new()
+	_sub.font_size = 48
+	_sub.pixel_size = 0.0035
+	_sub.outline_size = 10
+	_sub.modulate = Color(1, 0.93, 0.8)
+	_sub.outline_modulate = Color(0.14, 0.09, 0.2)
+	_sub.position = Vector3(0, 0.12, 0.06)
+	add_child(_sub)
 
-	# Ganchos
 	var hook_mm := MultiMesh.new()
 	hook_mm.transform_format = MultiMesh.TRANSFORM_3D
 	var hook := CylinderMesh.new()
@@ -53,8 +65,7 @@ func _ready() -> void:
 	hook_mm.mesh = hook
 	hook_mm.instance_count = CAP
 	for i in CAP:
-		var hp := _hook_pos(i)
-		hook_mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, PI / 2), hp + Vector3(0, 0, 0.0)))
+		hook_mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, PI / 2), _hook_pos(i)))
 	var hook_mi := MultiMeshInstance3D.new()
 	hook_mi.multimesh = hook_mm
 	var hm := StandardMaterial3D.new()
@@ -63,18 +74,16 @@ func _ready() -> void:
 	hook_mi.material_override = hm
 	add_child(hook_mi)
 
-	# Llaves colgadas
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
 	_mm.mesh = KF.key_mesh()
 	_mm.instance_count = CAP
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 100 + type_idx
+	rng.seed = 100 + type_idx + zone * 10
 	for i in CAP:
 		_mm.set_instance_transform(i, _slot_local(i))
 		_mm.set_instance_color(i, KF.type_color(type_idx).darkened(rng.randf_range(0.0, 0.2)))
-	_mm.visible_instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = _mm
 	mmi.material_override = KF.multimesh_material()
@@ -90,9 +99,10 @@ func _ready() -> void:
 	cs.position = Vector3(0, 1.5, 0)
 	body.add_child(cs)
 	add_child(body)
+	_refresh()
 
 
-func _add_box(size: Vector3, pos: Vector3, mat: Material) -> void:
+func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -100,6 +110,7 @@ func _add_box(size: Vector3, pos: Vector3, mat: Material) -> void:
 	mi.material_override = mat
 	mi.position = pos
 	add_child(mi)
+	return mi
 
 
 func _hook_pos(i: int) -> Vector3:
@@ -115,18 +126,53 @@ func _slot_local(i: int) -> Transform3D:
 	return Transform3D(b, _hook_pos(i) + Vector3(0, -0.06, 0.04))
 
 
-## Reserva el siguiente gancho y devuelve su transform global (para la animación).
+## Reserva el siguiente gancho libre y devuelve su transform global (para la animación).
 func reserve_slot() -> Transform3D:
-	var t := global_transform * _slot_local(_reserved)
+	var t := global_transform * _slot_local((count + _reserved) % CAP)
 	_reserved += 1
 	return t
 
 
-func add_key() -> void:
+## Llega una llave a mano (después de volar). Devuelve true si el tablero se llenó.
+func add_key() -> bool:
+	_reserved = maxi(0, _reserved - 1)
 	count += 1
-	_mm.visible_instance_count = mini(count, CAP)
-	_update_label()
+	_refresh()
+	if count % CAP == 0:
+		_archive_fx()
+		filled.emit(self)
+		return true
+	return false
 
 
-func _update_label() -> void:
-	_label.text = "%s · %d" % [KF.type_name(type_idx), count]
+## Suma muchas llaves de golpe (máquinas). Devuelve cuántos tableros se completaron.
+func add_bulk(n: int) -> int:
+	if n <= 0:
+		return 0
+	var before := int(count / CAP)
+	count += n
+	_refresh()
+	var done := int(count / CAP) - before
+	if done > 0:
+		_archive_fx()
+	return done
+
+
+func set_count(n: int) -> void:
+	count = n
+	_refresh()
+
+
+func _refresh() -> void:
+	if _mm == null:
+		return
+	_mm.visible_instance_count = count % CAP
+	_label.text = KF.type_name(type_idx)
+	var archived := int(count / CAP)
+	_sub.text = "%d colgadas" % count if archived == 0 else "%d colgadas · %d tableros archivados" % [count, archived]
+
+
+func _archive_fx() -> void:
+	var tw := create_tween()
+	tw.tween_property(_panel, "scale", Vector3(1.06, 1.06, 1.0), 0.08)
+	tw.tween_property(_panel, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

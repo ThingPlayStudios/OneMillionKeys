@@ -12,13 +12,15 @@ config_version=5
 
 config/name="Un millón de llaves"
 config/description="Prototipo: agarrar y colgar llaves en el ático de Don Mateo."
-run/main_scene="res://main.tscn"
+run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 

@@ -1,0 +1,74 @@
+# Plan de desarrollo — Un millón de llaves
+
+Basado en el GDD (`docs/gdd.html`) y el PDF del concepto. Motor: Godot 4.7, renderer Compatibility.
+Meta: demo para Steam Next Fest y lanzamiento a $3.99. 6 hitos de ~1 semana cada uno.
+
+Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer tú (o tu amigo)
+
+---
+
+## Hito 1 — El bucle básico (semana 1)
+- ✅ Agarrar llaves del montón y colgarlas en el tablero de su tipo
+- ✅ Contador gigante, dinero, racha, llaves volando al gancho
+- ✅ La montaña se encoge a medida que se ordena
+- ✅ Estado del juego separado + guardado automático (cada 10 s y al salir)
+- ✅ Tablero completo: campana, se archiva y empieza vacío
+- ⬜ 👤 Probar el "feel" de agarrar y colgar y anotar qué se siente lento o aburrido
+
+## Hito 2 — Las 300 mejoras (semana 2)
+- ✅ Cargar `data/mejoras.json` (las 300 balanceadas) con requisitos y zona
+- ✅ Aplicar los efectos: agarre, velocidad, viaje, imán, automatización, pago, rareza, racha
+- ✅ Panel de mejoras (Tab) por rama, con costo, estado y requisito
+- ⬜ Árbol visual con forma de llave (reemplaza la lista)
+- ⬜ Rebalancear con datos reales de partidas (el sim supone un jugador "ideal")
+
+## Hito 3 — Zonas y máquinas (semana 3)
+- ✅ 6 zonas (2k / 18k / 80k / 150k / 250k / 500k), cada una más grande que la anterior
+- ✅ Al ordenar el 80 % se abre la puerta a la siguiente zona
+- ✅ Tipos de llave por zona: Plana y Candado (Z1), Paleta (Z2), Coche (Z3), Seguridad (Z4)
+- ✅ Automatización: llaves que vuelan solas a los tableros según llaves/min
+- ✅ Viaje rápido entre zonas (teclas 1–6, "tubo neumático")
+- ⬜ Máquinas visibles: imán de herradura, carretilla, tubos, grúa, llaves con patitas, ratones
+- ⬜ 👤 Modelos low poly en Blender (Claude puede generar los simples por script)
+
+## Hito 4 — El alma (semana 4)
+- ✅ Notas de Mateo al abrir cada zona
+- ✅ Llaves misteriosas → baúles → Recuerdos (40 en el juego) + 3 por zona
+- ✅ Rama Oficio pagada con Recuerdos; la última mejora abre la Puerta del Fondo (pantalla de final con texto)
+- ✅ Efectos de sonido generados por código (tintineo, error, campana, compra)
+- ⬜ Escena final: el banco de trabajo de 1961, el delantal y la llave de la tienda
+- ⬜ 👤 Música (buscar en itch.io con licencia comercial o encargarla)
+
+## Hito 5 — Presentación (semana 5)
+- ✅ Menú principal con logo (Continuar / Nueva partida / Opciones / Salir)
+- ⬜ Fuentes del juego (Luckiest Guy + Nunito, licencia OFL) — falta descargarlas
+- ✅ Opciones: volumen, sensibilidad del mouse, pantalla completa
+- ⬜ Logros de Steam (Steamworks GDExtension) y tabla de speedrun
+- ⬜ 👤 Página de Steam "Próximamente" + cápsulas (Claude prepara textos e imágenes)
+
+## Hito 6 — Pulido y demo (semana 6)
+- ⬜ Partículas, sacudida de cámara, números flotantes de dinero
+- ⬜ Optimizar para gráficas integradas (ya va en Compatibility + MultiMesh)
+- ⬜ Demo con zonas 1–2 para Next Fest
+- ⬜ 👤 Playtest con 5–10 amigos, grabar clips para TikTok
+- ⬜ Exportar .exe y subir a Steam (👤 cuenta de Steamworks, pago de $100, banco, W-8BEN)
+
+---
+
+## Estado al 2 de diciembre de 2026
+Hecho en esta tanda: zonas 1–6 jugables de punta a punta, 300 mejoras conectadas, máquinas, baúles,
+notas de Mateo, sonidos, guardado y menú principal. Prueba automática: OK.
+
+**Lo siguiente (en orden):**
+1. 👤 Jugar 15–20 min y anotar qué se siente lento, aburrido o roto.
+2. Rebalancear la capacidad de la mano: con muchas mejoras llega a ~180 llaves (demasiado).
+3. Fuentes del juego (Luckiest Guy + Nunito) para que el HUD se vea como el logo.
+4. Máquinas visibles en el mundo (imán, carretilla, tubos, grúa, llaves con patitas, ratones).
+5. Árbol de mejoras con forma de llave en lugar de la lista.
+
+## Cómo probar sin abrir el editor
+```
+Godot --headless --path . main.tscn -- --selftest                  # prueba la lógica
+Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (start|boards|panel|zone3)
+Godot --path . -- --shot=menu.png                                   # captura del menú
+```

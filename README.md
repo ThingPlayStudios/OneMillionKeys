@@ -1,25 +1,29 @@
-# Un millón de llaves — prototipo
+# Un millón de llaves
 
-Godot 4.7 (renderer Compatibility, pensado para correr en gráficas integradas).
+Juego incremental en primera persona: ordenar el millón de llaves del ático de Don Mateo.
+Godot 4.7 (renderer Compatibility, corre bien en gráficas integradas).
 
-## Abrir
-Godot → Importar → elegir `project.godot` → F5 para jugar.
+## Abrir y jugar
+Godot → Importar → `project.godot` → F5. Arranca en el menú principal.
 
 ## Controles
-- WASD moverse · Mouse mirar · Click agarrar / colgar
-- 1 2 3 comprar mejoras · Esc soltar el mouse · F9 (debug) +$500
+- WASD moverse · Mouse mirar · Click agarrar de la montaña / colgar en el tablero
+- Tab mejoras · 1–6 viajar entre zonas abiertas · Esc pausa (M = guardar y volver al menú)
+- F9 (debug) dinero x2
 
 ## Estructura
-- `scripts/main.gd` — mundo (ático), HUD, reglas de la zona 1, mejoras de prueba
-- `scripts/pile.gd` — montaña de llaves (MultiMesh, se encoge)
-- `scripts/board.gd` — tablero de ganchos por tipo de llave
-- `scripts/player.gd` — primera persona
-- `scripts/key_factory.gd` — malla low poly de la llave y colores por tipo
-- `data/mejoras-300.csv` — las 300 mejoras balanceadas (aún no conectadas)
-- `docs/` — PDF del concepto
+- `menu.tscn` / `scripts/menu.gd` — menú principal y opciones
+- `main.tscn` / `scripts/main.gd` — el juego: mundo de 6 zonas, reglas, HUD, máquinas, baúles
+- `scripts/zones.gd` — tamaños de zona, tipos de llave y textos de Mateo
+- `scripts/upgrades.gd` — carga `data/mejoras.json` (300 mejoras) y calcula efectos
+- `scripts/upgrade_panel.gd` — panel de mejoras (Tab)
+- `scripts/game_state.gd` — partida guardada (`user://partida.json`)
+- `scripts/pile.gd`, `board.gd`, `player.gd`, `key_factory.gd`, `sfx.gd`
+- `assets/` — fondo y logo del menú (exportados de `docs/menu-principal.html`)
+- `docs/` — plan (`PLAN.md`), GDD, PDF del concepto, CSV de mejoras (Godot ignora esta carpeta)
 
-## Pruebas sin abrir el editor
+## Pruebas
 ```
-Godot --headless --path . -- --selftest
-Godot --path . -- --shot=captura.png --pose=boards
+Godot --headless --path . main.tscn -- --selftest
+Godot --path . main.tscn -- --shot=captura.png --pose=zone3
 ```

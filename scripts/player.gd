@@ -10,6 +10,7 @@ var _pitch := 0.0
 
 
 func _ready() -> void:
+	sensitivity = load("res://scripts/game_state.gd").mouse_sens
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -32,6 +33,18 @@ func _ready() -> void:
 	hand = Node3D.new()
 	hand.position = Vector3(0.36, -0.3, -0.6)
 	cam.add_child(hand)
+
+
+func set_reach(r: float) -> void:
+	ray.target_position = Vector3(0, 0, -r)
+
+
+func teleport(pos: Vector3) -> void:
+	global_position = pos
+	rotation.y = 0.0
+	_pitch = 0.0
+	cam.rotation.x = 0.0
+	velocity = Vector3.ZERO
 
 
 func _unhandled_input(event: InputEvent) -> void:

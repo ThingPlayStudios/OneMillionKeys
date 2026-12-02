@@ -100,7 +100,7 @@
 <rect width="1920" height="1080" fill="url(#leftShade)"/>
 
 <!-- ======= LOGO ======= -->
-<g transform="translate(110 70)" filter="url(#sh)">
+<g id="logo" transform="translate(110 70)" filter="url(#sh)">
   <!-- llave gigante detrás del texto -->
   <g transform="translate(70 172) rotate(-4)">
     <circle r="62" fill="none" stroke="#24131F" stroke-width="44"/>
@@ -133,7 +133,7 @@
 <g id="menu" transform="translate(150 470)"></g>
 
 <!-- nota de Mateo -->
-<g transform="translate(1530 960) rotate(4)" filter="url(#sh)">
+<g id="note" transform="translate(1530 960) rotate(4)" filter="url(#sh)">
   <rect x="-10" y="-150" width="330" height="190" fill="#FFF6C9" stroke="#C9B26A" stroke-width="2"/>
   <rect x="110" y="-166" width="96" height="30" fill="#F0B33A" opacity=".65" transform="rotate(-4 158 -150)"/>
   <text x="10" y="-100" class="cv" font-size="36" fill="#3A2E14">Muchacho: el ático no</text>
@@ -142,7 +142,7 @@
 </g>
 
 <!-- barra inferior -->
-<g class="nu" font-size="22" fill="#F7EFE0" opacity=".85">
+<g id="bar" class="nu" font-size="22" fill="#F7EFE0" opacity=".85">
   <text x="150" y="1040">Demo · v0.1</text>
   <g transform="translate(620 1012)">
     <rect x="0" y="0" width="46" height="36" rx="8" fill="none" stroke="#F7EFE0" stroke-width="3"/><text x="23" y="26" text-anchor="middle" font-size="18">↑↓</text>
@@ -207,6 +207,12 @@ items.forEach(([t,sub,sel],i)=>{
     const kg=el("g",{transform:`translate(40 ${h/2}) scale(.42)`},g);el("use",{href:"#key",x:-22,y:-22,width:124,height:44,color:"#24131F"},kg);}
   y+=h+18;
 });
+// modos para exportar a Godot: #bg (sin logo ni menú) y #logo (solo el logo, fondo transparente)
+const mode=location.hash.slice(1);
+if(mode==="bg"){["logo","menu","bar"].forEach(id=>document.getElementById(id).style.display="none")}
+if(mode==="logo"){const s=document.getElementById("s");[...s.children].forEach(c=>{if(c.tagName!=="defs"&&c.id!=="logo")c.style.display="none"});
+ s.setAttribute("viewBox","70 20 960 440");s.style.width="1800px";s.style.maxWidth="none";s.style.margin="0";
+ document.documentElement.style.background="transparent";document.body.style.background="transparent"}
 </script>
 </body>
 </html>

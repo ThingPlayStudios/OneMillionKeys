@@ -1,0 +1,115 @@
+extends RefCounted
+## Todo lo que se guarda de una partida.
+
+const SAVE_PATH := "user://partida.json"
+const Zones = preload("res://scripts/zones.gd")
+
+## El menú lo pone en true para empezar de cero.
+static var start_new := false
+## Sensibilidad del mouse (la pone el menú de opciones).
+static var mouse_sens := 0.0025
+
+var money := 0.0
+var recuerdos := 0
+var owned: Array = []
+var sorted_zone: Array = [0, 0, 0, 0, 0, 0]
+var board_counts: Array = []      # [zona][tipo] llaves colgadas en ese tablero
+var unlocked := 1                 # zonas abiertas
+var zones_done: Array = [false, false, false, false, false, false]
+var chests_found: Array = [0, 0, 0, 0, 0, 0]
+var pending_mystery: Array = []   # zonas con una llave misteriosa esperando en la montaña
+var chest_note_idx := 0
+var play_time := 0.0
+var finished := false
+
+
+func _init() -> void:
+	for z in 6:
+		var row := []
+		for t in 5:
+			row.append(0)
+		board_counts.append(row)
+
+
+func total_sorted() -> int:
+	var s := 0
+	for v in sorted_zone:
+		s += int(v)
+	return s
+
+
+func to_dict() -> Dictionary:
+	return {
+		"v": 1, "money": money, "recuerdos": recuerdos, "owned": owned,
+		"sorted_zone": sorted_zone, "board_counts": board_counts, "unlocked": unlocked,
+		"zones_done": zones_done, "chests_found": chests_found, "pending_mystery": pending_mystery,
+		"chest_note_idx": chest_note_idx, "play_time": play_time, "finished": finished,
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	money = float(d.get("money", 0.0))
+	recuerdos = int(d.get("recuerdos", 0))
+	owned = (d.get("owned", []) as Array).map(func(x): return int(x))
+	sorted_zone = (d.get("sorted_zone", sorted_zone) as Array).map(func(x): return int(x))
+	var bc: Array = d.get("board_counts", board_counts)
+	for z in mini(6, bc.size()):
+		for t in mini(5, (bc[z] as Array).size()):
+			board_counts[z][t] = int(bc[z][t])
+	unlocked = int(d.get("unlocked", 1))
+	zones_done = d.get("zones_done", zones_done)
+	chests_found = (d.get("chests_found", chests_found) as Array).map(func(x): return int(x))
+	pending_mystery = (d.get("pending_mystery", []) as Array).map(func(x): return int(x))
+	chest_note_idx = int(d.get("chest_note_idx", 0))
+	play_time = float(d.get("play_time", 0.0))
+	finished = bool(d.get("finished", false))
+
+
+func save() -> void:
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(to_dict()))
+
+
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+static func delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+## Devuelve una partida cargada, o null si no hay.
+static func load_saved():
+	if not has_save():
+		return null
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return null
+	var gs = (load("res://scripts/game_state.gd") as GDScript).new()
+	gs.from_dict(d)
+	return gs
+
+
+## Texto corto para el botón Continuar del menú.
+static func summary() -> String:
+	var gs = load_saved()
+	if gs == null:
+		return ""
+	var z: int = gs.unlocked - 1
+	var n: int = gs.total_sorted()
+	return "Zona %d · %s / 1,000,000 llaves" % [z + 1, _fmt(n)]
+
+
+static func _fmt(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	var c := 0
+	for i in range(s.length() - 1, -1, -1):
+		out = s[i] + out
+		c += 1
+		if c % 3 == 0 and i > 0:
+			out = "," + out
+	return out

@@ -1,10 +1,14 @@
 extends RefCounted
 ## Malla y materiales compartidos de las llaves (low poly, hechas por código).
 
+const MYSTERY := -1
+
 const TYPES = [
 	{"name": "Plana", "color": Color(0.95, 0.76, 0.27)},
-	{"name": "Candado", "color": Color(0.66, 0.72, 0.80)},
+	{"name": "Candado", "color": Color(0.70, 0.75, 0.83)},
 	{"name": "Paleta", "color": Color(0.90, 0.46, 0.24)},
+	{"name": "Coche", "color": Color(0.27, 0.33, 0.52)},
+	{"name": "Seguridad", "color": Color(0.85, 0.27, 0.36)},
 ]
 
 static var _mesh: ArrayMesh = null
@@ -49,16 +53,24 @@ static func multimesh_material() -> StandardMaterial3D:
 static func solid_material(type_idx: int) -> StandardMaterial3D:
 	if not _solid.has(type_idx):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = TYPES[type_idx]["color"]
+		m.albedo_color = type_color(type_idx)
 		m.metallic = 0.35
 		m.roughness = 0.38
+		if type_idx == MYSTERY:
+			m.emission_enabled = true
+			m.emission = Color(0.3, 1.0, 0.6)
+			m.emission_energy_multiplier = 1.8
 		_solid[type_idx] = m
 	return _solid[type_idx]
 
 
 static func type_color(type_idx: int) -> Color:
+	if type_idx == MYSTERY:
+		return Color(0.45, 1.0, 0.7)
 	return TYPES[type_idx]["color"]
 
 
 static func type_name(type_idx: int) -> String:
+	if type_idx == MYSTERY:
+		return "Misteriosa"
 	return TYPES[type_idx]["name"]
