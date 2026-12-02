@@ -40,6 +40,31 @@ static func key_mesh() -> ArrayMesh:
 	return _mesh
 
 
+static var _mesh_lo: ArrayMesh = null
+
+
+## Versión barata (~80 triángulos) para las decenas de miles de llaves de la montaña.
+static func key_mesh_lo() -> ArrayMesh:
+	if _mesh_lo != null:
+		return _mesh_lo
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bow := TorusMesh.new()
+	bow.inner_radius = 0.04
+	bow.outer_radius = 0.085
+	bow.rings = 8
+	bow.ring_segments = 3
+	st.append_from(bow, 0, Transform3D.IDENTITY)
+	var shaft := BoxMesh.new()
+	shaft.size = Vector3(0.24, 0.024, 0.036)
+	st.append_from(shaft, 0, Transform3D(Basis.IDENTITY, Vector3(0.2, 0.0, 0.0)))
+	var tooth := BoxMesh.new()
+	tooth.size = Vector3(0.05, 0.024, 0.04)
+	st.append_from(tooth, 0, Transform3D(Basis.IDENTITY, Vector3(0.25, 0.0, 0.035)))
+	_mesh_lo = st.commit()
+	return _mesh_lo
+
+
 ## Material para MultiMesh: toma el color de cada instancia.
 static func multimesh_material() -> StandardMaterial3D:
 	if _mm_mat == null:
