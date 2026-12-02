@@ -1,0 +1,433 @@
+<title>Un Millón de Llaves</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de lectura (~68ch) con bandas anchas para zonas y árbol; tarjetas con forma de etiqueta de llave solo en los nodos del árbol. */
+:root{
+  --bg:#EDF1EE; --surface:#F8FAF8; --ink:#1B2521; --muted:#5A6862; --line:#C8D2CC;
+  --brass:#946313; --verdigris:#2C7464; --paper:#FBF6E6; --paper-ink:#3A2E14;
+  --b-manos:#B0561A; --b-carga:#6A579A; --b-imanes:#B2333F; --b-tableros:#2C7464; --b-vivas:#336FA3; --b-oficio:#946313;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --f-hand:"Caveat", "Segoe Print", cursive;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111917; --surface:#18221F; --ink:#E5EBE6; --muted:#9AA9A2; --line:#2B3934;
+  --brass:#DAA545; --verdigris:#62B6A2; --paper:#2A2517; --paper-ink:#F0E4C2;
+  --b-manos:#E5904E; --b-carga:#A898DA; --b-imanes:#EA7480; --b-tableros:#62B6A2; --b-vivas:#7DB1DE; --b-oficio:#DAA545;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#111917; --surface:#18221F; --ink:#E5EBE6; --muted:#9AA9A2; --line:#2B3934;
+  --brass:#DAA545; --verdigris:#62B6A2; --paper:#2A2517; --paper-ink:#F0E4C2;
+  --b-manos:#E5904E; --b-carga:#A898DA; --b-imanes:#EA7480; --b-tableros:#62B6A2; --b-vivas:#7DB1DE; --b-oficio:#DAA545;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 64px}
+.wrap{max-width:1120px;margin:0 auto}
+.read{max-width:68ch}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.1;margin:0}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:800}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section{padding-block:56px 8px;display:grid;gap:20px}
+section + section{border-top:1px solid var(--line);margin-top:40px}
+.lede{color:var(--muted);font-size:1.02rem}
+a{color:var(--verdigris)}
+
+/* HERO */
+.hero{padding-block:48px 8px;display:grid;gap:22px}
+.hero h1{font-size:clamp(2.6rem,8vw,5.2rem);font-weight:800;letter-spacing:-.02em}
+.hero .pitch{font-size:clamp(1.05rem,2.2vw,1.3rem);max-width:52ch}
+.counter{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.counter .num{font-family:var(--f-mono);font-weight:600;font-size:clamp(2rem,7vw,4rem);color:var(--brass);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.counter .lbl{font-family:var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:.8rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.facts div{background:var(--surface);padding:12px 14px;display:grid;gap:2px;min-width:0}
+.facts dt{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+
+/* PERSONAJES */
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.cast div{display:grid;gap:4px;padding-top:12px;border-top:2px solid var(--ink)}
+.cast b{font-family:var(--f-display);font-size:1.1rem}
+.cast span{color:var(--muted);font-size:.95rem}
+.secret{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px 22px;display:grid;gap:10px}
+.secret q{font-family:var(--f-hand);font-size:1.5rem;color:var(--brass);quotes:none;line-height:1.2}
+
+/* NOTAS */
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.note{background:var(--paper);color:var(--paper-ink);padding:16px 18px 14px;border-radius:2px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 6px 14px -8px rgba(0,0,0,.35);display:grid;gap:8px;align-content:start}
+.note:nth-child(3n+1){transform:rotate(-.6deg)} .note:nth-child(3n+2){transform:rotate(.5deg)}
+.note .trig{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.note .txt{font-family:var(--f-hand);font-size:1.45rem;line-height:1.15}
+.note.shaky .txt{letter-spacing:.04em;transform:skewX(-4deg)}
+.note .fn{font-size:.78rem;font-family:var(--f-mono);opacity:.8}
+@media (prefers-reduced-motion: reduce){.note{transform:none!important}}
+
+/* ZONAS */
+.zbar{display:flex;height:30px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.zbar div{min-width:4px;border-right:1px solid var(--bg)}
+.zbar-legend{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.75rem;color:var(--muted)}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.zone{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:8px;align-content:start}
+.zone header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.zone .zn{font-family:var(--f-mono);font-size:.75rem;color:var(--muted)}
+.zone .keys{font-family:var(--f-mono);font-weight:600;color:var(--brass)}
+.zone dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.9rem}
+.zone dt{color:var(--muted)} .zone dd{margin:0}
+.callout{border-left:3px solid var(--verdigris);padding:4px 0 4px 14px;color:var(--ink)}
+
+/* BUCLE */
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.loop span.step{font-family:var(--f-mono);font-weight:600;border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:var(--surface)}
+.loop span.arr{color:var(--muted)}
+.loop span.step.auto{border-color:var(--verdigris);color:var(--verdigris)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid var(--line)}
+
+/* ÁRBOL */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.9rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;border:3px solid currentColor;display:inline-block}
+.detail{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px;display:grid;gap:6px;box-shadow:0 8px 20px -14px rgba(0,0,0,.5)}
+.detail .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.detail h3{font-size:1.25rem}
+.detail .tag{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.detail .meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.88rem;color:var(--muted)}
+.detail .meta b{color:var(--ink);font-weight:600}
+.detail .why{font-size:.9rem;color:var(--muted)}
+.tree-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.tree{display:grid;grid-template-columns:96px repeat(6,minmax(158px,1fr));min-width:1060px;position:relative}
+.tree .bh{padding:14px 10px 10px;text-align:center;font-family:var(--f-display);font-weight:700;border-bottom:1px solid var(--line);position:relative;z-index:2;background:var(--surface)}
+.tree .bh small{display:block;font-family:var(--f-mono);font-weight:400;font-size:.68rem;color:var(--muted);letter-spacing:.05em}
+.tree .zl{padding:12px 10px;border-right:1px solid var(--line);font-family:var(--f-mono);font-size:.72rem;color:var(--muted);display:grid;align-content:start;gap:2px}
+.tree .zl b{color:var(--ink);font-family:var(--f-display);font-size:.95rem}
+.tree .row-line{grid-column:1 / -1;border-top:1px dashed var(--line);height:0}
+.tree .cell{padding:12px 10px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:1;min-width:0}
+.tree .spine{z-index:0;justify-self:center;width:2px;background:var(--line)}
+.ktag{all:unset;cursor:pointer;display:grid;gap:3px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px 10px 10px 22px;padding:9px 10px 9px 30px;position:relative;font-size:.8rem;line-height:1.3;min-width:0}
+.ktag::before{content:"";position:absolute;left:9px;top:11px;width:10px;height:10px;border-radius:50%;border:3px solid var(--c);background:var(--surface)}
+.ktag b{font-family:var(--f-body);font-weight:600;font-size:.86rem}
+.ktag .c{font-family:var(--f-mono);color:var(--c);font-weight:600;font-size:.75rem}
+.ktag .e{color:var(--muted)}
+.ktag:hover{border-color:var(--c)}
+.ktag:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.ktag[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.ktag.big{border-style:solid;border-width:2px}
+.ktag.big b::after{content:" ★";color:var(--c)}
+
+/* PLAN */
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;counter-reset:w}
+.weeks div{border-top:3px solid var(--brass);padding-top:10px;display:grid;gap:4px;align-content:start}
+.weeks b{font-family:var(--f-mono);font-size:.8rem;color:var(--brass)}
+.weeks span{font-size:.92rem}
+ul.clean{margin:0;padding-left:1.1em;display:grid;gap:6px}
+footer{margin-top:48px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Documento de diseño · v0.1 · título provisional</p>
+  <h1>Un millón de llaves</h1>
+  <p class="pitch">Primer día de trabajo en una cerrajería de barrio. Don Mateo te manda a ordenar el depósito del ático. La puerta es chiquita. Adentro hay un millón de llaves.</p>
+  <div class="counter"><span class="num" id="cnt">1,000,000</span><span class="lbl">llaves sin ordenar</span></div>
+  <dl class="facts">
+    <div><dt>Género</dt><dd>Incremental en 1ª persona</dd></div>
+    <div><dt>Precio</dt><dd class="mono">$3.99 <span style="color:var(--muted);font-weight:400">(lanzamiento $2.99)</span></dd></div>
+    <div><dt>Duración</dt><dd>2–3 h + modo libre</dd></div>
+    <div><dt>Desarrollo</dt><dd>~6 semanas, 1 persona</dd></div>
+    <div><dt>Referencia</dt><dd>One Million Coins · $2.49 · 2 h</dd></div>
+  </dl>
+</header>
+
+<section id="historia">
+  <p class="eyebrow">1 · La historia</p>
+  <h2>Ordenar el depósito es ordenar la vida de Mateo</h2>
+  <p class="read lede">Empieza como comedia de oficina y termina con ternura. La historia nunca interrumpe el juego: llega por notas, fotos y objetos dentro de baúles. Quien solo quiere vaciar el contador puede ignorarla; quien la sigue encuentra un final que vale la pena contar.</p>
+  <div class="cast">
+    <div><b>Tú</b><span>El aprendiz nuevo. Nunca se ve tu cara. Solo tus manos, tu mandil y lo que cargas.</span></div>
+    <div><b>Don Mateo, 87 años</b><span>Cerrajero desde 1961. Nunca aparece en pantalla: te habla con notas que llegan por un tubo neumático desde la tienda.</span></div>
+    <div><b>Elena</b><span>Su esposa, ya fallecida. Aparece en fotos, cartas y en las cajas de mudanza de la zona 3.</span></div>
+    <div><b>Los ratones del ático</b><span>Viven en el depósito desde siempre. Si les pagas en queso, te ayudan a ordenar. Son tu primera automatización con personalidad.</span></div>
+  </div>
+  <div class="secret">
+    <p class="eyebrow">El secreto</p>
+    <p class="read">Mateo guardó una copia de cada llave que hizo en 64 años: casas, la escuela, el cine, la iglesia, coches, candados, diarios. El ático creció con cada una, por eso es más grande por dentro. Ahora a Mateo se le olvidan las cosas, y el depósito está igual que su memoria: todo revuelto. Cada zona que ordenas es una década de su vida que vuelve a su lugar.</p>
+    <q>“Una llave es la confianza de alguien. Alguien se tiene que acordar.”</q>
+    <p class="read" style="color:var(--muted);font-size:.92rem">Regla de tono: nunca se nombra una enfermedad. El jugador lo entiende por cómo cambian las notas.</p>
+  </div>
+  <div class="read" style="display:grid;gap:8px">
+    <h3>El final</h3>
+    <p>Con el millón ordenado y la <b>Firma del maestro</b>, se abre la Puerta del Fondo. Detrás no hay un tesoro: está el banco de trabajo original de 1961, chiquito y con una lámpara encendida. Sobre él, el mandil de Mateo, la llave de la tienda y una última nota. Los créditos pasan mientras todas las llaves brillan en sus tableros.</p>
+    <p><b>Después del final:</b> <i>Turno libre</i> (el pueblo sigue mandando llaves, sin límite) y tabla de <i>speedrun</i> de Steam con el tiempo para ordenar el millón.</p>
+  </div>
+</section>
+
+<section id="notas">
+  <p class="eyebrow">2 · Notas de Mateo</p>
+  <h2>La historia avanza con tu progreso</h2>
+  <p class="read lede">Cada nota se activa por un hito y cumple una función: enseña, hace reír o cuenta la historia. Así la progresión numérica y la narrativa son lo mismo.</p>
+  <div class="notes" id="notesList"></div>
+</section>
+
+<section id="zonas">
+  <p class="eyebrow">3 · El depósito</p>
+  <h2>Seis zonas, seis épocas, un millón de llaves</h2>
+  <p class="read lede">Cada zona es más grande que la anterior y corresponde a una época de la vida de Mateo. La barra está a escala: la mitad del juego ocurre en El Fondo.</p>
+  <div style="display:grid;gap:6px">
+    <div class="zbar" id="zbar" role="img" aria-label="Proporción de llaves por zona"></div>
+    <div class="zbar-legend"><span>0</span><span>500,000</span><span>1,000,000</span></div>
+  </div>
+  <div class="zones" id="zonesList"></div>
+  <p class="callout read">Al ordenar el <b>80 %</b> de una zona, aparece su <b>Llave de zona</b> brillando en la montaña y abre la puerta a la siguiente. El 20 % restante se queda ahí y tus máquinas lo siguen ordenando. Para el final hacen falta las 1,000,000.</p>
+</section>
+
+<section id="mecanicas">
+  <p class="eyebrow">4 · Mecánicas</p>
+  <h2>El bucle principal</h2>
+  <div class="loop" aria-label="Bucle de juego">
+    <span class="step">Agarrar</span><span class="arr">→</span>
+    <span class="step">Cargar</span><span class="arr">→</span>
+    <span class="step">Colgar en su tablero</span><span class="arr">→</span>
+    <span class="step">Cobrar</span><span class="arr">→</span>
+    <span class="step">Mejorar</span><span class="arr">→</span>
+    <span class="step auto">Automatizar</span>
+  </div>
+  <ul class="clean read">
+    <li>Cada tablero acepta <b>un tipo de llave</b>. Si cuelgas una en el tablero equivocado, rebota y se pierde el combo.</li>
+    <li><b>Combo de orden:</b> llaves correctas seguidas suben el pago de ×1 a ×3.</li>
+    <li>Cuando un tablero se llena, se archiva solo y deja uno vacío. El momento de “tablero completo” es el clip para TikTok.</li>
+    <li><b>Dos monedas:</b> <i>Sueldo</i> ($) por ordenar, para casi todo el árbol, y <i>Recuerdos</i> por abrir baúles y terminar zonas, para la rama Oficio.</li>
+  </ul>
+  <div class="two">
+    <div style="display:grid;gap:10px">
+      <h3>Tipos de llave (uno por tablero)</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Tipo</th><th>Aparece</th><th>Qué es</th></tr></thead>
+        <tbody>
+          <tr><td>Plana</td><td class="n">Zona 1</td><td>Casas y departamentos</td></tr>
+          <tr><td>Candado</td><td class="n">Zona 1</td><td>Chiquitas, se agarran muchas</td></tr>
+          <tr><td>Paleta</td><td class="n">Zona 2</td><td>Antigua de puerta, larga y pesada</td></tr>
+          <tr><td>Coche</td><td class="n">Zona 3</td><td>Con cabeza de plástico</td></tr>
+          <tr><td>Seguridad</td><td class="n">Zona 4</td><td>Con puntos, de edificios y bancos</td></tr>
+        </tbody></table></div>
+    </div>
+    <div style="display:grid;gap:10px">
+      <h3>Rareza</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Rareza</th><th>Frecuencia</th><th>Pago</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:#C9B27A"></span>Común (latón, plata)</td><td class="n">casi todas</td><td class="n">×1</td></tr>
+          <tr><td><span class="swatch" style="background:#C06A3C"></span>Rara (cobre)</td><td class="n">1 en 200</td><td class="n">×10</td></tr>
+          <tr><td><span class="swatch" style="background:#E2B53A"></span>Antigua (oro)</td><td class="n">1 en 2,000</td><td class="n">×50</td></tr>
+          <tr><td><span class="swatch" style="background:#62B6A2"></span>Misteriosa (brilla)</td><td class="n">40 fijas</td><td>Abre un baúl: 1 Recuerdo + objeto</td></tr>
+        </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="arbol">
+  <p class="eyebrow">5 · Árbol de mejoras</p>
+  <h2>Seis ramas, de las manos a la magia</h2>
+  <p class="read lede">Las filas son las zonas donde se desbloquea cada mejora. La progresión va de manual (arriba) a automático (abajo). Las mejoras con ★ son máquinas grandes: el “momento wow” de cada zona. Toca una etiqueta para ver los detalles.</p>
+  <div class="legend" id="legend"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="tree-scroll"><div class="tree" id="tree"></div></div>
+  <p class="read" style="color:var(--muted);font-size:.9rem">Los precios son un punto de partida para balancear con una hoja de cálculo y playtests. Las mejoras con niveles suben ×2.5 de precio por nivel salvo que se indique otra cosa.</p>
+</section>
+
+<section id="ritmo">
+  <p class="eyebrow">6 · Ritmo y economía</p>
+  <h2>Algo nuevo cada 2 a 4 minutos</h2>
+  <p class="read lede">Cada zona exige un ritmo de llaves por minuto que solo se alcanza con su máquina grande. Si el jugador puede pasar una zona sin comprarla, está mal balanceado.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Zona</th><th>Llaves</th><th>Minutos</th><th>Ritmo necesario</th><th>Motor principal</th><th>Precio mejoras</th></tr></thead>
+    <tbody id="paceBody"></tbody>
+  </table></div>
+  <div class="read" style="display:grid;gap:8px">
+    <h3>Nota técnica</h3>
+    <p>Un millón de llaves con física no corre en ninguna PC. Las montañas son modelos que se encogen según el contador, solo unos cientos de llaves cerca del jugador tienen física, y las de los tableros se dibujan con <i>GPU instancing</i>. El contador es un número; lo que se ve es teatro.</p>
+  </div>
+</section>
+
+<section id="diferencia">
+  <p class="eyebrow">7 · Posicionamiento</p>
+  <h2>Por qué no es otro clon</h2>
+  <ul class="clean read">
+    <li><b>Ordenar en vez de vaciar.</b> Cada llave tiene un lugar; eso satisface más que hacer desaparecer una montaña.</li>
+    <li><b>Historia con final.</b> One Million Coins no tiene ninguna. Aquí el contador también cuenta una vida.</li>
+    <li><b>Sorpresas frecuentes.</b> 40 baúles, notas y llaves raras rompen la rutina.</li>
+    <li><b>Llaves vivas y ratones.</b> La automatización tiene personalidad y se ve bien en video.</li>
+    <li><b>Gancho para el tráiler:</b> una puerta de ático chiquita se abre y aparece un depósito infinito.</li>
+  </ul>
+</section>
+
+<section id="plan">
+  <p class="eyebrow">8 · Plan de producción</p>
+  <h2>Seis semanas a la demo</h2>
+  <div class="weeks">
+    <div><b>Semana 1</b><span>Prototipo del bucle: agarrar, cargar, colgar y el contador. Montañas que se encogen. Publicar la página de Steam “Próximamente”.</span></div>
+    <div><b>Semana 2</b><span>Economía, interfaz del árbol, ramas Manos, Carga y Tableros. Zonas 1 y 2.</span></div>
+    <div><b>Semana 3</b><span>Imanes, carretilla y tubos. Zonas 3 y 4. Primeros clips para TikTok y Shorts.</span></div>
+    <div><b>Semana 4</b><span>Llaves andantes, ratones, electroimán. Zonas 5 y 6 y el final.</span></div>
+    <div><b>Semana 5</b><span>Notas, 40 baúles, recuerdos, música y el sonido de las llaves al colgarse.</span></div>
+    <div><b>Semana 6</b><span>Balance, logros, tabla de speedrun, demo para Next Fest y tráiler.</span></div>
+  </div>
+</section>
+
+<footer>Un millón de llaves · documento de diseño v0.1 · El nombre en inglés “One Million Keys” ya lo usa un prototipo en itch.io; revisar antes de registrar la página de Steam.</footer>
+</div>
+
+<script>
+const BR = [
+  {id:"manos",    name:"Manos",       sub:"agarre manual"},
+  {id:"carga",    name:"Carga",       sub:"capacidad y movimiento"},
+  {id:"imanes",   name:"Imanes",      sub:"atraer llaves"},
+  {id:"tableros", name:"Tableros",    sub:"orden y pago"},
+  {id:"vivas",    name:"Llaves vivas",sub:"automatización"},
+  {id:"oficio",   name:"Oficio",      sub:"se paga con Recuerdos"}
+];
+const ZONES = [
+  {n:1,name:"El Rellano",keys:2000,era:"Llaves de hoy (2010–2026)",types:"Plana, Candado",unl:"Manos, Bolsillos, Tableros",chests:2,min:8,rate:"250",motor:"A mano",price:"$10 – $300"},
+  {n:2,name:"La Estantería",keys:18000,era:"1990–2010",types:"+ Paleta",unl:"Imanes, Llavero, Combo",chests:4,min:15,rate:"1,200",motor:"Imanes",price:"$500 – $3k"},
+  {n:3,name:"Las Cajas de Mudanza",keys:80000,era:"1970–1990, la vida con Elena",types:"+ Coche",unl:"Carretilla, Tubos, Silbato",chests:6,min:20,rate:"4,000",motor:"Carretilla + tubos",price:"$8k – $40k"},
+  {n:4,name:"El Archivo del Pueblo",keys:150000,era:"La escuela, el cine, la iglesia",types:"+ Seguridad",unl:"Cinta, Llaves andantes, Ratones",chests:8,min:25,rate:"6,000",motor:"Cinta + andantes + ratones",price:"$50k – $200k"},
+  {n:5,name:"La Vitrina",keys:250000,era:"Llaves raras: relojes, cajas de música, diarios",types:"Todas, más raras",unl:"Electroimán, Desfile",chests:10,min:25,rate:"10,000",motor:"Electroimán + desfile",price:"$400k – $1.5M"},
+  {n:6,name:"El Fondo",keys:500000,era:"1961: la primera llave",types:"Todas",unl:"Imán maestro, Montacargas, Clasificadora",chests:10,min:30,rate:"17,000",motor:"Imán maestro + clasificadora",price:"$3M – $6M"}
+];
+const NOTES = [
+  {t:"Al empezar",x:"Primer día. Ordena el depósito del ático. Vuelvo a las 5. —M.<br>PD: no abras la puerta del fondo.",f:"Tutorial · objetivo"},
+  {t:"100 llaves",x:"¿Todavía no terminas? Es un ático chiquito.",f:"Humor"},
+  {t:"Entras a la zona 2",x:"Ah, sí. Es un poquito más grande por dentro. Detalle menor.",f:"Humor · revelación"},
+  {t:"Primer baúl",x:"Ese baúl era de Elena. Si encuentras la foto azul, no la dobles.",f:"Historia · enseña baúles"},
+  {t:"Entras a la zona 3",x:"No las ordenes por orden alfabético. Ya lo intenté en 1987.",f:"Humor"},
+  {t:"Entras a la zona 4",x:"Cada puerta de este pueblo pasó por mis manos. Guardé todas las copias. Alguien se tiene que acordar.",f:"Historia · el secreto"},
+  {t:"Entras a la zona 5",x:"¿Cómo te llamabas? Perdona. Sigue, vas muy bien.",f:"Historia · giro",shaky:true},
+  {t:"Entras a la zona 6",x:"Cuando todo esté en su lugar, yo también voy a estar en mi lugar.",f:"Historia · anticipa el final",shaky:true},
+  {t:"Final",x:"Ahora la tienda tiene quien se acuerde. Abrimos a las 9. —M.",f:"Cierre"}
+];
+// zone = fila donde se desbloquea
+const NODES = [
+  {b:"manos",z:1,n:"Manos de aprendiz",c:"$10",e:"Agarras 1 → 5 llaves por clic",lv:"5 niveles",req:"—",w:"La primera compra. Debe sentirse en el primer minuto."},
+  {b:"manos",z:1,n:"Pulso firme",c:"$40",e:"+20 % velocidad de agarre",lv:"3 niveles",req:"—",w:"Acelera el ritmo sin cambiar el bucle."},
+  {b:"manos",z:2,n:"Ojo de cerrajero",c:"$1.5k",e:"Raras y misteriosas brillan a 10 m",lv:"1",req:"Manos de aprendiz Nv 3",w:"Convierte la montaña en una búsqueda del tesoro."},
+  {b:"manos",z:3,n:"Puñado",c:"$8k",e:"Agarre de 10 → 100 llaves",lv:"5 niveles",req:"Manos de aprendiz Nv 5",w:"Mantiene útil la mano cuando llegan las máquinas."},
+  {b:"manos",z:4,n:"Brazos largos",c:"$60k",e:"+2 m de alcance",lv:"3 niveles",req:"Puñado Nv 2",w:"Menos caminar, más agarrar."},
+  {b:"manos",z:5,n:"Mano maestra",c:"$700k",e:"Mantén el clic: agarre continuo",lv:"1",req:"Brazos largos Nv 3",w:"Recompensa final para quien disfruta lo manual."},
+
+  {b:"carga",z:1,n:"Bolsillos",c:"$25",e:"Capacidad 10 → 40",lv:"3 niveles",req:"—",w:"Primer límite que el jugador siente."},
+  {b:"carga",z:2,n:"Llavero de anillo",c:"$800",e:"Capacidad 100",lv:"1",req:"Bolsillos Nv 3",w:"Objeto icónico del oficio."},
+  {b:"carga",z:2,n:"Mandil de cuero",c:"$3k",e:"Capacidad 250 → 600 y +10 % velocidad",lv:"3 niveles",req:"Llavero de anillo",w:"El aprendiz empieza a parecer cerrajero."},
+  {b:"carga",z:3,n:"Carretilla",c:"$20k",e:"Capacidad 2,000; se vacía en los tubos",lv:"1",req:"Mandil Nv 2",w:"★ Primer salto grande de escala.",big:true},
+  {b:"carga",z:4,n:"Patines del ático",c:"$80k",e:"+25 % velocidad al caminar",lv:"3 niveles",req:"Carretilla",w:"Humor físico; las zonas ya son enormes."},
+  {b:"carga",z:5,n:"Carrito de depósito",c:"$500k",e:"Capacidad 10,000; empuja montañas",lv:"1",req:"Patines Nv 2",w:"Abre caminos a baúles escondidos."},
+  {b:"carga",z:6,n:"Montacargas",c:"$4M",e:"Capacidad 50,000; se maneja",lv:"1",req:"Carrito de depósito",w:"★ Manejar un montacargas dentro de un ático.",big:true},
+
+  {b:"imanes",z:2,n:"Imán de herradura",c:"$1k",e:"Atrae llaves en 1.5 m hacia ti",lv:"3 niveles (+1 m)",req:"Entrar a zona 2",w:"★ La máquina grande de la zona 2.",big:true},
+  {b:"imanes",z:2,n:"Imán de latón",c:"$2.5k",e:"Solo atrae latón, con el doble de radio",lv:"1",req:"Imán de herradura",w:"Primer imán que ya ordena, no solo junta."},
+  {b:"imanes",z:3,n:"Imán selectivo",c:"$15k",e:"Eliges una forma y atrae solo esa",lv:"1",req:"Imán de latón",w:"Hace fácil mantener el combo ×3."},
+  {b:"imanes",z:3,n:"Imán en la carretilla",c:"$35k",e:"La carretilla atrae sola mientras caminas",lv:"1",req:"Carretilla",w:"Une dos ramas: Carga e Imanes."},
+  {b:"imanes",z:4,n:"Imán de tablero",c:"$150k",e:"Cada tablero atrae su tipo en 3 m",lv:"3 niveles",req:"Imán selectivo",w:"Las llaves vuelan solas a su tablero."},
+  {b:"imanes",z:5,n:"Electroimán de grúa",c:"$1.2M",e:"Grúa del techo levanta 1,000 por pasada",lv:"3 niveles",req:"Imán de tablero Nv 2",w:"★ Momento wow de la zona 5.",big:true},
+  {b:"imanes",z:6,n:"Imán maestro",c:"$6M",e:"Cada 60 s ordena el 5 % de lo que queda en la zona",lv:"1",req:"Electroimán Nv 3",w:"★ Cierra la curva: el millón llega en tiempo razonable.",big:true},
+
+  {b:"tableros",z:1,n:"Más ganchos",c:"$50",e:"+1 tablero por nivel",lv:"5 niveles",req:"—",w:"Más tableros = menos caminar."},
+  {b:"tableros",z:1,n:"Tarifa por llave",c:"$100",e:"Pago ×1.5 por nivel",lv:"10 niveles (×3 precio)",req:"—",w:"El multiplicador base de toda la economía."},
+  {b:"tableros",z:2,n:"Combo de orden",c:"$2k",e:"Correctas seguidas: pago ×1 → ×3",lv:"1",req:"Tarifa Nv 2",w:"Premia precisión; castiga ordenar a lo loco."},
+  {b:"tableros",z:3,n:"Tubos clasificadores",c:"$25k",e:"Vacías el llavero en una tolva y los tubos reparten",lv:"1",req:"Combo de orden",w:"★ Ya no cuelgas a mano: la máquina grande de la zona 3.",big:true},
+  {b:"tableros",z:4,n:"Cinta transportadora",c:"$90k",e:"Lleva llaves de la montaña a los tubos: 5 → 20/s",lv:"3 niveles",req:"Tubos clasificadores",w:"★ Primer ingreso pasivo real.",big:true},
+  {b:"tableros",z:5,n:"Tablero completo",c:"$400k",e:"Tablero lleno se archiva solo y paga ×10",lv:"1",req:"Cinta Nv 2",w:"Hace sonar el momento más satisfactorio."},
+  {b:"tableros",z:6,n:"Clasificadora de Mateo",c:"$3M",e:"Máquina de 1961 restaurada: 300 llaves/s",lv:"1",req:"3 piezas de los baúles de la zona 6",w:"★ Une historia y progreso: la reparas con piezas de su pasado.",big:true},
+
+  {b:"vivas",z:3,n:"Silbato",c:"$10k",e:"Silbas y las llaves cercanas saltan hacia ti",lv:"1",req:"Encontrarlo en un baúl",w:"Primera señal de que el ático es mágico."},
+  {b:"vivas",z:4,n:"Llaves andantes",c:"$50k",e:"Llaves comunes caminan solas: 1 → 15/s",lv:"5 niveles",req:"Silbato",w:"★ La imagen del tráiler: llaves con patitas.",big:true},
+  {b:"vivas",z:4,n:"Ratones aprendices",c:"$120k",e:"Cada ratón ordena 2 llaves/s; hasta 20",lv:"20 ratones (×1.4 precio)",req:"Llaves andantes Nv 1",w:"Automatización con personalidad. Se pagan en queso."},
+  {b:"vivas",z:5,n:"Desfile",c:"$800k",e:"Cada 2 min, 2,000 llaves marchan a su tablero",lv:"3 niveles",req:"Ratones x10",w:"Espectáculo periódico; bueno para clips."},
+  {b:"vivas",z:6,n:"Las llaves recuerdan",c:"$5M",e:"Andantes ×4; las raras también caminan",lv:"1",req:"Desfile Nv 3",w:"El ático se ordena solo, como la memoria de Mateo."},
+
+  {b:"oficio",z:2,n:"Lupa de Mateo",c:"1 recuerdo",e:"Muestra qué baúl abre cada llave misteriosa",lv:"1",req:"Abrir el primer baúl",w:"Enseña que los Recuerdos sirven."},
+  {b:"oficio",z:3,n:"Libreta de Mateo",c:"3 recuerdos",e:"Mapa de baúles y contador por zona",lv:"1",req:"Lupa de Mateo",w:"Ayuda a completistas."},
+  {b:"oficio",z:3,n:"Ganzúa",c:"5 recuerdos",e:"Abre un baúl sin su llave cada 5 min",lv:"1",req:"Lupa de Mateo",w:"Evita frustración si no encuentras una misteriosa."},
+  {b:"oficio",z:4,n:"Delantal de Mateo",c:"8 recuerdos",e:"+25 % a todo el sueldo",lv:"1",req:"Libreta o Ganzúa",w:"Recompensa emocional y numérica."},
+  {b:"oficio",z:5,n:"Duplicadora",c:"12 recuerdos",e:"Raras y antiguas pagan ×3",lv:"1",req:"Delantal de Mateo",w:"Hace valiosa la caza de rarezas tarde en el juego."},
+  {b:"oficio",z:6,n:"La firma del maestro",c:"20 recuerdos",e:"Abre la Puerta del Fondo (final)",lv:"1",req:"Zonas 1–5 al 100 %",w:"★ La llave del final. Hay 58 recuerdos en total, así que no hace falta abrir todo.",big:true}
+];
+
+const $ = s => document.querySelector(s);
+const color = b => `var(--b-${b})`;
+
+// notas
+$("#notesList").innerHTML = NOTES.map(n => `<article class="note${n.shaky?' shaky':''}"><span class="trig">${n.t}</span><p class="txt">${n.x}</p><span class="fn">${n.f}</span></article>`).join("");
+
+// barra y zonas
+const zcol = ["var(--b-manos)","var(--b-carga)","var(--b-imanes)","var(--b-tableros)","var(--b-vivas)","var(--b-oficio)"];
+$("#zbar").innerHTML = ZONES.map((z,i)=>`<div title="Zona ${z.n}: ${z.keys.toLocaleString('en-US')}" style="flex:${z.keys} 0 0;background:${zcol[i]}"></div>`).join("");
+$("#zonesList").innerHTML = ZONES.map((z,i)=>`<article class="zone" style="border-top:4px solid ${zcol[i]}">
+  <header><h3>${z.name}</h3><span class="zn">Zona ${z.n}</span></header>
+  <span class="keys">${z.keys.toLocaleString('en-US')} llaves</span>
+  <dl><dt>Época</dt><dd>${z.era}</dd><dt>Tipos</dt><dd>${z.types}</dd><dt>Desbloquea</dt><dd>${z.unl}</dd><dt>Baúles</dt><dd class="mono">${z.chests}</dd><dt>Objetivo</dt><dd class="mono">~${z.min} min</dd></dl>
+</article>`).join("");
+
+// ritmo
+$("#paceBody").innerHTML = ZONES.map(z=>`<tr><td>${z.n} · ${z.name}</td><td class="n">${z.keys.toLocaleString('en-US')}</td><td class="n">${z.min}</td><td class="n">${z.rate} / min</td><td>${z.motor}</td><td class="n">${z.price}</td></tr>`).join("")
+  + `<tr><td><b>Total</b></td><td class="n"><b>1,000,000</b></td><td class="n"><b>~123</b></td><td></td><td>40 baúles · 58 recuerdos</td><td></td></tr>`;
+
+// leyenda
+$("#legend").innerHTML = BR.map(b=>`<span style="color:${color(b.id)}"><i></i><span style="color:var(--ink)">${b.name}</span></span>`).join("");
+
+// árbol
+const tree = $("#tree");
+let html = `<div class="bh" style="grid-column:1;grid-row:1"></div>`;
+BR.forEach((b,i)=>{ html += `<div class="bh" style="grid-column:${i+2};grid-row:1;color:${color(b.id)}">${b.name}<small>${b.sub}</small></div>`; });
+ZONES.forEach((z,zi)=>{
+  const row = zi+2;
+  html += `<div class="zl" style="grid-column:1;grid-row:${row}">Zona ${z.n}<b>${z.name}</b></div>`;
+  BR.forEach((b,bi)=>{
+    const nodes = NODES.map((n,idx)=>({...n,idx})).filter(n=>n.b===b.id && n.z===z.n);
+    html += `<div class="cell" style="grid-column:${bi+2};grid-row:${row};${zi? 'border-top:1px dashed var(--line);':''}">` +
+      nodes.map(n=>`<button class="ktag${n.big?' big':''}" style="--c:${color(n.b)}" data-i="${n.idx}" aria-pressed="false"><b>${n.n}</b><span class="c">${n.c}</span><span class="e">${n.e}</span></button>`).join("") + `</div>`;
+  });
+});
+// líneas verticales por rama, desde su primer nodo hasta el último
+BR.forEach((b,bi)=>{
+  const zs = NODES.filter(n=>n.b===b.id).map(n=>n.z);
+  const a = Math.min(...zs)+1, e = Math.max(...zs)+2;
+  html += `<div class="spine" style="grid-column:${bi+2};grid-row:${a} / ${e};margin-block:24px"></div>`;
+});
+tree.innerHTML = html;
+// mandar la espina detrás
+tree.querySelectorAll(".spine").forEach(s=>tree.prepend(s));
+
+function show(i){
+  const n = NODES[i], b = BR.find(x=>x.id===n.b), z = ZONES.find(x=>x.n===n.z);
+  tree.querySelectorAll(".ktag").forEach(t=>t.setAttribute("aria-pressed", t.dataset.i==i ? "true":"false"));
+  $("#detail").innerHTML = `<div class="top"><span class="tag" style="color:${color(n.b)}">${b.name} · Zona ${z.n} ${z.name}</span></div>
+    <h3>${n.n}${n.big?' <span style="color:'+color(n.b)+'">★</span>':''}</h3>
+    <p>${n.e}</p>
+    <div class="meta"><span>Costo: <b class="mono">${n.c}</b></span><span>Niveles: <b>${n.lv}</b></span><span>Requiere: <b>${n.req}</b></span></div>
+    <p class="why">${n.w}</p>`;
+}
+tree.addEventListener("click", ev=>{ const t = ev.target.closest(".ktag"); if(t) show(+t.dataset.i); });
+show(NODES.findIndex(n=>n.n==="Tubos clasificadores"));
+
+// contador del hero: baja una vez al cargar, para mostrar la idea
+(function(){
+  const el = $("#cnt");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let v = 1000000, steps = 0;
+  const id = setInterval(()=>{ v -= Math.floor(Math.random()*7)+1; el.textContent = v.toLocaleString('en-US'); if(++steps>60) clearInterval(id); }, 70);
+})();
+</script>
