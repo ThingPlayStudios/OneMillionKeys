@@ -65,6 +65,61 @@ static func key_mesh_lo() -> ArrayMesh:
 	return _mesh_lo
 
 
+static var _card: PlaneMesh = null
+static var _card_mat: StandardMaterial3D = null
+
+
+## Llave "tarjeta": un rectángulo plano (2 triángulos) con la silueta de la llave recortada
+## en la textura. Es el truco de la paja: se pueden dibujar decenas de miles sin costo.
+## Misma posición que key_mesh(): ojo en el origen, punta hacia +X, acostada en XZ.
+static func key_card() -> PlaneMesh:
+	if _card == null:
+		_card = PlaneMesh.new()
+		_card.size = Vector2(0.43, 0.18)
+		_card.center_offset = Vector3(0.125, 0.0, 0.0)
+	return _card
+
+
+static func card_material() -> StandardMaterial3D:
+	if _card_mat == null:
+		var w := 256
+		var h := 108
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		var px := w / 0.43       # píxeles por metro
+		var ox := 0.09           # el ojo está a 0.09 m del borde izquierdo
+		var cy := h / 2.0
+		for y in h:
+			for x in w:
+				var mx := x / px - ox     # metros, ojo en 0
+				var mz := (y - cy) / px
+				var r := Vector2(mx, mz).length()
+				var v := -1.0
+				if r <= 0.085 and r >= 0.038:
+					v = 0.78 + 0.22 * (1.0 - absf(r - 0.062) / 0.024)   # aro con brillo
+				elif mx >= 0.07 and mx <= 0.33 and absf(mz) <= 0.019:
+					v = 0.9 - absf(mz) * 8.0                              # caña
+				else:
+					for t in 3:
+						var tx := 0.22 + t * 0.04
+						var tz := 0.034 + (t % 2) * 0.012
+						if absf(mx - tx) <= 0.016 and mz >= 0.0 and mz <= tz:
+							v = 0.75                                       # dientes
+				if v >= 0.0:
+					img.set_pixel(x, y, Color(v, v, v, 1.0))
+		img.generate_mipmaps()
+		var tex := ImageTexture.create_from_image(img)
+		_card_mat = StandardMaterial3D.new()
+		_card_mat.albedo_texture = tex
+		_card_mat.vertex_color_use_as_albedo = true
+		_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_card_mat.alpha_scissor_threshold = 0.4
+		_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_card_mat.metallic = 0.2
+		_card_mat.roughness = 0.4
+	return _card_mat
+
+
 ## Material para MultiMesh: toma el color de cada instancia.
 static func multimesh_material() -> StandardMaterial3D:
 	if _mm_mat == null:

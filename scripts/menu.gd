@@ -1,7 +1,8 @@
 extends Control
-## Menú principal: fondo del ático, logo y etiquetas de madera como botones.
+## Menú principal: fondo de la trastienda (render del juego), logo y etiquetas de madera como botones.
 
 const GameState = preload("res://scripts/game_state.gd")
+const UI = preload("res://scripts/ui.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const OPTIONS_PATH := "user://opciones.json"
 
@@ -149,6 +150,7 @@ func _build_options() -> void:
 	var title := Label.new()
 	title.text = "OPCIONES"
 	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_override("font", UI.display())
 	title.add_theme_color_override("font_color", Color(0.14, 0.09, 0.2))
 	v.add_child(title)
 	_vol = _slider(v, "Volumen", 0.0, 1.0, _opt_get("volume", 0.8))
@@ -214,7 +216,9 @@ static func apply_options(o: Dictionary) -> void:
 
 func _make_theme() -> Theme:
 	var t := Theme.new()
+	t.default_font = UI.body()
 	t.default_font_size = 20
+	t.set_font("font", "Button", UI.display())
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.62, 0.38, 0.2)
 	normal.border_color = Color(0.14, 0.08, 0.12)

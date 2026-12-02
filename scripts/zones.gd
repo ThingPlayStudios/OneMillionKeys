@@ -3,19 +3,21 @@ extends RefCounted
 
 const TOTAL := 1000000
 
+## El juego pasa en la trastienda de la cerrajería de Don Mateo: un cobertizo detrás
+## del mostrador que por dentro es muchísimo más grande que por fuera.
 const ZONES = [
-	{"name": "El Rellano", "size": 2000, "types": [0, 1], "width": 20.0, "length": 32.0, "chests": 2},
-	{"name": "La Estantería", "size": 18000, "types": [0, 1, 2], "width": 26.0, "length": 38.0, "chests": 4},
-	{"name": "Las Cajas de Mudanza", "size": 80000, "types": [0, 1, 2, 3], "width": 34.0, "length": 46.0, "chests": 6},
-	{"name": "El Archivo del Pueblo", "size": 150000, "types": [0, 1, 2, 3, 4], "width": 42.0, "length": 52.0, "chests": 8},
-	{"name": "La Vitrina", "size": 250000, "types": [0, 1, 2, 3, 4], "width": 52.0, "length": 58.0, "chests": 10},
-	{"name": "El Fondo", "size": 500000, "types": [0, 1, 2, 3, 4], "width": 64.0, "length": 66.0, "chests": 10},
+	{"name": "La Trastienda", "size": 2000, "types": [0, 1], "chests": 2},
+	{"name": "La Estantería", "size": 18000, "types": [0, 1, 2], "chests": 4},
+	{"name": "Las Cajas de Mudanza", "size": 80000, "types": [0, 1, 2, 3], "chests": 6},
+	{"name": "El Archivo del Pueblo", "size": 150000, "types": [0, 1, 2, 3, 4], "chests": 8},
+	{"name": "La Vitrina", "size": 250000, "types": [0, 1, 2, 3, 4], "chests": 10},
+	{"name": "El Fondo", "size": 500000, "types": [0, 1, 2, 3, 4], "chests": 10},
 ]
 
 ## Nota que llega por el tubo al abrir cada zona.
 const ZONE_NOTES = [
-	"Muchacho: hoy te toca el depósito del ático.\nSon unas poquitas llaves, nada más.\nCuelga cada una en el tablero de su tipo. Vuelvo a las 5.\n\nPD: no abras la puerta del fondo.",
-	"¿Ya terminaste el rellano? Detrás hay una estantería que armé en el 68.\nAhí guardaba las llaves de la escuela.\nLas de paleta son pesadas: agárralas con cariño.",
+	"Muchacho: hoy te toca ordenar la trastienda.\nSon unas poquitas llaves, nada más.\nCuelga cada una en el tablero de su tipo. Vuelvo a las 5.\n\nPD: no abras la puerta del fondo.",
+	"¿Ya terminaste? Detrás hay una estantería que armé en el 68.\nAhí guardaba las llaves de la escuela.\nLas de paleta son pesadas: agárralas con cariño.",
 	"Esas cajas son de cuando nos mudamos al pueblo con Elena.\nElla le ponía etiqueta a todo. Yo no.\nPerdón por eso.",
 	"El archivo del pueblo. Cada casa, cada coche, cada candado de bicicleta\npasó por mis manos. Ahora no me acuerdo de la mitad.\nLas llaves sí se acuerdan.",
 	"La vitrina era de Elena. Decía que una llave es la confianza de alguien.\nSi las ordenas, a lo mejor yo también me ordeno un poco.",
@@ -51,6 +53,19 @@ static func zone_name(z: int) -> String:
 
 static func types(z: int) -> Array:
 	return ZONES[z]["types"]
+
+
+## Medidas de cada nave: lo justo para la montaña, los tableros a los lados y pasillos.
+static func pile_dims(z: int) -> Vector2:
+	return load("res://scripts/pile.gd").dims(size(z))
+
+
+static func width(z: int) -> float:
+	return roundf(pile_dims(z).x * 2.0 + 19.0)
+
+
+static func length(z: int) -> float:
+	return roundf(pile_dims(z).x * 2.0 + 22.0)
 
 
 ## Llaves ordenadas (en total) que hacen falta para abrir la zona z (0 = primera).

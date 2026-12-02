@@ -1,6 +1,7 @@
 # Un millón de llaves
 
-Juego incremental en primera persona: ordenar el millón de llaves del ático de Don Mateo.
+Juego incremental en primera persona: ordenar el millón de llaves de la trastienda de la cerrajería de Don Mateo
+(un cobertizo detrás del mostrador que por dentro es muchísimo más grande que por fuera).
 Godot 4.7 (renderer Compatibility, corre bien en gráficas integradas).
 
 ## Abrir y jugar
@@ -13,7 +14,9 @@ Godot → Importar → `project.godot` → F5. Arranca en el menú principal.
 
 ## Estructura
 - `menu.tscn` / `scripts/menu.gd` — menú principal y opciones
-- `main.tscn` / `scripts/main.gd` — el juego: mundo de 6 zonas, reglas, HUD, máquinas, baúles
+- `main.tscn` / `scripts/main.gd` — el juego: reglas, HUD, intro (puerta + interruptor), máquinas, baúles
+- `scripts/world.gd` — la trastienda: tienda, puerta PRIVADO, interruptor, 6 naves, lámparas
+- `scripts/ui.gd` — tipografías y estilos de la interfaz
 - `scripts/zones.gd` — tamaños de zona, tipos de llave y textos de Mateo
 - `scripts/upgrades.gd` — carga `data/mejoras.json` (300 mejoras) y calcula efectos
 - `scripts/upgrade_panel.gd` — panel de mejoras (Tab)
@@ -25,5 +28,6 @@ Godot → Importar → `project.godot` → F5. Arranca en el menú principal.
 ## Pruebas
 ```
 Godot --headless --path . main.tscn -- --selftest
-Godot --path . main.tscn -- --shot=captura.png --pose=zone3
+Godot --path . main.tscn -- --shot=captura.png --pose=zone3 --wait=3
+# poses: far | pile | boards | panel | zone3 | menu | intro (con --wait=segundos)
 ```

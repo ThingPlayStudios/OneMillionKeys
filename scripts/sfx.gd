@@ -21,6 +21,55 @@ func _ready() -> void:
 	_streams["door"] = _rumble()
 	_streams["chest"] = _arp([523.25, 659.25, 783.99, 1046.5])
 	_streams["note"] = _arp([783.99, 1046.5])
+	_streams["switch"] = _click()
+	_streams["lamp"] = _lamp()
+	_streams["creak"] = _creak()
+
+
+## Interruptor de luz: dos chasquidos secos.
+func _click() -> AudioStreamWAV:
+	var n := int(0.12 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for h in [0.0, 0.035]:
+			var dt: float = t - h
+			if dt > 0.0:
+				v += (rng.randf_range(-1.0, 1.0) * 0.7 + sin(TAU * 1800.0 * dt) * 0.4) * exp(-dt * 160.0)
+		s[i] = v * 0.7
+	return _wav(s)
+
+
+## Foco que se enciende: "tunk" grave con zumbido corto.
+func _lamp() -> AudioStreamWAV:
+	var n := int(0.5 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var thump := sin(TAU * 70.0 * t) * exp(-t * 14.0) * 0.8
+		var hum := (sin(TAU * 120.0 * t) * 0.25 + sin(TAU * 240.0 * t) * 0.12) * exp(-t * 5.0)
+		s[i] = (thump + hum) * minf(1.0, t * 300.0) * 0.7
+	return _wav(s)
+
+
+## Bisagra de puerta vieja.
+func _creak() -> AudioStreamWAV:
+	var n := int(1.3 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var f := 300.0 + 180.0 * sin(TAU * 0.7 * t) + 40.0 * sin(TAU * 13.0 * t)
+		phase += TAU * f / RATE
+		var grit := 0.5 + 0.5 * signf(sin(TAU * 31.0 * t))
+		s[i] = (sin(phase) * 0.5 + sin(phase * 2.01) * 0.25) * grit * minf(1.0, t * 6.0) * exp(-t * 1.6) * 0.45
+	return _wav(s)
 
 
 ## min_gap evita que un sonido muy repetido (automatización) sature.

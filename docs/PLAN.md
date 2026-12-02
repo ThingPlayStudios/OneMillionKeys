@@ -10,7 +10,9 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 ## Hito 1 — El bucle básico (semana 1)
 - ✅ Agarrar llaves del montón y colgarlas en el tablero de su tipo
 - ✅ Contador gigante, dinero, racha, llaves volando al gancho
-- ✅ La montaña se encoge a medida que se ordena
+- ✅ Montaña inmensa hecha solo de llaves (capa de 20-60 mil llaves-tarjeta + núcleo), se vacía de arriba hacia abajo
+- ✅ Escenario: la trastienda de la cerrajería (cobertizo de tablas, techo de lámina, cerchas, lámparas de fábrica)
+- ✅ Tableros tipo pegboard: letrero esmaltado, barra de progreso, cajas de tableros archivados, brillan si llevas su tipo
 - ✅ Estado del juego separado + guardado automático (cada 10 s y al salir)
 - ✅ Tablero completo: campana, se archiva y empieza vacío
 - ⬜ 👤 Probar el "feel" de agarrar y colgar y anotar qué se siente lento o aburrido
@@ -40,8 +42,10 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ⬜ 👤 Música (buscar en itch.io con licencia comercial o encargarla)
 
 ## Hito 5 — Presentación (semana 5)
-- ✅ Menú principal con logo (Continuar / Nueva partida / Opciones / Salir)
-- ⬜ Fuentes del juego (Luckiest Guy + Nunito, licencia OFL) — falta descargarlas
+- ✅ Menú principal con logo (Continuar / Nueva partida / Opciones / Salir), fondo renderizado del juego
+- ✅ HUD nuevo: placa del contador, barra de zona, pastillas de dinero/racha, fichas de la mano, mira que cambia de color
+- ✅ Intro: abrir la puerta PRIVADO, mirar a oscuras, prender el interruptor, se encienden las lámparas y aparece la montaña
+- 🔶 Tipografías: por ahora Segoe UI Black / Semibold y Bahnschrift (vienen con Windows); falta pasar a Luckiest Guy + Nunito (OFL) para Mac/Linux
 - ✅ Opciones: volumen, sensibilidad del mouse, pantalla completa
 - ⬜ Logros de Steam (Steamworks GDExtension) y tabla de speedrun
 - ⬜ 👤 Página de Steam "Próximamente" + cápsulas (Claude prepara textos e imágenes)

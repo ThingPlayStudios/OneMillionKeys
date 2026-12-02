@@ -3,6 +3,8 @@ extends Control
 
 signal buy_requested(id: int)
 
+const UI = preload("res://scripts/ui.gd")
+
 enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 
 const BRANCH_COLORS = {
@@ -28,7 +30,7 @@ func build(game_ref, up_ref) -> void:
 	theme = _make_theme()
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.05, 0.1, 0.9)
+	bg.color = Color(0.08, 0.05, 0.06, 0.93)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
@@ -46,6 +48,7 @@ func build(game_ref, up_ref) -> void:
 	var title := Label.new()
 	title.text = "MEJORAS"
 	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_override("font", UI.display())
 	title.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	head.add_child(title)
 	var spacer := Control.new()
@@ -153,6 +156,7 @@ func _row(n: Dictionary, st: int) -> Control:
 	var nl := Label.new()
 	nl.text = ("★ " if n["estrella"] else "") + str(n["nombre"])
 	nl.custom_minimum_size.x = 300
+	nl.add_theme_font_override("font", UI.display())
 	nl.add_theme_color_override("font_color", Color(1, 0.86, 0.45) if n["estrella"] else Color(1, 1, 1))
 	h.add_child(nl)
 	var el := Label.new()
@@ -186,7 +190,9 @@ func _row(n: Dictionary, st: int) -> Control:
 
 func _make_theme() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 19
+	t.default_font = UI.body()
+	t.default_font_size = 18
+	t.set_font("font", "Button", UI.display())
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.55, 0.33, 0.17)
 	normal.border_color = Color(0.14, 0.08, 0.12)

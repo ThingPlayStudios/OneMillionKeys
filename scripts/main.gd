@@ -1,5 +1,6 @@
 extends Node3D
-## El juego: 6 zonas en un ático que es más grande por dentro.
+## El juego: la trastienda de la cerrajería de Don Mateo, 6 naves que por dentro son
+## muchísimo más grandes que por fuera.
 ## Agarras llaves de la montaña, las cuelgas en el tablero de su tipo, compras mejoras
 ## y las máquinas terminan ordenando el millón.
 
@@ -12,6 +13,8 @@ const Upgrades = preload("res://scripts/upgrades.gd")
 const GameState = preload("res://scripts/game_state.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const UpgradePanel = preload("res://scripts/upgrade_panel.gd")
+const World = preload("res://scripts/world.gd")
+const UI = preload("res://scripts/ui.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -23,7 +26,7 @@ var up: Upgrades
 var st: Dictionary = {}
 var piles: Array[Pile] = []
 var boards: Array = []          # [zona] -> Array[Board], en el orden de Zones.types(zona)
-var doors: Array[Node3D] = []   # bisagra de la puerta entre zona i e i+1
+var world: World
 var zone_front: Array[float] = []
 var zone_back: Array[float] = []
 var player: Player
@@ -46,29 +49,13 @@ var started := false
 var paused := false
 var ending := false
 var selftest := false
-
-var counter_label: Label
-var sub_label: Label
-var money_label: Label
-var rec_label: Label
-var combo_label: Label
-var auto_label: Label
-var hint_label: Label
-var hand_label: Label
-var help_label: Label
-var toast_label: Label
-var overlay: ColorRect
-var overlay_label: Label
-var note_card: PanelContainer
-var note_label: Label
-var _toast_tween: Tween
-var _note_tween: Tween
-var _mats: Dictionary = {}
+var no_save := false
 
 
 func _ready() -> void:
 	rng.randomize()
 	selftest = OS.get_cmdline_user_args().has("--selftest")
+	no_save = selftest
 	up = Upgrades.new()
 	up.load_data()
 	var loaded = null
@@ -97,13 +84,24 @@ func _ready() -> void:
 	_sync_world()
 	var z0 := gs.unlocked - 1
 	player.teleport(_spawn_point(z0 if gs.total_sorted() > 0 else 0))
-	_show_intro()
+	var cmd_shot := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			cmd_shot = true
+	if cmd_shot:
+		no_save = true  # en modo captura no se guarda nada (no pisa tu partida)
+	if gs.total_sorted() == 0 and gs.play_time < 1.0 and not selftest and not cmd_shot:
+		_play_intro()
+	else:
+		world.entry_door.rotation.y = deg_to_rad(96.0)
+		world.switch_lever.rotation.x = 0.45
+		_show_intro()
 	_update_hud()
 	_handle_cmdline()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and not selftest:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not no_save:
 		gs.save()
 
 
@@ -215,254 +213,36 @@ func try_buy(id: int) -> void:
 
 # ================================================================ mundo
 
-func _mat(c: Color, rough := 0.85) -> StandardMaterial3D:
-	var key := "%s_%s" % [c.to_html(), rough]
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = rough
-		_mats[key] = m
-	return _mats[key]
-
-
-func _box(size: Vector3, pos: Vector3, col: Color, rot := Vector3.ZERO, collide := true, parent: Node = null) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.rotation = rot
-	(parent if parent != null else self).add_child(body)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _mat(col)
-	body.add_child(mi)
-	if collide:
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = size
-		cs.shape = sh
-		body.add_child(cs)
-	return body
-
-
-func _mm_boxes(size: Vector3, col: Color, xforms: Array) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = size
-	mm.mesh = bm
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = _mat(col)
-	add_child(mi)
-
-
-func _ridge(w: float) -> float:
-	return 2.0 + w * 0.24
-
-
 func _build_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.07, 0.05, 0.09)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.62, 0.52)
-	env.ambient_light_energy = 0.6
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.35, 0.25, 0.22)
-	env.fog_density = 0.018
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var z := 16.0
+	world = World.new()
+	add_child(world)
+	world.build()
+	zone_front = world.zone_front
+	zone_back = world.zone_back
 	for i in 6:
-		var w: float = Zones.ZONES[i]["width"]
-		var l: float = Zones.ZONES[i]["length"]
-		zone_front.append(z)
-		zone_back.append(z - l)
-		_build_segment(i, z, z - l, w)
-		z -= l
-	for i in 5:
-		_build_partition(i)
-	_build_final_wall()
-
-
-func _build_segment(i: int, zf: float, zb: float, w: float) -> void:
-	var wood := Color(0.55, 0.36, 0.22)
-	var dark := Color(0.30, 0.19, 0.12)
-	var wall := Color(0.62, 0.48, 0.40).lerp(Color(0.5, 0.42, 0.55), i / 6.0)
-	var l := zf - zb
-	var cz := (zf + zb) / 2.0
-	var h := _ridge(w)
-	var half := w / 2.0
-	var rise := h - 2.0
-	var slope := sqrt(half * half + rise * rise)
-	var ang := atan2(rise, half)
-
-	_box(Vector3(w, 0.2, l), Vector3(0, -0.1, cz), wood)
-	_box(Vector3(0.3, 2.0, l), Vector3(-half - 0.15, 1.0, cz), wall)
-	_box(Vector3(0.3, 2.0, l), Vector3(half + 0.15, 1.0, cz), wall)
-	var roofc := Color(0.40, 0.27, 0.18)
-	_box(Vector3(slope + 0.4, 0.25, l), Vector3(-half / 2.0, 2.0 + rise / 2.0 + 0.12, cz), roofc, Vector3(0, 0, ang))
-	_box(Vector3(slope + 0.4, 0.25, l), Vector3(half / 2.0, 2.0 + rise / 2.0 + 0.12, cz), roofc, Vector3(0, 0, -ang))
-	if i == 0:
-		_box(Vector3(w + 0.6, h + 0.4, 0.3), Vector3(0, h / 2.0, zf + 0.15), wall)
-
-	# Tablones, vigas y tirantes en MultiMesh (pocas llamadas de dibujo)
-	var seams := []
-	for k in int(w / 0.6):
-		seams.append(Transform3D(Basis.IDENTITY, Vector3(-half + 0.3 + k * 0.6, 0.0, cz)))
-	_mm_boxes(Vector3(0.03, 0.012, l), dark, seams)
-	var rafters := []
-	var collars := []
-	var yc := 2.0 + rise * 0.6
-	var collar_len := 2.0 * half * (1.0 - (yc - 2.0) / rise)
-	var zz := zf - 1.5
-	while zz > zb:
-		rafters.append(Transform3D(Basis(Vector3(0, 0, 1), ang), Vector3(-half / 2.0, 2.0 + rise / 2.0 - 0.15, zz)))
-		rafters.append(Transform3D(Basis(Vector3(0, 0, 1), -ang), Vector3(half / 2.0, 2.0 + rise / 2.0 - 0.15, zz)))
-		collars.append(Transform3D(Basis.IDENTITY, Vector3(0, yc, zz)))
-		zz -= 3.0
-	_mm_boxes(Vector3(slope, 0.28, 0.22), dark, rafters)
-	_mm_boxes(Vector3(collar_len, 0.22, 0.2), dark, collars)
-
-	# Focos colgantes
-	var n_lights := maxi(1, int(l / 15.0))
-	for k in n_lights:
-		var p := Vector3(0, minf(h - 1.2, 3.4 + w * 0.06), zf - l * (k + 0.5) / n_lights)
-		var light := OmniLight3D.new()
-		light.position = p
-		light.light_color = Color(1.0, 0.78, 0.5)
-		light.light_energy = 2.4 + w * 0.02
-		light.omni_range = 11.0 + w * 0.35
-		light.shadow_enabled = i == 0 and k == 0
-		add_child(light)
-		var bulb := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.12
-		sm.height = 0.24
-		bulb.mesh = sm
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = Color(1, 0.9, 0.6)
-		bmat.emission_enabled = true
-		bmat.emission = Color(1, 0.8, 0.45)
-		bmat.emission_energy_multiplier = 3.0
-		bulb.material_override = bmat
-		bulb.position = p + Vector3(0, 0.15, 0)
-		add_child(bulb)
-		var cord := h - p.y
-		_box(Vector3(0.02, cord, 0.02), p + Vector3(0, cord / 2.0 + 0.2, 0), Color(0.1, 0.1, 0.1), Vector3.ZERO, false)
-
-	# Cajas viejas contra las paredes
-	var crng := RandomNumberGenerator.new()
-	crng.seed = 77 + i
-	for k in 6 + i:
-		var s := Vector3(crng.randf_range(0.8, 1.6), crng.randf_range(0.6, 1.3), crng.randf_range(0.8, 1.4))
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var pos := Vector3(side * (half - s.x / 2.0 - 0.3), s.y / 2.0, crng.randf_range(zb + 2.0, zf - 2.0))
-		_box(s, pos, Color(0.48, 0.33, 0.2).darkened(crng.randf_range(0.0, 0.25)), Vector3(0, crng.randf_range(-0.3, 0.3), 0))
-
-	# Cartel de la zona
-	var zsign := Label3D.new()
-	zsign.text = "ZONA %d · %s" % [i + 1, Zones.zone_name(i).to_upper()]
-	zsign.font_size = 96
-	zsign.pixel_size = 0.006
-	zsign.outline_size = 18
-	zsign.modulate = Color(1, 0.85, 0.4)
-	zsign.outline_modulate = Color(0.12, 0.07, 0.15)
-	zsign.position = Vector3(0, minf(h - 1.0, 3.6 + w * 0.03), zf - 2.0)
-	add_child(zsign)
-
-	# Montaña y tableros
-	var pile := Pile.new()
-	pile.setup(i, Zones.size(i), Zones.types(i))
-	pile.position = Vector3(0, 0, zf - l * 0.36)
-	add_child(pile)
-	piles.append(pile)
-	var row: Array = []
-	var ts := Zones.types(i)
-	var bz := pile.position.z - (pile.radius + 4.5)
-	for j in ts.size():
-		var b := Board.new()
-		b.setup(i, ts[j])
-		b.position = Vector3((j - (ts.size() - 1) / 2.0) * 3.6, 0, bz)
-		add_child(b)
-		b.filled.connect(_on_board_filled)
-		row.append(b)
-	boards.append(row)
-
-
-func _build_partition(i: int) -> void:
-	var wa: float = Zones.ZONES[i]["width"]
-	var wb: float = Zones.ZONES[i + 1]["width"]
-	var wm := maxf(wa, wb)
-	var hm := maxf(_ridge(wa), _ridge(wb))
-	var z: float = zone_back[i]
-	var wall := Color(0.55, 0.42, 0.40)
-	var side_w := wm / 2.0 - 2.0
-	_box(Vector3(side_w, hm, 0.3), Vector3(-(2.0 + side_w / 2.0), hm / 2.0, z), wall)
-	_box(Vector3(side_w, hm, 0.3), Vector3(2.0 + side_w / 2.0, hm / 2.0, z), wall)
-	_box(Vector3(4.0, hm - 3.4, 0.3), Vector3(0, 3.4 + (hm - 3.4) / 2.0, z), wall)
-	var lbl := Label3D.new()
-	lbl.text = "ZONA %d" % (i + 2)
-	lbl.font_size = 80
-	lbl.pixel_size = 0.006
-	lbl.outline_size = 16
-	lbl.modulate = Color(1, 0.85, 0.4)
-	lbl.outline_modulate = Color(0.12, 0.07, 0.15)
-	lbl.position = Vector3(0, 3.9, z + 0.2)
-	add_child(lbl)
-	var pivot := Node3D.new()
-	pivot.position = Vector3(-2.0, 0, z)
-	add_child(pivot)
-	var door := _box(Vector3(4.0, 3.4, 0.2), Vector3(2.0, 1.7, 0), Color(0.36, 0.2, 0.12), Vector3.ZERO, true, pivot)
-	var knob := MeshInstance3D.new()
-	var km := SphereMesh.new()
-	km.radius = 0.09
-	km.height = 0.18
-	knob.mesh = km
-	var brass := StandardMaterial3D.new()
-	brass.albedo_color = Color(0.9, 0.7, 0.3)
-	brass.metallic = 0.8
-	knob.material_override = brass
-	knob.position = Vector3(1.5, 0, 0.14)
-	door.add_child(knob)
-	doors.append(pivot)
-
-
-func _build_final_wall() -> void:
-	var w: float = Zones.ZONES[5]["width"]
-	var h := _ridge(w)
-	var z: float = zone_back[5]
-	_box(Vector3(w + 0.6, h + 0.4, 0.3), Vector3(0, h / 2.0, z - 0.15), Color(0.45, 0.38, 0.5))
-	var door := _box(Vector3(2.4, 3.6, 0.25), Vector3(0, 1.8, z + 0.05), Color(0.16, 0.1, 0.12))
-	door.set_meta("kind", "final")
-	var frame := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(2.8, 4.0, 0.1)
-	frame.mesh = fm
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(1.0, 0.8, 0.4)
-	gm.emission_enabled = true
-	gm.emission = Color(1.0, 0.75, 0.35)
-	gm.emission_energy_multiplier = 1.4
-	frame.material_override = gm
-	frame.position = Vector3(0, 2.0, z + 0.0)
-	add_child(frame)
-	var lbl := Label3D.new()
-	lbl.text = "LA PUERTA DEL FONDO"
-	lbl.font_size = 80
-	lbl.pixel_size = 0.006
-	lbl.outline_size = 16
-	lbl.modulate = Color(1, 0.85, 0.4)
-	lbl.outline_modulate = Color(0.12, 0.07, 0.15)
-	lbl.position = Vector3(0, 4.6, z + 0.3)
-	add_child(lbl)
+		var pile := Pile.new()
+		pile.setup(i, Zones.size(i), Zones.types(i))
+		pile.position = Vector3(0, 0, world.pile_z(i))
+		add_child(pile)
+		piles.append(pile)
+		# Tableros a los costados de la montaña, mirando hacia ella
+		var row: Array = []
+		var ts := Zones.types(i)
+		var bx := pile.radius + 4.5
+		var n_left := int(ceil(ts.size() / 2.0))
+		for j in ts.size():
+			var b := Board.new()
+			b.setup(i, ts[j])
+			var left := j < n_left
+			var k := j if left else j - n_left
+			var n_side := n_left if left else ts.size() - n_left
+			var bz := pile.position.z + 2.0 + (k - (n_side - 1) / 2.0) * 4.4
+			b.position = Vector3(-bx if left else bx, 0, bz)
+			b.rotation.y = PI / 2.0 if left else -PI / 2.0
+			add_child(b)
+			b.filled.connect(_on_board_filled)
+			row.append(b)
+		boards.append(row)
 
 
 func _spawn_point(z: int) -> Vector3:
@@ -470,13 +250,7 @@ func _spawn_point(z: int) -> Vector3:
 
 
 func _open_door(i: int, animate: bool) -> void:
-	if i < 0 or i >= doors.size():
-		return
-	var pivot := doors[i]
-	if animate:
-		create_tween().tween_property(pivot, "rotation:y", deg_to_rad(-100.0), 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	else:
-		pivot.rotation.y = deg_to_rad(-100.0)
+	world.open_door(i, animate)
 
 
 ## Pone el mundo igual que la partida guardada.
@@ -488,7 +262,16 @@ func _sync_world() -> void:
 		for j in ts.size():
 			(boards[z][j] as Board).set_count(int(gs.board_counts[z][ts[j]]))
 		_update_pile(z)
+		_show_zone(z, z < gs.unlocked)
 		piles[z].set_mystery(gs.pending_mystery.has(z))
+
+
+## Zonas cerradas: ni la nave, ni la montaña, ni los tableros se dibujan.
+func _show_zone(z: int, on: bool) -> void:
+	world.set_zone_shown(z, on)
+	piles[z].set_active(on)
+	for b in boards[z]:
+		(b as Board).visible = on
 
 
 func _update_pile(z: int) -> void:
@@ -497,148 +280,237 @@ func _update_pile(z: int) -> void:
 
 # ================================================================ HUD
 
-func _make_label(parent: Node, size: int, color: Color) -> Label:
-	var l := Label.new()
-	var ls := LabelSettings.new()
-	ls.font_size = size
-	ls.font_color = color
-	ls.outline_size = maxi(4, int(size / 5))
-	ls.outline_color = Color(0.12, 0.07, 0.16)
-	l.label_settings = ls
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(l)
-	return l
+var hud: CanvasLayer
+var counter_label: Label
+var zone_label: Label
+var zone_bar: ProgressBar
+var money_pill: PanelContainer
+var rec_pill: PanelContainer
+var combo_pill: PanelContainer
+var auto_pill: PanelContainer
+var hint_pill: PanelContainer
+var toast_pill: PanelContainer
+var cap_pill: PanelContainer
+var chips: Dictionary = {}
+var cross: Panel
+var note_card: PanelContainer
+var note_title: Label
+var note_label: Label
+var overlay: ColorRect
+var overlay_title: Label
+var overlay_label: Label
+var overlay_hint: Label
+var _toast_tween: Tween
+var _note_tween: Tween
+
+const PILL_BG := Color(0.11, 0.07, 0.10, 0.86)
 
 
 func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "Hud"
-	add_child(layer)
+	hud = CanvasLayer.new()
+	hud.name = "Hud"
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UI.theme()
+	hud.add_child(root)
 
-	counter_label = _make_label(layer, 60, Color(1.0, 0.85, 0.4))
-	counter_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	counter_label.offset_top = 8
+	# --- Contador grande arriba al centro
+	var top := CenterContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_top = 10
+	top.offset_bottom = 150
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UI.shadowed(UI.box(PILL_BG, Color(1, 0.8, 0.3, 0.7), 3, 18, Vector2(26, 6)), 8, Vector2(0, 5)))
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(plate)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(tv)
+	counter_label = UI.label("1,000,000", 60, UI.GOLD, UI.numbers(), 10)
 	counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_label = _make_label(layer, 20, Color(1, 1, 1))
-	sub_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	sub_label.offset_top = 84
-	sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(counter_label)
+	var cap := UI.label("LLAVES POR ORDENAR", 15, UI.CREAM, UI.display())
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(cap)
+	zone_bar = ProgressBar.new()
+	zone_bar.show_percentage = false
+	zone_bar.custom_minimum_size = Vector2(440, 12)
+	zone_bar.add_theme_stylebox_override("background", UI.box(Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), 0, 6, Vector2.ZERO))
+	zone_bar.add_theme_stylebox_override("fill", UI.box(UI.GOLD, Color(0, 0, 0, 0), 0, 6, Vector2.ZERO))
+	zone_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_wrap := MarginContainer.new()
+	bar_wrap.add_theme_constant_override("margin_top", 6)
+	bar_wrap.add_child(zone_bar)
+	tv.add_child(bar_wrap)
+	zone_label = UI.label("", 15, Color(1, 0.92, 0.78), UI.body())
+	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(zone_label)
 
-	money_label = _make_label(layer, 38, Color(0.55, 1.0, 0.6))
-	money_label.position = Vector2(22, 12)
-	rec_label = _make_label(layer, 22, Color(0.55, 1.0, 0.8))
-	rec_label.position = Vector2(24, 60)
-	combo_label = _make_label(layer, 22, Color(1.0, 0.75, 0.35))
-	combo_label.position = Vector2(24, 90)
-	auto_label = _make_label(layer, 20, Color(0.8, 0.85, 1.0))
-	auto_label.position = Vector2(24, 120)
+	# --- Dinero, recuerdos, racha, máquinas (arriba a la izquierda)
+	var left := VBoxContainer.new()
+	left.position = Vector2(20, 18)
+	left.add_theme_constant_override("separation", 8)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(left)
+	money_pill = UI.pill("$ 0", 30, UI.MONEY, PILL_BG, UI.numbers())
+	rec_pill = UI.pill("◆ 0", 19, UI.TEAL, PILL_BG)
+	combo_pill = UI.pill("", 18, Color(1.0, 0.72, 0.3), PILL_BG)
+	auto_pill = UI.pill("", 16, Color(0.75, 0.85, 1.0), PILL_BG)
+	for p in [money_pill, rec_pill, combo_pill, auto_pill]:
+		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		left.add_child(p)
 
-	var cross := ColorRect.new()
-	cross.color = Color(1, 1, 1, 0.85)
-	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# --- Mira
+	cross = Panel.new()
+	var cs := UI.box(Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.9), 2, 8, Vector2.ZERO)
+	cross.add_theme_stylebox_override("panel", cs)
 	cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	cross.offset_left = -3
-	cross.offset_top = -3
-	cross.offset_right = 3
-	cross.offset_bottom = 3
-	layer.add_child(cross)
+	cross.offset_left = -7
+	cross.offset_top = -7
+	cross.offset_right = 7
+	cross.offset_bottom = 7
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(cross)
 
-	hint_label = _make_label(layer, 24, Color(1, 1, 1))
-	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hint_label.offset_top = -64
-	hint_label.offset_bottom = -30
-	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hand_label = _make_label(layer, 20, Color(1.0, 0.92, 0.75))
-	hand_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hand_label.offset_top = -100
-	hand_label.offset_bottom = -70
-	hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help_label = _make_label(layer, 16, Color(1, 1, 1, 0.75))
-	help_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	help_label.offset_left = -420
-	help_label.offset_top = -40
-	help_label.offset_right = -20
-	help_label.offset_bottom = -14
-	help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	help_label.text = "Tab mejoras · 1–6 viajar · Esc pausa"
+	# --- Abajo: indicación + llaves en la mano
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -132
+	bottom.offset_bottom = -22
+	bottom.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_theme_constant_override("separation", 10)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bottom)
+	hint_pill = UI.pill("", 20, UI.CREAM, PILL_BG)
+	hint_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(hint_pill)
+	var hand_row := HBoxContainer.new()
+	hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hand_row.add_theme_constant_override("separation", 8)
+	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(hand_row)
+	for t in [0, 1, 2, 3, 4, KF.MYSTERY]:
+		var c := UI.pill("", 18, UI.INK, KF.type_color(t))
+		c.visible = false
+		hand_row.add_child(c)
+		chips[t] = c
+	cap_pill = UI.pill("", 18, UI.CREAM, PILL_BG)
+	hand_row.add_child(cap_pill)
 
-	toast_label = _make_label(layer, 28, Color(1, 0.95, 0.85))
-	toast_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	toast_label.offset_top = 130
-	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast_label.modulate.a = 0.0
+	var help := UI.label("TAB mejoras   ·   1–6 viajar   ·   ESC pausa", 14, Color(1, 1, 1, 0.7), UI.display(), 4)
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	help.offset_left = -440
+	help.offset_top = -34
+	help.offset_right = -20
+	help.offset_bottom = -12
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(help)
 
-	# Nota de Mateo / baúl: tarjeta de papel arriba a la derecha (no bloquea)
+	# --- Avisos
+	var tc := CenterContainer.new()
+	tc.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	tc.offset_top = 168
+	tc.offset_bottom = 220
+	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tc)
+	toast_pill = UI.pill("", 22, UI.INK, UI.GOLD)
+	toast_pill.modulate.a = 0.0
+	tc.add_child(toast_pill)
+
+	# --- Nota de Mateo / baúl: papel arriba a la derecha (no bloquea)
 	note_card = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.96, 0.79)
-	sb.border_color = Color(0.14, 0.09, 0.2)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(6)
-	sb.shadow_color = Color(0, 0, 0, 0.4)
-	sb.shadow_size = 8
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
-	note_card.add_theme_stylebox_override("panel", sb)
+	note_card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 3, 6, Vector2(20, 14)), 10, Vector2(3, 6)))
 	note_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	note_card.offset_left = -470
-	note_card.offset_right = -20
-	note_card.offset_top = 20
+	note_card.offset_right = -22
+	note_card.offset_top = 22
 	note_card.rotation = deg_to_rad(1.5)
 	note_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note_card.modulate.a = 0.0
-	layer.add_child(note_card)
-	note_label = Label.new()
+	root.add_child(note_card)
+	var nv := VBoxContainer.new()
+	nv.add_theme_constant_override("separation", 8)
+	note_card.add_child(nv)
+	note_title = UI.label("", 16, Color(0.62, 0.16, 0.12), UI.display())
+	nv.add_child(note_title)
+	note_label = UI.label("", 18, Color(0.2, 0.15, 0.08), UI.body())
 	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_label.custom_minimum_size.x = 410
-	note_label.add_theme_color_override("font_color", Color(0.23, 0.18, 0.08))
-	note_label.add_theme_font_size_override("font_size", 19)
-	note_card.add_child(note_label)
+	note_label.custom_minimum_size.x = 405
+	nv.add_child(note_label)
 
+	# --- Pantalla de inicio / pausa / final
 	overlay = ColorRect.new()
-	overlay.color = Color(0.06, 0.04, 0.09, 0.84)
+	overlay.color = Color(0.04, 0.03, 0.05, 0.78)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(overlay)
-	overlay_label = _make_label(overlay, 26, Color(1, 0.93, 0.8))
-	overlay_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(overlay)
+	var oc := CenterContainer.new()
+	oc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(oc)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 4, 14, Vector2(40, 28)), 14, Vector2(0, 8)))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.rotation = deg_to_rad(-0.6)
+	oc.add_child(card)
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", 14)
+	card.add_child(ov)
+	overlay_title = UI.label("", 34, UI.INK, UI.display())
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ov.add_child(overlay_title)
+	overlay_label = UI.label("", 19, Color(0.22, 0.16, 0.1), UI.body())
 	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	overlay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_label.custom_minimum_size.x = 600
+	ov.add_child(overlay_label)
+	overlay_hint = UI.label("", 20, Color(0.75, 0.38, 0.12), UI.display())
+	overlay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ov.add_child(overlay_hint)
+
+
+func _overlay(title: String, body: String, hint: String) -> void:
+	overlay.visible = true
+	overlay_title.text = title
+	overlay_label.text = body
+	overlay_hint.text = hint
+	overlay_hint.visible = hint != ""
 
 
 func _show_intro() -> void:
-	overlay.visible = true
-	var head := ""
+	var body := ""
 	if gs.total_sorted() == 0:
-		head = "«" + Zones.ZONE_NOTES[0] + "»  —M.\n\n"
+		body = "«" + Zones.ZONE_NOTES[0] + "»\n—M.\n\n"
 	else:
-		head = "Bienvenido de vuelta. Quedan %s llaves.\n\n" % fmt(Zones.TOTAL - gs.total_sorted())
-	overlay_label.text = head + "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · 1–6 viajar entre zonas · Esc pausa\n\nHaz click para empezar"
+		body = "Bienvenido de vuelta. Quedan %s llaves.\n\n" % fmt(Zones.TOTAL - gs.total_sorted())
+	body += "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · 1–6 viajar entre zonas · Esc pausa"
+	_overlay("LA TRASTIENDA", body, "HAZ CLICK PARA EMPEZAR")
 
 
 func _show_pause() -> void:
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	overlay.visible = true
-	overlay_label.text = "PAUSA\n\nClick para seguir\nM: guardar y volver al menú"
+	_overlay("PAUSA", "Tu partida se guarda sola cada 10 segundos.", "CLICK PARA SEGUIR  ·  M: MENÚ")
 
 
 func _finish_game() -> void:
 	ending = true
 	gs.finished = true
-	if not selftest:
+	if not no_save:
 		gs.save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	overlay.visible = true
 	sfx.play("chest")
-	overlay_label.text = "LA PUERTA DEL FONDO\n\n" + Zones.ENDING + "\n\nTiempo de juego: %s\n\nM: volver al menú" % _fmt_time(gs.play_time)
+	_overlay("LA PUERTA DEL FONDO", Zones.ENDING + "\n\nTiempo de juego: %s" % _fmt_time(gs.play_time), "M: VOLVER AL MENÚ")
 
 
-func _note(text: String, sign_mateo := true) -> void:
-	note_label.text = text + ("\n                                                    —M." if sign_mateo else "")
+func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
+	note_title.text = title
+	note_label.text = text + ("\n—M." if sign_mateo else "")
 	sfx.play("note")
 	if _note_tween:
 		_note_tween.kill()
@@ -662,41 +534,192 @@ func _fmt_time(t: float) -> String:
 	return "%d h %02d min" % [int(m / 60), m % 60] if m >= 60 else "%d min" % m
 
 
+func _set_pill(p: PanelContainer, text: String) -> void:
+	UI.pill_label(p).text = text
+	p.visible = text != ""
+
+
 func _update_hud() -> void:
 	var total := gs.total_sorted()
 	counter_label.text = fmt(Zones.TOTAL - total)
 	var z := gs.unlocked - 1
 	var pct := 100.0 * float(gs.sorted_zone[z]) / Zones.size(z)
+	zone_bar.value = pct
 	var next := ""
 	if gs.unlocked < 6:
 		var need := Zones.unlock_at(gs.unlocked) - total
-		next = " · próxima zona en %s llaves" % fmt(need) if need > 0 else ""
-	sub_label.text = "llaves por ordenar · Zona %d: %s (%d %%)%s" % [z + 1, Zones.zone_name(z), int(pct), next]
-	money_label.text = "$ " + fmt(int(gs.money))
-	rec_label.text = "◆ %d Recuerdo%s" % [gs.recuerdos, "" if gs.recuerdos == 1 else "s"]
+		next = "   ·   próxima zona en %s" % fmt(need) if need > 0 else ""
+	zone_label.text = "Zona %d · %s · %d %%%s" % [z + 1, Zones.zone_name(z), int(pct), next]
+	_set_pill(money_pill, "$ " + fmt(int(gs.money)))
+	_set_pill(rec_pill, "◆ %d RECUERDO%s" % [gs.recuerdos, "" if gs.recuerdos == 1 else "S"])
 	var cm := combo_mult()
-	combo_label.text = ("Racha x%d  (+%d %%)" % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else ""
-	auto_label.text = ("Máquinas: +%s llaves/min" % fmt(int(auto_rate()))) if auto_rate() > 0 else ""
+	_set_pill(combo_pill, ("RACHA x%d  +%d %%" % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else "")
+	_set_pill(auto_pill, ("MÁQUINAS +%s/min" % fmt(int(auto_rate()))) if auto_rate() > 0 else "")
+	var counts := {}
+	for k in hand:
+		counts[k.x] = int(counts.get(k.x, 0)) + 1
+	for t in chips:
+		var n := int(counts.get(t, 0))
+		_set_pill(chips[t], ("%d %s" % [n, KF.type_name(t).to_upper()]) if n > 0 else "")
 	if hand.is_empty():
-		hand_label.text = "Manos vacías (capacidad %d)" % hand_cap()
+		_set_pill(cap_pill, "MANOS VACÍAS · CABEN %d" % hand_cap())
 	else:
-		var counts := {}
-		for k in hand:
-			counts[k.x] = int(counts.get(k.x, 0)) + 1
-		var parts: PackedStringArray = []
-		for t in counts:
-			parts.append("%d %s" % [counts[t], KF.type_name(t)])
-		hand_label.text = "En la mano: %s  (%d/%d)" % [", ".join(parts), hand.size(), hand_cap()]
+		_set_pill(cap_pill, "%d / %d" % [hand.size(), hand_cap()])
+
+
+func _set_hint(text: String, col := Color.WHITE) -> void:
+	_set_pill(hint_pill, text)
+	cross.modulate = col
 
 
 func _toast(text: String) -> void:
-	toast_label.text = text
+	UI.pill_label(toast_pill).text = text
 	if _toast_tween:
 		_toast_tween.kill()
-	toast_label.modulate.a = 1.0
+	toast_pill.modulate.a = 1.0
+	toast_pill.scale = Vector2(1.08, 1.08)
+	toast_pill.pivot_offset = toast_pill.size / 2.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(1.4)
-	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.5)
+	_toast_tween.tween_property(toast_pill, "scale", Vector2.ONE, 0.15)
+	_toast_tween.tween_interval(1.5)
+	_toast_tween.tween_property(toast_pill, "modulate:a", 0.0, 0.5)
+
+
+# ================================================================ intro: la puerta y el interruptor
+
+var in_intro := false
+var _intro_tw: Tween
+var _intro_layer: CanvasLayer
+var _light_tweens: Array[Tween] = []
+
+
+func _intro_spot() -> Vector3:
+	return Vector3(0.3, 0.1, zone_front[0] - 1.3)
+
+
+func _play_intro() -> void:
+	in_intro = true
+	hud.visible = false
+	overlay.visible = false
+	world.set_lights(0.0)
+	player.frozen = true
+	var zf: float = zone_front[0]
+	player.teleport(Vector3(0, 0.1, zf + 3.4))
+	player.set_look(Vector2(0, -0.04))
+
+	_intro_layer = CanvasLayer.new()
+	_intro_layer.layer = 5
+	add_child(_intro_layer)
+	var fade := ColorRect.new()
+	fade.color = Color.BLACK
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro_layer.add_child(fade)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	logo.offset_left = -330
+	logo.offset_right = 330
+	logo.offset_top = 30
+	logo.offset_bottom = 300
+	logo.modulate.a = 0.0
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro_layer.add_child(logo)
+	var skip := UI.label("CLICK: SALTAR", 14, Color(1, 1, 1, 0.5), UI.display(), 4)
+	skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	skip.offset_left = -200
+	skip.offset_top = -36
+	skip.offset_right = -20
+	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_intro_layer.add_child(skip)
+
+	var spot := _intro_spot()
+	var eye := spot + Vector3(0, 1.6, 0)
+	var to_sw: Vector3 = world.switch_pos - eye
+	var sw_look := Vector2(atan2(-to_sw.x, -to_sw.z), atan2(to_sw.y, Vector2(to_sw.x, to_sw.z).length()))
+	var tw := create_tween()
+	_intro_tw = tw
+	tw.tween_property(fade, "color:a", 0.0, 1.4)
+	tw.tween_interval(0.2)
+	# Abrir la puerta "PRIVADO"
+	tw.tween_callback(sfx.play.bind("creak", 1.0, -3.0))
+	tw.tween_property(world.entry_door, "rotation:y", deg_to_rad(96.0), 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Entrar a la oscuridad
+	tw.tween_property(player, "global_position", spot, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Mirar a los lados
+	tw.tween_method(player.set_look, Vector2(0, -0.04), Vector2(0.95, 0.08), 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.35)
+	tw.tween_method(player.set_look, Vector2(0.95, 0.08), Vector2(-0.95, 0.14), 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.3)
+	# Buscar el interruptor y prenderlo
+	tw.tween_method(player.set_look, Vector2(-0.95, 0.14), sw_look, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.25)
+	tw.tween_callback(_flip_switch)
+	tw.tween_interval(0.3)
+	tw.tween_callback(_lights_sequence)
+	# Darse vuelta: la montaña
+	tw.tween_method(player.set_look, sw_look, Vector2(0.0, 0.2), 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(player, "global_position", spot + Vector3(-0.3, 0, -2.2), 3.4).set_delay(0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(logo, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(2.2)
+	tw.tween_property(logo, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(_end_intro)
+
+
+func _flip_switch() -> void:
+	sfx.play("switch", 1.0, 0.0)
+	create_tween().tween_property(world.switch_lever, "rotation:x", 0.45, 0.07)
+
+
+func _set_ambient(v: float) -> void:
+	world.env.ambient_light_energy = lerpf(World.AMBIENT_OFF, World.AMBIENT_ON, v)
+
+
+func _lights_sequence() -> void:
+	var near: Array = []
+	for lp in world.lamps:
+		if int(lp["zone"]) == 0:
+			near.append(lp)
+		else:
+			world.set_lamp(lp, 1.0)
+	var origin: Vector3 = world.switch_pos
+	near.sort_custom(func(a, b): return (a["pos"] as Vector3).distance_to(origin) < (b["pos"] as Vector3).distance_to(origin))
+	for k in near.size():
+		var lp: Dictionary = near[k]
+		var tw := create_tween()
+		_light_tweens.append(tw)
+		tw.tween_interval(0.15 + k * 0.22 + rng.randf_range(0.0, 0.08))
+		tw.tween_callback(sfx.play.bind("lamp", rng.randf_range(0.85, 1.15), -4.0 - k * 0.8, 0.05))
+		tw.tween_method(func(v): world.set_lamp(lp, v), 0.0, 0.7, 0.05)
+		tw.tween_method(func(v): world.set_lamp(lp, v), 0.7, 0.1, 0.07)
+		tw.tween_method(func(v): world.set_lamp(lp, v), 0.1, 1.0, 0.12)
+	var at := create_tween()
+	_light_tweens.append(at)
+	at.tween_method(_set_ambient, 0.0, 1.0, 0.4 + near.size() * 0.22)
+
+
+func _end_intro() -> void:
+	if not in_intro:
+		return
+	in_intro = false
+	if _intro_tw:
+		_intro_tw.kill()
+	for t in _light_tweens:
+		t.kill()
+	_light_tweens.clear()
+	world.set_lights(1.0)
+	world.entry_door.rotation.y = deg_to_rad(96.0)
+	world.switch_lever.rotation.x = 0.45
+	player.global_position = _intro_spot() + Vector3(-0.3, 0, -2.2)
+	player.set_look(Vector2(0.0, 0.0))
+	player.frozen = false
+	if _intro_layer:
+		_intro_layer.queue_free()
+		_intro_layer = null
+	hud.visible = true
+	_show_intro()
 
 
 # ================================================================ bucle
@@ -719,36 +742,39 @@ func _process(delta: float) -> void:
 		if combo > 0 and now - last_hang > COMBO_TIMEOUT:
 			combo = 0
 		save_t += delta
-		if save_t > 10.0 and not selftest:
+		if save_t > 10.0 and not no_save:
 			save_t = 0.0
 			gs.save()
 	hud_t += delta
 	if hud_t > 0.1:
 		hud_t = 0.0
 		_update_hud()
-	if overlay.visible or panel.visible:
-		hint_label.text = ""
+	if in_intro or overlay.visible or panel.visible:
+		_set_hint("")
 		return
 	var t := _target()
 	if t.is_empty():
-		hint_label.text = ""
+		_set_hint("")
 	elif t["kind"] == "pile":
 		var p: Pile = t["node"].get_meta("pile")
 		if pile_remaining(p.zone) <= 0:
-			hint_label.text = "Montaña vacía"
+			_set_hint("Montaña vacía")
+		elif hand.size() < hand_cap():
+			_set_hint("CLICK · AGARRAR LLAVES", UI.GOLD)
 		else:
-			hint_label.text = "Click: agarrar llaves" if hand.size() < hand_cap() else "Manos llenas: ve a un tablero"
+			_set_hint("MANOS LLENAS · VE A UN TABLERO", Color(1, 0.5, 0.4))
 	elif t["kind"] == "final":
-		hint_label.text = "La Puerta del Fondo (se abre con la última mejora de Oficio)"
+		_set_hint("La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
 	else:
 		var b: Board = t["node"].get_meta("board")
 		var n := _count_for(b.type_idx)
+		var col := KF.type_color(b.type_idx)
 		if hand.is_empty():
-			hint_label.text = "Tablero %s" % KF.type_name(b.type_idx)
+			_set_hint("Tablero %s" % KF.type_name(b.type_idx), col)
 		elif n > 0:
-			hint_label.text = "Click: colgar %d en %s" % [n, KF.type_name(b.type_idx)]
+			_set_hint("CLICK · COLGAR %d EN %s" % [n, KF.type_name(b.type_idx).to_upper()], col)
 		else:
-			hint_label.text = "No tienes llaves %s" % KF.type_name(b.type_idx)
+			_set_hint("No tienes llaves %s" % KF.type_name(b.type_idx), Color(1, 0.5, 0.4))
 
 
 func _count_for(t: int) -> int:
@@ -760,6 +786,10 @@ func _count_for(t: int) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if in_intro:
+		if (event is InputEventMouseButton or event is InputEventKey) and event.is_pressed():
+			_end_intro()
+		return
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if panel.visible:
@@ -814,7 +844,7 @@ func _toggle_panel() -> void:
 
 
 func _back_to_menu() -> void:
-	if not selftest:
+	if not no_save:
 		gs.save()
 	get_tree().change_scene_to_file("res://menu.tscn")
 
@@ -975,7 +1005,7 @@ func _spawn_cosmetic(z: int, dt: float) -> void:
 	if cosmetic_t < 0.09 or cosmetic >= MAX_COSMETIC:
 		return
 	cosmetic_t = 0.0
-	if player.global_position.distance_to(piles[z].global_position) > 45.0:
+	if player.global_position.distance_to(piles[z].global_position) > 45.0 + piles[z].radius:
 		return
 	var p := piles[z]
 	var b: Board = boards[z][rng.randi() % boards[z].size()]
@@ -983,8 +1013,7 @@ func _spawn_cosmetic(z: int, dt: float) -> void:
 	mi.mesh = KF.key_mesh()
 	mi.material_override = KF.solid_material(b.type_idx)
 	add_child(mi)
-	var a := rng.randf() * TAU
-	mi.global_position = p.global_position + Vector3(cos(a) * p.radius * 0.4, p.height * 0.7, sin(a) * p.radius * 0.4)
+	mi.global_position = p.surface_point(rng)
 	var target := b.global_transform * Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.8, 2.2), 0.1))
 	cosmetic += 1
 	var mid := (mi.global_position + target.origin) / 2.0 + Vector3(0, 2.0, 0)
@@ -1038,17 +1067,18 @@ func _open_chest(z: int, by_machines: bool) -> void:
 	gs.chest_note_idx += 1
 	sfx.play("chest")
 	var head := "BAÚL ABIERTO · +1 Recuerdo" + (" (lo encontraron las máquinas)" if by_machines else "")
-	_note(head + "\n\n" + txt, false)
+	_note(txt, false, head.to_upper())
 
 
 func _check_unlock() -> void:
 	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 		gs.unlocked += 1
 		var z := gs.unlocked - 1
+		_show_zone(z, true)
 		_open_door(z - 1, true)
 		sfx.play("door")
 		_toast("¡Se abrió la Zona %d: %s!" % [z + 1, Zones.zone_name(z)])
-		_note("Por el tubo llega una nota:\n\n" + Zones.ZONE_NOTES[z])
+		_note(Zones.ZONE_NOTES[z], true, "POR EL TUBO LLEGA UNA NOTA")
 		if panel.visible:
 			panel.refresh()
 
@@ -1065,6 +1095,13 @@ func _refresh_hand() -> void:
 		mi.position = Vector3(i * 0.012, i * 0.008, -i * 0.004)
 		mi.scale = Vector3.ONE * 0.55
 		player.hand.add_child(mi)
+	# Los tableros de lo que llevas en la mano brillan
+	var has := {}
+	for k in hand:
+		has[k.x] = true
+	for row in boards:
+		for b in row:
+			(b as Board).set_highlight(has.has(b.type_idx) or has.has(KF.MYSTERY))
 
 
 # ================================================================ pruebas y capturas
@@ -1077,25 +1114,44 @@ func _handle_cmdline() -> void:
 		return
 	var shot := ""
 	var pose := ""
+	var wait := 0.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.substr(7)
 		elif a.begins_with("--pose="):
 			pose = a.substr(7)
+		elif a.begins_with("--wait="):
+			wait = float(a.substr(7))
 	if shot == "":
 		return
 	overlay.visible = false
 	started = true
 	match pose:
+		"intro":
+			_play_intro()
+			await get_tree().create_timer(wait).timeout
 		"boards":
-			for j in 2:
-				var b: Board = boards[0][j]
-				b.set_count(37 + j * 23)
+			var b0: Board = boards[0][0]
+			b0.set_count(37 + 96 * 3)
+			(boards[0][1] as Board).set_count(60)
 			gs.money = 63
 			hand = [Vector2i(0, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(KF.MYSTERY, 0)]
 			_refresh_hand()
-			player.teleport(Vector3(1.0, 0.1, 1.2))
-			player.rotation.y = 0.2
+			player.teleport(b0.global_position + Vector3(3.2, 0, 0.9))
+			player.set_look(Vector2(PI / 2.0 - 0.22, -0.08))
+		"pile":
+			var p0 := piles[0]
+			player.teleport(Vector3(-3.0, 0.1, p0.position.z + p0.radius + 5.0))
+			player.set_look(Vector2(-0.1, 0.28))
+		"far":
+			player.teleport(_spawn_point(0) + Vector3(0, 0, 1.5))
+			player.set_look(Vector2(0, 0.12))
+		"menu":
+			# Fondo del menú principal: la montaña a la derecha, sin HUD.
+			hud.visible = false
+			var pm := piles[0]
+			player.teleport(Vector3(-pm.radius * 0.55, 0.1, pm.position.z + pm.radius + 6.5))
+			player.set_look(Vector2(0.12, 0.2))
 		"panel":
 			gs.money = 900
 			for id in range(1, 12):
@@ -1119,8 +1175,11 @@ func _handle_cmdline() -> void:
 			player.teleport(_spawn_point(2) + Vector3(-4, 0, -2))
 			player.rotation.y = -0.15
 	_update_hud()
+	if wait > 0.0 and pose != "intro":
+		await get_tree().create_timer(wait).timeout
 	for i in 70:
 		await get_tree().process_frame
+	print("FPS ", Engine.get_frames_per_second(), " · dibujadas ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " primitivas")
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot)
 	get_tree().quit()

@@ -81,7 +81,7 @@
 "id": 6,
 "rama": "Fundamentos",
 "zona": 1,
-"nombre": "Lámpara del ático",
+"nombre": "Lámpara de la trastienda",
 "efecto": "Ilumina más lejos: ves las montañas y los baúles cercanos.",
 "tipo": "qol",
 "valor": 0.0,
@@ -113,7 +113,7 @@
 "valor": 0.21,
 "costo": 82.0,
 "moneda": "Sueldo",
-"requiere": "Lámpara del ático",
+"requiere": "Lámpara de la trastienda",
 "estrella": false
 },
 {
@@ -1082,7 +1082,7 @@
 "id": 83,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático I",
+"nombre": "Patines de la trastienda I",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
@@ -1101,14 +1101,14 @@
 "valor": 0.1,
 "costo": 10000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático I",
+"requiere": "Patines de la trastienda I",
 "estrella": false
 },
 {
 "id": 85,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático II",
+"nombre": "Patines de la trastienda II",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
@@ -1121,13 +1121,13 @@
 "id": 86,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático III",
+"nombre": "Patines de la trastienda III",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
 "costo": 12000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático II",
+"requiere": "Patines de la trastienda II",
 "estrella": false
 },
 {
@@ -1140,7 +1140,7 @@
 "valor": 0.1,
 "costo": 13000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático III",
+"requiere": "Patines de la trastienda III",
 "estrella": false
 },
 {
@@ -1160,7 +1160,7 @@
 "id": 89,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático IV",
+"nombre": "Patines de la trastienda IV",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
@@ -1173,13 +1173,13 @@
 "id": 90,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático V",
+"nombre": "Patines de la trastienda V",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
 "costo": 20000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático IV",
+"requiere": "Patines de la trastienda IV",
 "estrella": false
 },
 {
@@ -1192,14 +1192,14 @@
 "valor": 0.1,
 "costo": 23000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático V",
+"requiere": "Patines de la trastienda V",
 "estrella": false
 },
 {
 "id": 92,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático VI",
+"nombre": "Patines de la trastienda VI",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
@@ -1212,13 +1212,13 @@
 "id": 93,
 "rama": "Carga",
 "zona": 4,
-"nombre": "Patines del ático VII",
+"nombre": "Patines de la trastienda VII",
 "efecto": "+10 % rapidez de viaje",
 "tipo": "trip",
 "valor": 0.1,
 "costo": 25000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático VI",
+"requiere": "Patines de la trastienda VI",
 "estrella": false
 },
 {
@@ -1231,7 +1231,7 @@
 "valor": 0.1,
 "costo": 30000.0,
 "moneda": "Sueldo",
-"requiere": "Patines del ático VII",
+"requiere": "Patines de la trastienda VII",
 "estrella": false
 },
 {
@@ -3552,7 +3552,7 @@
 "id": 273,
 "rama": "Oficio",
 "zona": 3,
-"nombre": "Mapa del ático",
+"nombre": "Mapa de la trastienda",
 "efecto": "Brújula hacia el baúl más cercano.",
 "tipo": "qol",
 "valor": 0.0,
@@ -3571,7 +3571,7 @@
 "valor": 0.04,
 "costo": 2.0,
 "moneda": "Recuerdos",
-"requiere": "Mapa del ático",
+"requiere": "Mapa de la trastienda",
 "estrella": false
 },
 {
@@ -3683,7 +3683,7 @@
 "rama": "Oficio",
 "zona": 4,
 "nombre": "Caja de música",
-"efecto": "Música del ático: los ratones trabajan contentos (+5 % ratones).",
+"efecto": "Música de la trastienda: los ratones trabajan contentos (+5 % ratones).",
 "tipo": "qol",
 "valor": 0.0,
 "costo": 3.0,

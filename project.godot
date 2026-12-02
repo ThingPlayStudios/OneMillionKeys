@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Un millón de llaves"
-config/description="Prototipo: agarrar y colgar llaves en el ático de Don Mateo."
+config/description="Agarrar y colgar llaves en la trastienda de la cerrajería de Don Mateo."
 run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -27,3 +27,5 @@ window/stretch/aspect="expand"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
+limits/opengl/max_lights_per_object=16
+limits/opengl/max_renderable_lights=64

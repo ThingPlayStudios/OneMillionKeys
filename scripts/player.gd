@@ -47,7 +47,23 @@ func teleport(pos: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
+## Para las animaciones (intro): mirar hacia (yaw, pitch) en radianes.
+func set_look(v: Vector2) -> void:
+	rotation.y = v.x
+	_pitch = v.y
+	cam.rotation.x = v.y
+
+
+func get_look() -> Vector2:
+	return Vector2(rotation.y, _pitch)
+
+
+var frozen := false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if frozen:
+		return
 	var mm := event as InputEventMouseMotion
 	if mm != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-mm.relative.x * sensitivity)
@@ -56,6 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if frozen:
+		return
 	var dir := Vector3.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if Input.is_physical_key_pressed(KEY_W):
