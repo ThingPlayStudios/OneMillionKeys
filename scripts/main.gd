@@ -38,7 +38,7 @@ const TIPS := [
 	"Mantén presionado el clic sobre la montaña para seguir agarrando sin martillar el mouse.",
 	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
 	"Mantén Shift para correr: con cada entrega la trastienda queda más grande.",
-	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.",
+	"En la libreta, «Comprar lo que alcance» (tecla B) compra lo más barato de la rama de un jalón.",
 	"Los pedidos urgentes dan solo un minuto, pero pagan casi el doble.",
 	"¿Speedrun? En Opciones puedes prender un cronómetro en pantalla.",
 	"En la libreta, Q y E (o LB y RB en el control) cambian de pestaña.",
