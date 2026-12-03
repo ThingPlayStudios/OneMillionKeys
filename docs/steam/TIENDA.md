@@ -42,7 +42,7 @@ Old Mateo, the town locksmith, asked you to sort "just a few keys" in his back r
 **About this game:**
 The back room of Mateo's locksmith shop is much bigger on the inside. And in the middle of it there's a mountain: a million unsorted keys.
 
-Your job is simple. Grab a handful from the pile, check the color and hang each key on the board for its type. Every sorted key earns money; money becomes upgrades written in Mateo's notebook, and upgrades become bigger hands, magnets, keys that walk on their own and machines that keep sorting while you're away.
+Your job is simple. Grab a handful from the mountain, check the color and hang each key on the board for its type. Every sorted key earns money; money becomes upgrades written in Mateo's notebook, and upgrades become bigger hands, magnets, keys that walk on their own and machines that keep sorting while you're away.
 
 But among all those keys are things Mateo couldn't throw away. Mystery keys that open chests full of photos, letters and memories of a whole life. Notes that arrive through the pipe with every new delivery. And a door at the back he asked you never to open.
 
@@ -74,4 +74,4 @@ But among all those keys are things Mateo couldn't throw away. Mystery keys that
 - Cuenta de Steamworks (pago de US$100, datos bancarios y de impuestos).
 - Cápsulas: ya hay un borrador (`capsula_*.png`, `fondo_biblioteca.png`, hechas con `tools/make_capsules.gd`). Para la versión final conviene una ilustración hecha a mano.
 - Tráiler (opcional pero muy recomendable).
-- Exportar el .exe (faltan las plantillas de exportación de Godot).
+- Exportar el .exe (faltan las plantillas de exportación de Godot). Ya hay presets: «Windows», «Windows (demo)» para Next Fest (entregas 1–2) y «Linux» (Steam Deck).
