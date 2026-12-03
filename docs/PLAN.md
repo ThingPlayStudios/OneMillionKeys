@@ -56,7 +56,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 ## Hito 6 — Pulido y demo (semana 6)
 - ✅ Partículas, sacudida de cámara, números flotantes de dinero
 - ⬜ Optimizar para gráficas integradas (ya va en Compatibility + MultiMesh)
-- 🔶 Demo con zonas 1–2 para Next Fest (listo en el juego; falta un preset de exportación con la etiqueta «demo»)
+- 🔶 Demo con zonas 1–2 para Next Fest (listo: preset «Windows (demo)» en export_presets.cfg; solo faltan las plantillas de exportación)
 - ⬜ 👤 Playtest con 5–10 amigos, grabar clips para TikTok
 - ⬜ Exportar .exe y subir a Steam (👤 cuenta de Steamworks, pago de $100, banco, W-8BEN)
 
