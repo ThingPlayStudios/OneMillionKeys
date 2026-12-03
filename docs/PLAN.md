@@ -103,7 +103,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Tarjeta final: también cuenta las caricias a Candado.
 - Opciones: «Mostrar FPS» (junto al cronómetro en el HUD).
 - Probado a 1280×800 (Steam Deck, 16:10): el HUD se acomoda bien (stretch «expand»).
-- Libreta: Q/E en el teclado y LB/RB en el control pasan de pestaña (y un consejo lo dice). La tecla B hace «Comprar lo que alcance».
+- Libreta: Q/E en el teclado y LB/RB en el control pasan de pestaña (y un consejo lo dice). La tecla B (X en el control) hace «Comprar lo que alcance».
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.

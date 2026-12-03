@@ -158,7 +158,7 @@ func refresh() -> void:
 	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
 		nb = game.buyable_in(branch).size()
 	_buy_all.visible = nb >= 2
-	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  B" if Input.get_connected_joypads().is_empty() else "")
+	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  B" if Input.get_connected_joypads().is_empty() else "  ·  X")
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -320,6 +320,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		if event.button_index == JOY_BUTTON_LEFT_SHOULDER: step = -1
 		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER: step = 1
+		elif event.button_index == JOY_BUTTON_X and _buy_all.visible:
+			_buy_all.emit_signal("pressed")
+			get_viewport().set_input_as_handled()
+			return
 	elif event is InputEventKey:
 		if event.physical_keycode == KEY_Q: step = -1
 		elif event.physical_keycode == KEY_E: step = 1
