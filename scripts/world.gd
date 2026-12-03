@@ -137,11 +137,10 @@ func _cozy_env(e: Environment) -> void:
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	e.volumetric_fog_enabled = q >= 2
 	e.volumetric_fog_density = 0.025
-	e.volumetric_fog_albedo = Color(1.0, 0.86, 0.68)
-	e.volumetric_fog_emission = COZY_AMBIENT * 0.02
+	e.volumetric_fog_albedo = Color(0.5, 0.42, 0.34)
 	e.volumetric_fog_anisotropy = 0.55
 	e.volumetric_fog_length = 48.0
-	e.volumetric_fog_ambient_inject = 0.15
+	e.volumetric_fog_ambient_inject = 0.0
 	# la niebla clásica queda muy tenue (la volumétrica hace el trabajo)
 	e.fog_density = 0.006 if q >= 2 else 0.014
 
@@ -172,7 +171,7 @@ func _build_window_beam() -> void:
 	sun_beam = SpotLight3D.new()
 	sun_beam.light_color = COZY_SUN
 	sun_beam.light_energy = 9.0
-	sun_beam.light_volumetric_fog_energy = 2.5
+	sun_beam.light_volumetric_fog_energy = 6.0
 	sun_beam.spot_range = src.distance_to(aim) * 1.6
 	sun_beam.spot_angle = 16.0
 	sun_beam.spot_angle_attenuation = 0.6

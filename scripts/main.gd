@@ -196,6 +196,30 @@ func rare_ev() -> float:
 	return 1.0 + 0.045 * (1.0 + float(st["rare"]))
 
 
+## Llaves que siguen en la montaña de un millón: todas menos las ordenadas y las que
+## andan en la mano o en el aire.
+func keys_in_mountain() -> int:
+	var out := 0
+	for t: int in taken:
+		out += t
+	return 1000000 - gs.total_sorted() - out
+
+
+## A dónde vuela una llave que sale de la montaña: a tu mano si acabas de agarrar;
+## si no, a las patas de Candado o a un tablero (lo que hacen las máquinas y los ratones).
+func _pile_fly_target(from: Vector3) -> Vector3:
+	if player != null and is_instance_valid(player) and grab_cd > 0.0:
+		return player.global_position + Vector3(0, 1.1, 0) - player.global_transform.basis.z * 0.6
+	var gato: Node3D = world.candado if world != null else null
+	if gato != null and is_instance_valid(gato) and rng.randf() < 0.2:
+		return gato.global_position + Vector3(0, 0.2, 0)
+	var sb := stage_boards()
+	if sb.is_empty():
+		return from + Vector3(0, 2.0, 4.0)
+	var b: Node3D = sb[rng.randi() % sb.size()]
+	return b.global_position + Vector3(0, 1.3, 0)
+
+
 func pile_remaining(z: int) -> int:
 	return Zones.size(z) - int(gs.sorted_zone[z]) - taken[z]
 
@@ -325,6 +349,8 @@ func _build_world() -> void:
 		pile.queue_free()
 	pile = Pile.new()
 	pile.setup(stage(), Zones.size(stage()), stage_types())
+	pile.source = keys_in_mountain
+	pile.fly_to = _pile_fly_target
 	pile.position = Vector3(0, 0, world.pile_z())
 	add_child(pile)
 	pile.set_active(true)
@@ -589,6 +615,8 @@ var combo_pill: PanelContainer
 var goal_pill: PanelContainer
 var timer_pill: PanelContainer  # cronómetro (Opciones)
 var fps_pill: PanelContainer  # FPS (Opciones)
+var _fps_log := OS.get_cmdline_user_args().has("--fpslog")  # mide rendimiento en pruebas
+var _fps_t := 0.0
 var auto_pill: PanelContainer
 var hint_pill: PanelContainer
 var saved_lbl: Label
@@ -1425,6 +1453,11 @@ func _target() -> Dictionary:
 
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
+	if _fps_log:
+		_fps_t += delta
+		if _fps_t >= 2.0:
+			_fps_t = 0.0
+			print("FPS %d" % Engine.get_frames_per_second())
 	if not paused and not ending:
 		gs.play_time += delta
 		if timer_pill:
