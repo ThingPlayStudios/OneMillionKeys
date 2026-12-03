@@ -93,7 +93,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Modo demo (Next Fest): exportando con la etiqueta de función `demo` (o con `--demo`) el juego llega hasta la entrega 2 y muestra «Fin de la demo» con invitación a la lista de deseados. Prueba: `main.tscn -- --sim --demo` se queda en la entrega 2.
 - Opciones: «Cronómetro en pantalla» (para speedruns): tiempo jugado con décimas en la columna del HUD. Porcentajes con T.pct(): «80 %» en español, «80%» en inglés.
 - Montaña: al borrarse espera al hilo que genera las llaves (antes, al cerrar a veces salían errores «previously freed»).
-- Pedidos: cada vecino dice para qué quiere las llaves («Son para los casilleros de la escuela», «No dice para qué. Nunca dice.»).
+- Pedidos: cada vecino dice para qué quiere las llaves («Son para los casilleros de la escuela», «No dice para qué. Nunca dice.»). Al entregar, el agradecimiento varía (se fue silbando, te dejó un dulce…).
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.

@@ -2162,7 +2162,8 @@ func _order_progress() -> void:
 	gs.stat_add("orders")
 	sfx.play("buy", 1.0, 0.0)
 	sfx.play("bell", 1.3, -4.0)
-	_toast(T.t("¡%s quedó feliz! +$%s") % [T.t(String(order["who"])), _fmt_f(r)])
+	var thanks: String = ["¡%s quedó feliz! +$%s", "%s dice que trabajas igualito que Mateo. +$%s", "%s te dejó un dulce en el mostrador. +$%s", "%s se fue silbando. +$%s"][rng.randi() % 4]
+	_toast(T.t(thanks) % [T.t(String(order["who"])), _fmt_f(r)])
 	# sello rojo sobre el papelito
 	var stamp := UI.label(T.t("¡ENTREGADO!"), 30, Color(0.78, 0.12, 0.1), UI.display(), 0)
 	stamp.position = order_card.global_position + Vector2(50, 34)
