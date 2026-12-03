@@ -23,7 +23,7 @@ const CELL := 0.24              # lado de cada columna (m)
 const DY := 0.032               # altura de cada capa de llaves (m)
 const RADIUS := 11.0            # radio de la montaña llena (m)
 const SHELL := 3                # capas que se dibujan bajo la cima de cada columna
-const SIDE := 3                 # capas extra en las laderas (donde la vecina es más baja)
+const STRIDE := 3               # en las laderas se dibuja 1 de cada STRIDE capas (cada llave tapa ~4)
 const KEY_SCALE := 0.72
 const SETTLE_TIME := 0.22       # lo que tarda una llave en bajar un hueco
 const MAX_REMOVE_FRAME := 6000  # tope de llaves que se quitan por cuadro (cargas grandes)
@@ -215,7 +215,7 @@ static func _build_data(present: int) -> void:
 			if r >= 1.0:
 				continue
 			grid[(gx + steps) * side + (gz + steps)] = xz.size()
-			var w := 1.0 - r * r   # paraboloide
+			var w := (1.0 - r * r) * minf(1.0, (1.0 - r) / 0.22)   # paraboloide con pie suave (sin acantilado en el borde)
 			xz.append(p)
 			weights.append(w)
 			wsum += w
@@ -295,8 +295,10 @@ static func _build_data(present: int) -> void:
 	var drawn := PackedInt32Array([0, 0, 0])
 	for c in ncol:
 		from[c] = _shell_from(cols, nb, c)
-		for lv in range(from[c], cols[c].size()):
-			drawn[metal_of(cols[c][lv])] += 1
+		var hc := cols[c].size()
+		for lv in range(from[c], hc):
+			if _drawn_at(lv, hc, from[c]):
+				drawn[metal_of(cols[c][lv])] += 1
 	# lugares: lo dibujado ahora + margen para lo que se va destapando
 	var cap := PackedInt32Array([0, 0, 0])
 	var bufs: Array[PackedFloat32Array] = []
@@ -317,6 +319,8 @@ static func _build_data(present: int) -> void:
 	for c in ncol:
 		var stack: PackedInt32Array = cols[c]
 		for lv in range(from[c], stack.size()):
+			if not _drawn_at(lv, stack.size(), from[c]):
+				continue
 			var i := stack[lv]
 			var m := metal_of(i)
 			var s := active[m]
@@ -339,8 +343,14 @@ static func _shell_from(cols: Array[PackedInt32Array], nb: PackedInt32Array, c: 
 	for k in 4:
 		var n := nb[c * 4 + k]
 		low = mini(low, 0 if n < 0 else cols[n].size())
-	# las laderas: unas pocas capas más (cada llave mide ~9 capas de largo y tapa el resto)
-	return maxi(0, mini(h - SHELL, maxi(low - 1, h - SHELL - SIDE)))
+	return maxi(0, mini(h - SHELL, low - 1))
+
+
+## ¿Se dibuja la capa lv de una columna de alto h cuya ladera empieza en from?
+## Arriba, las SHELL capas enteras; en la ladera, 1 de cada STRIDE (cada llave, inclinada,
+## tapa unas 4 capas). Las de la ladera no cambian de capa al sacar llaves de arriba.
+static func _drawn_at(lv: int, h: int, from: int) -> bool:
+	return lv >= h - SHELL or (lv >= from and lv % STRIDE == 0)
 
 
 static func _h(i: int, salt: int) -> float:
@@ -490,14 +500,16 @@ func _refresh_col(c: int) -> void:
 	if c < 0:
 		return
 	var stack: PackedInt32Array = _cols[c]
-	var want := _shell_from(_cols, _col_nb, c)
-	var cur := mini(_from[c], stack.size())
-	if want < cur:
-		for lv in range(want, cur):
-			_draw_add(stack[lv], lv)
-		_from[c] = want
-	elif _from[c] > stack.size():
-		_from[c] = stack.size()
+	var h := stack.size()
+	var nf := _shell_from(_cols, _col_nb, c)   # solo baja: las alturas nunca crecen
+	for lv in range(mini(nf, _from[c]), h):
+		var i := stack[lv]
+		var want := _drawn_at(lv, h, nf)
+		if want and _slot_of[i] < 0:
+			_draw_add(i, lv)
+		elif not want and _slot_of[i] >= 0:
+			_draw_remove(i)
+	_from[c] = nf
 
 
 # ------------------------------------------------------------------ cada cuadro
@@ -552,8 +564,7 @@ func _remove_one(quiet: bool) -> void:
 	stack.remove_at(at)
 	_cols[best] = stack
 	_present -= 1
-	if at < _from[best]:
-		_from[best] = at
+
 	# las de encima bajan un hueco
 	for lv in range(at, stack.size()):
 		var j := stack[lv]
