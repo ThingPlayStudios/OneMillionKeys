@@ -26,6 +26,7 @@ var allow_lang := true
 func _ready() -> void:
 	add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), INK, 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
 	_opts = load_opts()
+	visibility_changed.connect(_on_visible)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)
@@ -47,7 +48,7 @@ func _ready() -> void:
 		for code in T.LANGS:
 			var b := Button.new()
 			b.text = T.LANG_NAMES[code]
-			b.focus_mode = Control.FOCUS_NONE
+			b.focus_mode = _fm()
 			b.add_theme_font_override("font", UI.display())
 			b.add_theme_font_size_override("font_size", 16)
 			var on: bool = _opts["lang"] == code
@@ -72,6 +73,16 @@ func _ready() -> void:
 		v.add_child(ft)
 
 
+## Con control conectado los controles toman el foco (para moverse con la cruceta).
+func _fm() -> Control.FocusMode:
+	return Control.FOCUS_NONE if Input.get_connected_joypads().is_empty() else Control.FOCUS_ALL
+
+
+func _on_visible() -> void:
+	if visible and not Input.get_connected_joypads().is_empty() and _ctl.has("volume"):
+		(_ctl["volume"] as Control).grab_focus.call_deferred()
+
+
 func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt: Callable) -> void:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
@@ -86,7 +97,7 @@ func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt
 	s.step = (hi - lo) / 100.0
 	s.value = float(_opts[key])
 	s.custom_minimum_size.x = 340
-	s.focus_mode = Control.FOCUS_NONE
+	s.focus_mode = _fm()
 	s.add_theme_stylebox_override("slider", UI.box(UI.WOOD_DARK, UI.INK, 2, 6, Vector2(0, 4)))
 	s.add_theme_stylebox_override("grabber_area", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2(0, 4)))
 	s.add_theme_stylebox_override("grabber_area_highlight", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2(0, 4)))
@@ -102,7 +113,7 @@ func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt
 func _check(parent: Node, key: String, label: String) -> void:
 	var c := CheckButton.new()
 	c.text = T.t(label)
-	c.focus_mode = Control.FOCUS_NONE
+	c.focus_mode = _fm()
 	c.add_theme_font_override("font", UI.body())
 	c.add_theme_font_size_override("font_size", 18)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:

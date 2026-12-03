@@ -55,6 +55,7 @@ var _station := 0
 var _gift_t := 150.0
 var _step_t := 0.0
 var _end_hidden: Array = []
+var _rt_down := false
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -727,7 +728,7 @@ func _show_intro() -> void:
 			body = T.t("Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n") % [
 				_fmt_time(offline_info["away"]), fmt(offline_info["keys"]), fmt(int(offline_info["money"]))] + body
 	body += T.t("WASD moverse · Mouse mirar · Click agarrar / colgar (mantén para seguir agarrando)\nTab libreta de mejoras · Esc pausa y opciones")
-	_overlay(T.t("LA TRASTIENDA"), body, T.t("HAZ CLICK PARA EMPEZAR"))
+	_overlay(T.t("LA TRASTIENDA"), body, T.t("PRESIONA A PARA EMPEZAR" if _pad() else "HAZ CLICK PARA EMPEZAR"))
 
 
 func _show_pause() -> void:
@@ -736,7 +737,7 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	_overlay(T.t("PAUSA"), body, T.t("CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ"))
+	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ" if _pad() else "CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ"))
 
 
 func _finish_game() -> void:
@@ -754,7 +755,7 @@ func _finish_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
 	_overlay(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING) + T.t("\n\nTiempo de juego: %s  ·  Logros: %d/%d") % [
-		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], T.t("C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ"))
+		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], T.t("A: SEGUIR EN LA TRASTIENDA  ·  SELECT: VOLVER AL MENÚ" if _pad() else "C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ"))
 
 
 ## Cinemática final: la puerta se abre sola, se prende la luz del cuartito y entras despacio.
@@ -1104,7 +1105,7 @@ func _process(delta: float) -> void:
 				sfx.play("step", rng.randf_range(0.85, 1.15), -17.0)
 		# mantener el clic sobre la montaña sigue agarrando (sin martillar el mouse)
 		if grab_cd <= 0.0 and started and not panel.visible and not overlay.visible \
-				and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+				and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_A) or _rt_down) \
 				and hand.size() < hand_cap():
 			var ht := _target()
 			if not ht.is_empty() and ht["kind"] == "pile":
@@ -1175,39 +1176,53 @@ func _count_for(t: int) -> int:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_intro:
-		if (event is InputEventMouseButton or event is InputEventKey) and event.is_pressed():
+		if (event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed():
 			_end_intro()
 		return
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		if panel.visible:
-			return
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			if ending:
-				return
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			overlay.visible = false
-			opts_panel.visible = false
-			overlay_card.visible = true
-			paused = false
-			started = true
-			return
-		_interact()
+		_primary()
+		return
+	# control (gamepad): A / gatillo derecho = clic · Y o Select = libreta · Start = pausa · B = atrás
+	var jb := event as InputEventJoypadButton
+	if jb != null and jb.pressed:
+		match jb.button_index:
+			JOY_BUTTON_A:
+				if ending and overlay.visible:
+					_keep_playing()
+				else:
+					_primary()
+			JOY_BUTTON_BACK:
+				if paused or ending:
+					_back_to_menu()
+				else:
+					_on_tab()
+			JOY_BUTTON_Y:
+				_on_tab()
+			JOY_BUTTON_START:
+				_on_cancel()
+			JOY_BUTTON_B:
+				if opts_panel.visible or panel.visible:
+					_on_cancel()
+			JOY_BUTTON_X:
+				if paused and not ending:
+					_toggle_options()
+		return
+	var jm := event as InputEventJoypadMotion
+	if jm != null and jm.axis == JOY_AXIS_TRIGGER_RIGHT:
+		var down := jm.axis_value > 0.6
+		if down and not _rt_down:
+			_primary()
+		_rt_down = down
 		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return
 	match k.physical_keycode:
 		KEY_ESCAPE:
-			if opts_panel.visible:
-				_toggle_options()
-			elif panel.visible:
-				_toggle_panel()
-			elif not ending:
-				_show_pause()
+			_on_cancel()
 		KEY_TAB:
-			if not ending and (started or panel.visible):
-				_toggle_panel()
+			_on_tab()
 		KEY_O:
 			if paused and not ending:
 				_toggle_options()
@@ -1220,6 +1235,45 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9 when OS.is_debug_build():
 			gs.money += 500.0 + gs.money
 			_toast("(debug) dinero x2 +$500")
+
+
+## Clic principal (mouse, botón A o gatillo): empezar/seguir, o usar lo que miras.
+func _primary() -> void:
+	if panel.visible:
+		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if ending:
+			return
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		overlay.visible = false
+		opts_panel.visible = false
+		overlay_card.visible = true
+		paused = false
+		started = true
+		return
+	_interact()
+
+
+func _pad() -> bool:
+	return not Input.get_connected_joypads().is_empty()
+
+
+func _on_cancel() -> void:
+	if opts_panel.visible:
+		_toggle_options()
+	elif panel.visible:
+		_toggle_panel()
+	elif ending:
+		return
+	elif paused:
+		_primary()  # Esc otra vez: seguir jugando
+	else:
+		_show_pause()
+
+
+func _on_tab() -> void:
+	if not ending and (started or panel.visible):
+		_toggle_panel()
 
 
 func _toggle_options() -> void:

@@ -108,6 +108,7 @@ func build(game_ref, up_ref) -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
 	v.add_child(_scroll)
 	var inner := VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -131,6 +132,7 @@ func refresh() -> void:
 		_tabs.add_child(_tab(b))
 	_tabs.add_child(_tab(LOGROS))
 	_tabs.add_child(_tab(NUMEROS))
+	_focus_first.call_deferred()
 	_desc.text = T.t(BRANCH_DESC.get(branch, ""))
 
 	for c in _rows.get_children():
@@ -189,6 +191,18 @@ func _fill_achievements() -> void:
 		tv.add_child(UI.label(T.t(str(a["name"])), 19, UI.INK if has else Color(0.45, 0.4, 0.36), UI.display()))
 		tv.add_child(UI.label(T.t(str(a["desc"])), 15, INK_SOFT))
 		_rows.add_child(p)
+
+
+## Con control (gamepad) el foco va a la primera mejora que se puede comprar.
+func _focus_first() -> void:
+	if Input.get_connected_joypads().is_empty() or not visible:
+		return
+	for b in _rows.find_children("*", "Button", true, false):
+		if not (b as Button).disabled:
+			(b as Button).grab_focus()
+			return
+	if _tabs.get_child_count() > 0:
+		(_tabs.get_child(0) as Button).grab_focus()
 
 
 func _fill_numbers() -> void:

@@ -84,9 +84,14 @@ func _physics_process(delta: float) -> void:
 			dir.x -= 1
 		if Input.is_physical_key_pressed(KEY_D):
 			dir.x += 1
+		# control: palanca izquierda
+		var ls := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if ls.length() > 0.2:
+			dir.x += ls.x
+			dir.z += ls.y
 	dir = transform.basis * dir
 	dir.y = 0
-	dir = dir.normalized()
+	dir = dir.limit_length(1.0)
 	if is_on_floor():
 		velocity.y = -0.1
 	else:
@@ -123,6 +128,15 @@ func hand_punch() -> void:
 
 
 func _process(delta: float) -> void:
+	# control: palanca derecha para mirar (curva suave para apuntar fino)
+	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var rs := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		if rs.length() > 0.15:
+			rs = rs.normalized() * pow((rs.length() - 0.15) / 0.85, 1.6)
+			var k := GameState.mouse_sens / 0.0025 * 2.8 * delta
+			rotate_y(-rs.x * k)
+			_pitch = clampf(_pitch - rs.y * k * 0.8, -1.4, 1.4)
+			cam.rotation.x = _pitch
 	var v := Vector2(velocity.x, velocity.z).length()
 	var moving := v > 0.3 and not frozen
 	if moving:
