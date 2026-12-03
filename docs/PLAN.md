@@ -68,7 +68,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Verificar cada cambio con `--selftest` (debe decir `SELFTEST OK · ordenadas=16399 ...`), `tools/i18n_check.gd` (0 faltantes) y capturas (`--pose=...`). Rutas con espacios rompen `--shot`: capturar en una carpeta temporal y copiar.
 - Textos nuevos: escribir `T.t("español")` y agregar la traducción al principio de `data/en.json`.
 - Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes en Steam Deck/Linux (los emojis ya casi no se usan); los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
-- Últimos cambios (4 dic, tarde): ver «Cambios del 4 de diciembre (tarde)»: íconos propios (logros, libreta, cursor), pausa rediseñada con teclas dibujadas, polaroid de la foto, Comprar lo que alcance, volumen de efectos, idioma automático.
+- Últimos cambios (4 dic, tarde): ver «Cambios del 4 de diciembre (tarde)»: íconos propios (logros, libreta, cursor), pausa rediseñada con teclas dibujadas, polaroid de la foto, Comprar lo que alcance, volumen de efectos, idioma automático; después: Ganzúa y Caja de música funcionan, modo demo (entregas 1–2) y presets de exportación, cronómetro opcional, porcentajes según idioma.
 - Ideas que siguen: probar «Comprar lo que alcance» y la polaroid jugando de verdad; quedan símbolos sueltos (◆ ★ ✓ ✕ ♥) en textos que dependen de la fuente; la mano sube de 26 a 195 durante la entrega 2, pero es gradual (unas 25 mejoras de imanes y manos de $280 a $2300), no un salto de golpe.
 
 ## Cambios del 4 de diciembre (tarde)
