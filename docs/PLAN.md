@@ -62,6 +62,15 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ---
 
+## Cambios del 3 de diciembre (noche)
+- Libreta de Mateo: el panel de mejoras ahora es una libreta de papel con pestañas por rama y tarjetas.
+- Lluvia en el techo y la radio de Mateo con un bolero (todo sintetizado). La radio se apaga con E.
+- Candado, el gato de Mateo: duerme, pasea esquivando la montaña y ronronea si lo acaricias.
+- 25 logros (mismos ids que se usarán en Steamworks) con tarjeta dorada y pestaña en la libreta.
+- Meta guía en el HUD: tutorial de los primeros pasos y después el siguiente logro.
+- Final: la Puerta del Fondo se abre sola, se prende la luz y entras al cuartito del banco de 1961.
+- Menú: créditos, fondo nuevo, opciones en papel. Volumen aparte para lluvia y radio.
+
 ## Cambios del 3 de diciembre
 - Modelos 3D de verdad (CC0, ver `assets/models/CREDITS.md`): KayKit Furniture Bits, Kenney Furniture Kit y Factory Kit.
 - Rincón de Mateo convertido en sala: sofá, sillón, alfombra, mesa de centro con radio, tele vieja, plantas, lámpara de pie.
