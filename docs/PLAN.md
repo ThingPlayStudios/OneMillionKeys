@@ -63,6 +63,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 ---
 
 ## Cambios del 4 de diciembre (mañana)
+- ⚠️ Pendiente: la interfaz usa emojis (íconos de logros, pestañas de la libreta) que dependen de la fuente del sistema. En Steam Deck/Linux podrían verse como cuadritos: incluir una fuente de emojis libre (p. ej. Noto Color Emoji, OFL; necesita permiso para descargarla) o cambiarlos por íconos dibujados.
 - Pedidos de los vecinos: suena la campanita y alguien pide N llaves de un tipo en 2 minutos; si cumples, paga y se sella ¡ENTREGADO!
 - Pausa con botones (Seguir, Opciones, Menú principal, Salir del juego).
 - Opciones: apagar balanceo/sacudidas de cámara (mareo) e invertir eje vertical.

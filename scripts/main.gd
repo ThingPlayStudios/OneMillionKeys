@@ -675,7 +675,7 @@ func _build_hud() -> void:
 	order_card.add_child(obox)
 	var oh := HBoxContainer.new()
 	obox.add_child(oh)
-	order_tag = UI.label(T.t("🛎 PEDIDO"), 15, Color(0.62, 0.16, 0.12), UI.display())
+	order_tag = UI.label(T.t("PEDIDO"), 15, Color(0.62, 0.16, 0.12), UI.display())
 	order_tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	oh.add_child(order_tag)
 	order_time = UI.label("", 15, Color(0.62, 0.16, 0.12), UI.display())
@@ -1833,7 +1833,7 @@ func _new_order() -> void:
 	}
 	order_body.text = T.t("%s necesita %d llaves %s.") % [T.t(String(order["who"])), need, T.t(KF.type_name(t)).to_upper()] \
 		+ "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
-	order_tag.text = T.t("🛎 PEDIDO URGENTE" if urgent else "🛎 PEDIDO")
+	order_tag.text = T.t("¡PEDIDO URGENTE!" if urgent else "PEDIDO")
 	(boards[t] as Board).set_order(true)
 	order_bar.max_value = need
 	order_bar.value = 0
