@@ -879,9 +879,43 @@ func _build_pause_box(parent: Control) -> void:
 	_pause_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pause_tip.custom_minimum_size.x = 600
 	tv.add_child(_pause_tip)
-	_pause_keys = UI.label("", 15, Color(0.45, 0.33, 0.22), UI.body())
+	# Fila de teclas dibujadas (bienvenida y pausa)
+	keys_row = HFlowContainer.new()
+	keys_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	keys_row.add_theme_constant_override("h_separation", 14)
+	keys_row.add_theme_constant_override("v_separation", 8)
+	keys_row.custom_minimum_size.x = 780
+	keys_row.visible = false
+	parent.add_child(keys_row)
+	_pause_keys = UI.label("", 14, Color(0.5, 0.38, 0.26), UI.body())
 	_pause_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_box.add_child(_pause_keys)
+	_pause_keys.visible = false
+	parent.add_child(_pause_keys)
+
+
+var keys_row: HFlowContainer
+
+
+## Llena la fila de teclas: [WASD] moverse  [Click] agarrar...  (o los botones del control).
+func _fill_keys_row() -> void:
+	for c in keys_row.get_children():
+		c.queue_free()
+	var rows := [["L", "moverse"], ["R", "mirar"], ["A", "agarrar / colgar"], ["Y", "libreta"], ["Start", "pausa"]] if _pad() else \
+		[["WASD", "moverse"], ["Mouse", "mirar"], ["Click", "agarrar / colgar"], ["Tab", "libreta"], ["Esc", "pausa"], ["P", "foto"]]
+	for r in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		var cap := PanelContainer.new()
+		var sb := UI.box(Color(1.0, 0.99, 0.94), UI.INK, 2, 6, Vector2(8, 1))
+		sb.border_width_bottom = 5
+		sb.content_margin_bottom = 5
+		cap.add_theme_stylebox_override("panel", sb)
+		cap.add_child(UI.label(T.t(str(r[0])), 15, UI.INK, UI.display()))
+		h.add_child(cap)
+		var l := UI.label(T.t(str(r[1])), 16, Color(0.3, 0.22, 0.14), UI.body())
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(l)
+		keys_row.add_child(h)
 
 
 func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> void:
@@ -914,6 +948,8 @@ func _overlay(title: String, body: String, hint: String) -> void:
 	pause_row.visible = false
 	end_row.visible = false
 	pause_box.visible = false
+	keys_row.visible = false
+	_pause_keys.visible = false
 	overlay_title.text = title
 	overlay_label.text = body
 	overlay_label.visible = body != ""
@@ -930,8 +966,9 @@ func _show_intro() -> void:
 		if not offline_info.is_empty():
 			body = T.t("Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n") % [
 				_fmt_time(offline_info["away"]), fmt(offline_info["keys"]), fmt(int(offline_info["money"]))] + body
-	body += T.t("WASD moverse · Mouse mirar · Click agarrar / colgar (mantén para seguir agarrando)\nTab libreta de mejoras · Esc pausa y opciones")
-	_overlay(T.t("LA TRASTIENDA"), body, T.t("PRESIONA A PARA EMPEZAR" if _pad() else "HAZ CLICK PARA EMPEZAR"))
+	_overlay(T.t("LA TRASTIENDA"), body.strip_edges(), T.t("PRESIONA A PARA EMPEZAR" if _pad() else "HAZ CLICK PARA EMPEZAR"))
+	_fill_keys_row()
+	keys_row.visible = true
 
 
 func _show_pause() -> void:
@@ -948,7 +985,10 @@ func _show_pause() -> void:
 	_set_pill(_pause_chips[2], _fmt_time(gs.play_time).to_upper())
 	_set_pill(_pause_chips[3], "$ " + fmt(int(gs.money)))
 	_pause_tip.text = T.t(TIPS[rng.randi() % TIPS.size()])
-	_pause_keys.text = T.t("WASD/flechas: moverse  ·  Click: agarrar y colgar  ·  Tab: libreta  ·  P: foto") + "\n" + T.t("Tu partida se guarda sola cada 10 segundos.")
+	_pause_keys.text = T.t("Tu partida se guarda sola cada 10 segundos.")
+	_pause_keys.visible = true
+	_fill_keys_row()
+	keys_row.visible = true
 	pause_row.visible = true
 
 

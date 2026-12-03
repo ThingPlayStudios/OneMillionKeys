@@ -1,4 +1,10 @@
 {
+	"moverse": "move",
+	"mirar": "look",
+	"agarrar / colgar": "grab / hang",
+	"libreta": "notebook",
+	"pausa": "pause",
+	"foto": "photo",
 	"CONSEJO": "TIP",
 	"%s de 1,000,000 llaves ordenadas": "%s of 1,000,000 keys sorted",
 	"ENTREGA %d DE 6": "DELIVERY %d OF 6",
