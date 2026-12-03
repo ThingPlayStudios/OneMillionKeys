@@ -104,6 +104,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Opciones: «Mostrar FPS» (junto al cronómetro en el HUD).
 - Probado a 1280×800 (Steam Deck, 16:10): el HUD se acomoda bien (stretch «expand»).
 - Libreta: Q/E en el teclado y LB/RB en el control pasan de pestaña (y un consejo lo dice). La tecla B (X en el control) hace «Comprar lo que alcance».
+- Aviso «ObjectDB instances leaked at exit»: son sonidos sintetizados (AudioStreamWAV) guardados en cachés estáticas; solo pasa al cerrar y no afecta al juego.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
