@@ -89,6 +89,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Inglés: comillas tipográficas “así” en todas las notas y recuerdos (antes mezcladas con "rectas" y «españolas»); `T.quote()` pone «» en español y “” en inglés.
 - Historia: la vecina «La maestra Elena» pasa a ser «La maestra Carmen» (Elena es la esposa de Mateo, ya fallecida). Inglés: «Don Chuy» se queda como Don; «mountain» en vez de «pile» en todos lados.
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
+- Mejoras que prometían cosas que no existían: la Ganzúa ahora sí abre sola un baúl pendiente (llave verde) cada 5 minutos y la Caja de música da +5 % a las máquinas; Lámpara, Tablero de candados, Contador, Lupa, Libreta, Mapa y Postal dicen con honestidad que abren más mejoras. Inglés: «+21%» sin espacio.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.

@@ -64,6 +64,7 @@ var last_hang := -99.0
 var grab_cd := 0.0
 var grab_frac := 0.0
 var auto_frac := 0.0
+var ganzua_t := 0.0  # Ganzúa: abre un baúl pendiente cada 5 minutos
 var offline_info := {}
 var _thunder: AudioStreamPlayer
 var _storm_t := 50.0
@@ -168,7 +169,8 @@ func grab_cooldown() -> float:
 
 
 func auto_rate() -> float:  # llaves por minuto
-	return float(st["auto"]) * (1.0 + float(st["autop"]))
+	var music := 1.05 if up.is_owned(283) else 1.0  # Caja de música
+	return float(st["auto"]) * (1.0 + float(st["autop"])) * music
 
 
 func combo_mult() -> float:
@@ -1972,6 +1974,12 @@ func _on_board_filled(b: Board) -> void:
 
 ## Las máquinas ordenan solas: primero las zonas viejas.
 func _tick_auto(dt: float) -> void:
+	if up.is_owned(271) and not gs.pending_mystery.is_empty():
+		ganzua_t += dt
+		if ganzua_t >= 300.0:
+			ganzua_t = 0.0
+			_open_chest(gs.pending_mystery.pop_front(), true)
+			pile.set_mystery(not gs.pending_mystery.is_empty())
 	var rate := auto_rate() / 60.0
 	if rate <= 0.0:
 		return
