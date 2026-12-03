@@ -53,6 +53,7 @@ var _storm_t := 50.0
 var _station := 0
 var _gift_t := 150.0
 var _step_t := 0.0
+var _end_hidden: Array = []
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -375,6 +376,10 @@ func _sync_world() -> void:
 		(boards[t] as Board).set_count(int(gs.board_counts[0][t]))
 	_update_pile()
 	pile.set_mystery(not gs.pending_mystery.is_empty())
+	if gs.finished and world.final_door != null:
+		# la historia ya terminó: la Puerta del Fondo queda abierta y con la luz prendida
+		world.final_door.rotation.y = 1.8
+		world.final_light.visible = true
 
 
 ## Llaves que quedan en la montaña (de todas las entregas).
@@ -746,7 +751,7 @@ func _finish_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
 	_overlay("LA PUERTA DEL FONDO", Zones.ENDING + "\n\nTiempo de juego: %s  ·  Logros: %d/%d" % [
-		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], "M: VOLVER AL MENÚ")
+		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], "C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ")
 
 
 ## Cinemática final: la puerta se abre sola, se prende la luz del cuartito y entras despacio.
@@ -769,10 +774,26 @@ func _ending_walk() -> void:
 	await tw.finished
 	await get_tree().create_timer(2.5).timeout
 	# al final solo queda la tarjeta: nada de contadores encima del cuartito
+	_end_hidden.clear()
 	for c in overlay.get_parent().get_children():
-		if c is CanvasItem:
-			c.visible = c == overlay
+		if c is CanvasItem and c != overlay and c.visible:
+			c.visible = false
+			_end_hidden.append(c)
 	hud.visible = true
+
+
+## Después del final se puede seguir: terminar las llaves que faltan y los logros.
+func _keep_playing() -> void:
+	ending = false
+	paused = false
+	overlay.visible = false
+	for c in _end_hidden:
+		if is_instance_valid(c):
+			c.visible = true
+	_end_hidden.clear()
+	player.frozen = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_toast("La trastienda sigue aquí. Quedan %s llaves." % fmt(Zones.TOTAL - gs.total_sorted()))
 
 
 func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
@@ -1128,7 +1149,7 @@ func _process(delta: float) -> void:
 		var nxt := "PRENDER LA RADIO" if _radio == null or _radio.stream_paused else ("APAGAR LA RADIO" if _station == Ambience.STATIONS.size() - 1 else "CAMBIAR DE ESTACIÓN")
 		_set_hint("CLICK · " + nxt, UI.CREAM)
 	elif t["kind"] == "final":
-		_set_hint("La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
+		_set_hint("La Puerta del Fondo · el banco de 1961" if gs.finished else "La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
 	else:
 		var b: Board = t["node"].get_meta("board")
 		var n := _count_for(b.type_idx)
@@ -1187,6 +1208,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_O:
 			if paused and not ending:
 				_toggle_options()
+		KEY_C:
+			if ending and overlay.visible:
+				_keep_playing()
 		KEY_M:
 			if paused or ending:
 				_back_to_menu()
@@ -1235,7 +1259,8 @@ func _interact() -> void:
 		"board":
 			_hang(t["node"].get_meta("board"))
 		"final":
-			_toast("Está cerrada. La última mejora de Oficio la abre.")
+			if not gs.finished:
+				_toast("Está cerrada. La última mejora de Oficio la abre.")
 		"cat":
 			var cat = t["node"].get_parent()
 			if cat.take_gift():
