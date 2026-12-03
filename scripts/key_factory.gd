@@ -133,8 +133,12 @@ static func card_material() -> StandardMaterial3D:
 		_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		_card_mat.alpha_scissor_threshold = 0.4
 		_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_card_mat.metallic = 0.55
-		_card_mat.roughness = 0.32
+		# Sin cielo que reflejar, el metal muy metálico se ve negro: menos metal + brillo de borde
+		_card_mat.metallic = 0.3
+		_card_mat.roughness = 0.36
+		_card_mat.rim_enabled = true
+		_card_mat.rim = 0.35
+		_card_mat.rim_tint = 0.6
 	return _card_mat
 
 

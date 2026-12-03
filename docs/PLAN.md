@@ -70,6 +70,9 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Máquinas: tolvas y clasificadora con modelos del Factory Kit.
 - Luz: ambiente frío y bajo + lámparas cálidas (charcos de luz), tonemap ACES, más contraste.
 - Capturas: `--cam=x,z,giro,inclinación` y `--nohud` para revisar cualquier rincón.
+- Montaña más brillante (llaves menos metálicas + brillo de borde, luces de relleno al pie).
+- Piso de cemento con manchas (textura de ruido), línea amarilla de seguridad alrededor de la montaña,
+  mesa de clasificar con charolas y banquitos, tarimas con costales de llaves, cubetas llenas de llaves.
 
 ## Cambios del 2 de diciembre (tarde)
 - Un solo cuarto con una sola montaña; 6 entregas en lugar de 6 naves.

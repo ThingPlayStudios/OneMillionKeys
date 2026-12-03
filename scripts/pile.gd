@@ -130,8 +130,8 @@ func _core_material() -> StandardMaterial3D:
 	m.uv1_triplanar = true
 	# 256 px de textura = ~8.5 llaves de largo
 	m.uv1_scale = Vector3.ONE / (8.5 * 0.43 * key_scale)
-	m.metallic = 0.35
-	m.roughness = 0.45
+	m.metallic = 0.2
+	m.roughness = 0.5
 	return m
 
 

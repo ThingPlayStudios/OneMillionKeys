@@ -183,7 +183,7 @@ func _build_segment(i: int) -> void:
 	var wood_dark := Color(0.27, 0.17, 0.10)
 
 	# Piso de cemento con juntas
-	box(Vector3(w, 0.2, l), Vector3(0, -0.1, cz), mat(Color(0.47, 0.44, 0.41), 0.95))
+	box(Vector3(w, 0.2, l), Vector3(0, -0.1, cz), _concrete_mat())
 	var seams := []
 	var x := -half + 3.0
 	while x < half:
@@ -219,7 +219,7 @@ func _build_segment(i: int) -> void:
 		planks.append(Transform3D(Basis.IDENTITY, Vector3(-half + 0.02, hw / 2.0, zz)))
 		planks.append(Transform3D(Basis.IDENTITY, Vector3(half - 0.02, hw / 2.0, zz)))
 		zz -= 0.32
-	mm_boxes(Vector3(0.05, hw, 0.3), planks, _wood_tones(rng, 9, Color(0.52, 0.37, 0.25)))
+	mm_boxes(Vector3(0.05, hw, 0.3), planks, _wood_tones(rng, 9, Color(0.47, 0.36, 0.27)))
 	var beams := []
 	var posts := []
 	for side in [-1.0, 1.0]:
@@ -300,6 +300,16 @@ func _build_segment(i: int) -> void:
 		if absf(lz - pz) > pdim.x + 2.0:
 			_lamp(0, Vector3(0, hw - 0.6, lz), pk, 1.5)
 	_lamp(i, Vector3(0, minf(pk - 1.2, pdim.y + 2.6), pz), pk, 4.2, true)
+	# Luces de relleno (invisibles) para que el pie de la montaña brille y no quede negro
+	for side: float in [-1.0, 1.0]:
+		var fill := OmniLight3D.new()
+		fill.position = Vector3(side * pdim.x * 0.55, pdim.y * 0.35 + 1.0, pz + pdim.x + 2.5)
+		fill.light_color = Color(1.0, 0.78, 0.5)
+		fill.light_energy = 1.4
+		fill.omni_range = pdim.x * 1.3 + 3.0
+		fill.omni_attenuation = 1.2
+		_target.add_child(fill)
+		lamps.append({"light": fill, "mat": null, "energy": 1.4, "emission": 0.0, "pos": fill.position, "zone": i})
 
 	# Estanterías, cajas y barriles contra las paredes (lejos de los tableros)
 	# Las paredes llenas de cosas de punta a punta (deja libre el banco y el rincón de Mateo)
@@ -328,7 +338,55 @@ func _build_segment(i: int) -> void:
 	sign_label("LA TRASTIENDA · %s" % Zones.zone_name(i).to_upper(), Vector3(0, sy, zf - 2.25 - 0.2 + 0.09), 80, UI.CREAM)
 	if not OS.get_cmdline_user_args().has("--nodecor"):
 		_decorate(i, half, hw, pk, zf, zb, pz, pdim.x)
+		var frng := RandomNumberGenerator.new()
+		frng.seed = 7000 + i
+		_floor_props(i, half, zf, pz, pdim.x, frng)
 	_target = self
+
+
+## Cemento con manchas y poros (ruido), en coordenadas de mundo para que no se estire.
+static var _concrete: StandardMaterial3D
+
+
+func _concrete_mat() -> StandardMaterial3D:
+	if _concrete != null:
+		return _concrete
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.006
+	noise.fractal_octaves = 5
+	noise.seed = 61
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.36, 0.34, 0.32))
+	grad.set_color(1, Color(0.55, 0.52, 0.48))
+	var alb := NoiseTexture2D.new()
+	alb.width = 512
+	alb.height = 512
+	alb.seamless = true
+	alb.noise = noise
+	alb.color_ramp = grad
+	var pores := FastNoiseLite.new()
+	pores.noise_type = FastNoiseLite.TYPE_CELLULAR
+	pores.frequency = 0.05
+	pores.seed = 7
+	var nrm := NoiseTexture2D.new()
+	nrm.width = 512
+	nrm.height = 512
+	nrm.seamless = true
+	nrm.as_normal_map = true
+	nrm.bump_strength = 3.0
+	nrm.noise = pores
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = alb
+	m.normal_enabled = true
+	m.normal_texture = nrm
+	m.normal_scale = 0.5
+	m.roughness = 0.82
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * 0.12
+	_concrete = m
+	return m
 
 
 # ------------------------------------------------------------------ decoración
@@ -731,6 +789,106 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 		_vitrine(slots[3], rng)
 
 
+## El piso del centro: línea de seguridad alrededor de la montaña, mesa de clasificar,
+## tarimas con costales de llaves y cubetas llenas.
+func _floor_props(i: int, half: float, zf: float, pz: float, R: float, rng: RandomNumberGenerator) -> void:
+	# Línea amarilla punteada alrededor de la montaña
+	var dashes := []
+	var rr := R + 1.3
+	var n := int(TAU * rr / 0.9)
+	for k in n:
+		var a := TAU * k / n
+		var p := Vector3(sin(a) * rr, 0.006, pz + cos(a) * rr)
+		dashes.append(Transform3D(Basis(Vector3.UP, a), p))
+	mm_boxes(Vector3(0.12, 0.012, 0.5), dashes, [Color(0.95, 0.72, 0.12)], 0.6)
+
+	# Mesa de clasificar a la izquierda del frente: charolas con llaves, banquito y lámpara
+	var sx := -half + 4.6
+	var sz := zf - 5.2
+	var tbl := "kaykit/table_medium_long.gltf"
+	model(tbl, Vector3(sx, 0, sz), PI / 2.0, 0.85)
+	var th := model_size(tbl, 0.85).y
+	model("kaykit/chair_stool_wood.gltf", Vector3(sx + 1.0, 0, sz + 0.4), 0.4, 0.9)
+	model("kaykit/chair_stool_wood.gltf", Vector3(sx - 1.0, 0, sz - 0.6), -0.3, 0.9)
+	var tray_m := mat(Color(0.3, 0.32, 0.35), 0.5, 0.5)
+	var key_xf := []
+	var key_col := []
+	for t in 4:
+		var tp := Vector3(sx + rng.randf_range(-0.25, 0.25), th, sz - 1.0 + t * 0.65)
+		deco(Vector3(0.5, 0.06, 0.4), tp + Vector3(0, 0.03, 0), tray_m)
+		var col := KF.type_color(t % 5)
+		for k in rng.randi_range(5, 10):
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.15, 0.15))
+			key_xf.append(Transform3D(b.scaled(Vector3.ONE * 0.8), tp + Vector3(rng.randf_range(-0.18, 0.18), 0.07, rng.randf_range(-0.13, 0.13))))
+			key_col.append(col.darkened(rng.randf_range(0.0, 0.2)))
+	model("kaykit/lamp_table.gltf", Vector3(sx - 0.2, th, sz + 1.6), 0.0, 0.8, false)
+
+	# Tarimas con costales de llaves al pie de la montaña (a los lados del frente)
+	var sack_m := mat(Color(0.56, 0.48, 0.36), 0.95)
+	var tie_m := mat(Color(0.35, 0.25, 0.15), 0.9)
+	var pallet_m := mat(Color(0.58, 0.44, 0.28))
+	for side: float in [-1.0, 1.0]:
+		var pp := Vector3(side * (R * 0.55 + 2.6), 0, pz + R + 2.6)
+		var pr := rng.randf_range(-0.3, 0.3)
+		var pal := box(Vector3(1.4, 0.14, 1.2), pp + Vector3(0, 0.07, 0), pallet_m, Vector3(0, pr, 0))
+		for k in 3:
+			deco(Vector3(1.4, 0.04, 0.12), Vector3(0, 0.09, -0.5 + k * 0.5), pallet_m.duplicate(), Vector3.ZERO, pal)
+		for k in rng.randi_range(3, 5):
+			var sp := Vector3(rng.randf_range(-0.4, 0.4), 0.14 + 0.32, rng.randf_range(-0.35, 0.35))
+			if k >= 3:
+				sp.y += 0.5
+			var sack := _mesh(_sphere_mesh(0.34, 0.72), sp, sack_m, Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), pal)
+			sack.scale = Vector3(1.0, 0.85, 0.9)
+			_mesh(_cyl_mesh(0.06, 0.1, 0.12, 8), Vector3(0, 0.36, 0), tie_m, Vector3.ZERO, sack)
+		# llaves que se salieron del costal
+		for k in 14:
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.15, 0.15))
+			key_xf.append(Transform3D(b, pp + Vector3(rng.randf_range(-1.3, 1.3), 0.015, rng.randf_range(0.5, 1.5))))
+			key_col.append(KF.type_color(rng.randi() % 2).darkened(rng.randf_range(0.0, 0.25)))
+
+	# Cubetas llenas de llaves
+	var bucket_m := mat(Color(0.55, 0.6, 0.66), 0.45, 0.3)
+	bucket_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var fill_m := StandardMaterial3D.new()
+	fill_m.albedo_texture = KF.key_collage([0, 1])
+	fill_m.metallic = 0.3
+	fill_m.roughness = 0.4
+	var spots := [Vector3(-R * 0.4 - 1.5, 0, pz + R + 3.8), Vector3(R * 0.5 + 0.8, 0, pz + R + 4.2), Vector3(sx + 1.2, 0, sz - 1.6)]
+	for bp: Vector3 in spots:
+		var bm := _cyl_mesh(0.3, 0.24, 0.45, 16)
+		bm.cap_top = false
+		_mesh(bm, bp + Vector3(0, 0.225, 0), bucket_m)
+		_mesh(_cyl_mesh(0.28, 0.28, 0.02, 16), bp + Vector3(0, 0.38, 0), fill_m)
+		# unas llaves asomando por arriba
+		for k in 5:
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, rng.randf_range(0.3, 0.9))
+			key_xf.append(Transform3D(b, bp + Vector3(rng.randf_range(-0.12, 0.12), 0.42, rng.randf_range(-0.12, 0.12))))
+			key_col.append(KF.type_color(rng.randi() % 2))
+
+	if not key_xf.is_empty():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = KF.key_mesh()
+		mm.instance_count = key_xf.size()
+		for k in key_xf.size():
+			mm.set_instance_transform(k, key_xf[k])
+			mm.set_instance_color(k, key_col[k])
+		var kmi := MultiMeshInstance3D.new()
+		kmi.multimesh = mm
+		kmi.material_override = KF.multimesh_material()
+		_target.add_child(kmi)
+
+
+func _sphere_mesh(r: float, h: float) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = h
+	s.radial_segments = 12
+	s.rings = 6
+	return s
+
+
 ## La estantería del 68 con las cajas de la escuela.
 func _story_shelf(p: Vector3, rng: RandomNumberGenerator) -> void:
 	var root := Node3D.new()
@@ -963,7 +1121,7 @@ func _build_front_and_shop() -> void:
 		if absf(x) > dw / 2.0 + 0.1:
 			planks.append(Transform3D(Basis.IDENTITY, Vector3(x, pk / 2.0, zf - 0.02)))
 		x += 0.32
-	mm_boxes(Vector3(0.3, pk, 0.05), planks, _wood_tones(rng, 9, Color(0.52, 0.37, 0.25)))
+	mm_boxes(Vector3(0.3, pk, 0.05), planks, _wood_tones(rng, 9, Color(0.47, 0.36, 0.27)))
 	var frame := mat(Color(0.22, 0.13, 0.08))
 	deco(Vector3(0.14, dh, 0.42), Vector3(-dw / 2.0 - 0.07, dh / 2.0, zf + 0.15), frame)
 	deco(Vector3(0.14, dh, 0.42), Vector3(dw / 2.0 + 0.07, dh / 2.0, zf + 0.15), frame)
@@ -1084,5 +1242,7 @@ func set_lights(on: float) -> void:
 func set_lamp(lp: Dictionary, on: float) -> void:
 	if lp["light"] != null:
 		(lp["light"] as OmniLight3D).light_energy = float(lp["energy"]) * on
+	if lp["mat"] == null:
+		return
 	(lp["mat"] as StandardMaterial3D).emission_energy_multiplier = float(lp["emission"]) * on
 	(lp["mat"] as StandardMaterial3D).albedo_color = Color(0.25, 0.23, 0.2).lerp(Color(1, 0.92, 0.7), on)
