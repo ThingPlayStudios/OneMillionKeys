@@ -997,6 +997,17 @@ func _play_intro() -> void:
 	var eye := spot + Vector3(0, 1.6, 0)
 	var to_sw: Vector3 = world.switch_pos - eye
 	var sw_look := Vector2(atan2(-to_sw.x, -to_sw.z), atan2(to_sw.y, Vector2(to_sw.x, to_sw.z).length()))
+	# Luz del local que entra por la puerta abierta: deja adivinar la montaña en la oscuridad
+	var spill := SpotLight3D.new()
+	spill.light_color = Color(1.0, 0.62, 0.38)
+	spill.light_energy = 0.0
+	spill.spot_range = 16.0
+	spill.spot_angle = 32.0
+	spill.spot_attenuation = 1.4
+	spill.position = Vector3(0, 2.3, zf + 0.9)
+	spill.rotation = Vector3(deg_to_rad(-14.0), 0, 0)
+	_intro_layer.set_meta("spill", spill)
+	world.add_child(spill)
 	var tw := create_tween()
 	_intro_tw = tw
 	tw.tween_property(fade, "color:a", 0.0, 1.4)
@@ -1004,6 +1015,7 @@ func _play_intro() -> void:
 	# Abrir la puerta "PRIVADO"
 	tw.tween_callback(sfx.play.bind("creak", 1.0, -3.0))
 	tw.tween_property(world.entry_door, "rotation:y", deg_to_rad(96.0), 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(spill, "light_energy", 3.2, 2.0).set_delay(0.4)
 	# Entrar a la oscuridad
 	tw.tween_property(player, "global_position", spot, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Mirar a los lados
@@ -1017,6 +1029,7 @@ func _play_intro() -> void:
 	tw.tween_callback(_flip_switch)
 	tw.tween_interval(0.3)
 	tw.tween_callback(_lights_sequence)
+	tw.tween_callback(func(): create_tween().tween_property(spill, "light_energy", 0.0, 1.5))
 	# Darse vuelta: la montaña
 	tw.tween_method(player.set_look, sw_look, Vector2(0.0, 0.2), 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_property(player, "global_position", spot + Vector3(-0.3, 0, -2.2), 3.4).set_delay(0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1071,6 +1084,8 @@ func _end_intro() -> void:
 	player.set_look(Vector2(0.0, 0.0))
 	player.frozen = false
 	if _intro_layer:
+		if _intro_layer.has_meta("spill"):
+			(_intro_layer.get_meta("spill") as Node).queue_free()
 		_intro_layer.queue_free()
 		_intro_layer = null
 	hud.visible = true
