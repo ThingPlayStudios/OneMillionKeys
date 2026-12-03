@@ -98,8 +98,10 @@ func build(p_stage: int) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.08
+	_cozy_env(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
+	we.camera_attributes = _cozy_camera()
 	_target.add_child(we)
 
 	zone_front.append(FRONT)
@@ -107,6 +109,124 @@ func build(p_stage: int) -> void:
 	_build_segment(stage)
 	_build_final_wall()
 	_build_front_and_shop()
+	_build_window_beam()
+
+
+# ------------------------------------------------------------------ atmósfera cozy
+## Forward+: sombras de contacto (SSAO), niebla volumétrica cálida, brillo suave y un
+## ambiente azul violáceo para que las luces ámbar resalten. En calidad baja se apaga
+## lo caro (opciones → calidad gráfica).
+const COZY_AMBIENT := Color("26294A")
+const COZY_SUN := Color("FFB86C")
+
+
+func _cozy_env(e: Environment) -> void:
+	var q: int = load("res://scripts/game_state.gd").quality
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.ambient_light_color = COZY_AMBIENT.lerp(Color(0.62, 0.6, 0.68), 0.35)
+	e.ssao_enabled = q >= 1
+	e.ssao_radius = 1.2
+	e.ssao_intensity = 2.2
+	e.ssao_power = 1.6
+	e.ssao_detail = 0.6
+	e.glow_enabled = q >= 1
+	e.glow_intensity = 0.55
+	e.glow_strength = 0.9
+	e.glow_bloom = 0.06
+	e.glow_hdr_threshold = 1.1
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	e.volumetric_fog_enabled = q >= 2
+	e.volumetric_fog_density = 0.025
+	e.volumetric_fog_albedo = Color(1.0, 0.86, 0.68)
+	e.volumetric_fog_emission = COZY_AMBIENT * 0.02
+	e.volumetric_fog_anisotropy = 0.55
+	e.volumetric_fog_length = 48.0
+	e.volumetric_fog_ambient_inject = 0.15
+	# la niebla clásica queda muy tenue (la volumétrica hace el trabajo)
+	e.fog_density = 0.006 if q >= 2 else 0.014
+
+
+## Profundidad de campo lejana suave: efecto de maqueta en miniatura.
+func _cozy_camera() -> CameraAttributesPractical:
+	var ca := CameraAttributesPractical.new()
+	var q: int = load("res://scripts/game_state.gd").quality
+	ca.dof_blur_far_enabled = q >= 1
+	ca.dof_blur_far_distance = 26.0
+	ca.dof_blur_far_transition = 18.0
+	ca.dof_blur_amount = 0.06
+	return ca
+
+
+## Un haz de luz ámbar que entra por una ventana alta del costado y cae sobre la montaña,
+## con motas de polvo flotando dentro.
+var sun_beam: SpotLight3D
+
+
+func _build_window_beam() -> void:
+	var w := Zones.width(stage)
+	var half := w / 2.0
+	var pz := pile_z()
+	var pd := Zones.pile_dims(stage)
+	var src := Vector3(-(half - 0.5), wall_h(w) - 1.2, pz + 4.0)
+	var aim := Vector3(0.0, pd.y * 0.35, pz)
+	sun_beam = SpotLight3D.new()
+	sun_beam.light_color = COZY_SUN
+	sun_beam.light_energy = 9.0
+	sun_beam.light_volumetric_fog_energy = 2.5
+	sun_beam.spot_range = src.distance_to(aim) * 1.6
+	sun_beam.spot_angle = 16.0
+	sun_beam.spot_angle_attenuation = 0.6
+	sun_beam.shadow_enabled = true
+	sun_beam.shadow_blur = 2.5
+	sun_beam.position = src
+	_target.add_child(sun_beam)
+	sun_beam.look_at_from_position(src, aim, Vector3.UP)
+
+	# polvo: puntitos cálidos que flotan despacio a lo largo del haz
+	var dust := GPUParticles3D.new()
+	dust.amount = 220
+	dust.lifetime = 14.0
+	dust.preprocess = 14.0
+	dust.local_coords = false
+	var blen := src.distance_to(aim)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(1.4, 1.4, blen * 0.5)
+	pm.gravity = Vector3(0, -0.01, 0)
+	pm.initial_velocity_min = 0.02
+	pm.initial_velocity_max = 0.08
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180.0
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.4
+	pm.turbulence_noise_speed_random = 0.2
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color(1, 1, 1, 1))
+	fade.add_point(0.8, Color(1, 1, 1, 1))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = fade
+	pm.color_ramp = gt
+	dust.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.025, 0.025)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.vertex_color_use_as_albedo = true
+	dm.albedo_color = Color(1.0, 0.85, 0.6, 0.8)
+	dm.emission_enabled = true
+	dm.emission = Color(1.0, 0.75, 0.45)
+	dm.emission_energy_multiplier = 1.5
+	q.material = dm
+	dust.draw_pass_1 = q
+	dust.visibility_aabb = AABB(Vector3(-2, -2, -blen * 0.6), Vector3(4, 4, blen * 1.2))
+	_target.add_child(dust)
+	dust.look_at_from_position((src + aim) / 2.0, aim, Vector3.UP)
 
 
 # ------------------------------------------------------------------ utilidades
