@@ -2078,6 +2078,10 @@ func gift_value() -> float:
 # ================================================================ pedidos de los vecinos
 
 const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Carmen", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4"]
+## Para qué quiere las llaves cada vecino (mismo orden que CUSTOMERS).
+const CUSTOMER_WHY := ["Son para los cuartos de la pensión.", "Perdió las de la camioneta otra vez.", "Son para los casilleros de la escuela.",
+	"Son para los buzones nuevos.", "Cambió todas las chapas de la tiendita.", "Otra vez no encuentra la de la sacristía.",
+	"Son para los coches del taller.", "No dice para qué. Nunca dice."]
 
 ## Pedido activo: {who, type, need, got, time, total, reward}. No se guarda: es cosa del momento.
 var order: Dictionary = {}
@@ -2126,7 +2130,7 @@ func _new_order() -> void:
 		"reward": snappedf((gift_value() * 1.5 + need * pay_base() * 4.0) * (1.8 if urgent else 1.0), 1.0),
 	}
 	order_body.text = T.t("%s necesita %d llaves %s.") % [T.t(String(order["who"])), need, T.t(KF.type_name(t)).to_upper()] \
-		+ "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
+		+ " " + T.t(CUSTOMER_WHY[CUSTOMERS.find(order["who"])]) + "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
 	order_tag.text = T.t("¡PEDIDO URGENTE!" if urgent else "PEDIDO")
 	(boards[t] as Board).set_order(true)
 	order_bar.max_value = need
