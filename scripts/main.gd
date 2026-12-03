@@ -52,6 +52,7 @@ var _thunder: AudioStreamPlayer
 var _storm_t := 50.0
 var _station := 0
 var _gift_t := 150.0
+var _step_t := 0.0
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -1070,6 +1071,13 @@ func _process(delta: float) -> void:
 		_tick_auto(delta)
 		_tick_storm(delta)
 		_tick_cat_gift(delta)
+		# pasos
+		var hv := Vector2(player.velocity.x, player.velocity.z).length()
+		if hv > 1.0 and player.is_on_floor():
+			_step_t += delta * hv
+			if _step_t > 2.1:
+				_step_t = 0.0
+				sfx.play("step", rng.randf_range(0.85, 1.15), -17.0)
 		# mantener el clic sobre la montaña sigue agarrando (sin martillar el mouse)
 		if grab_cd <= 0.0 and started and not panel.visible and not overlay.visible \
 				and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \

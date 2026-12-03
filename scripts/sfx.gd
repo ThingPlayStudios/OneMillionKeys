@@ -25,6 +25,7 @@ func _ready() -> void:
 	_streams["lamp"] = _lamp()
 	_streams["creak"] = _creak()
 	_streams["purr"] = _purr()
+	_streams["step"] = _step()
 
 
 ## Ronroneo de gato: rumor grave que sube y baja con la respiración.
@@ -42,6 +43,23 @@ func _purr() -> AudioStreamWAV:
 		var breath := 0.55 + 0.45 * sin(TAU * 0.9 * t - PI / 2.0)
 		var env := minf(1.0, t * 5.0) * minf(1.0, (2.4 - t) * 3.0)
 		s[i] = (lp * 2.5 * pulse + sin(TAU * 52.0 * t) * 0.15 * pulse) * breath * env * 0.6
+	return _wav(s)
+
+
+## Paso en el cemento: golpe sordo de suela con un poquito de roce.
+func _step() -> AudioStreamWAV:
+	var n := int(0.16 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.18)
+		var thud := sin(TAU * (95.0 - 40.0 * t / 0.16) * t) * exp(-t * 38.0)
+		var scuff := lp * exp(-t * 22.0) * 0.6
+		s[i] = (thud * 0.8 + scuff) * minf(1.0, t * 400.0) * 0.6
 	return _wav(s)
 
 
