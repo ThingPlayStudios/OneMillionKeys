@@ -121,6 +121,12 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not no_save:
 		gs.save()
+	# Si cambias de ventana, el juego se pausa solo (y guarda)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and not paused and not ending and not in_intro and not selftest and not no_save:
+		if panel.visible:
+			_toggle_panel()
+		_show_pause()
+		gs.save()
 
 
 # ================================================================ reglas
@@ -1863,6 +1869,7 @@ func _selftest() -> void:
 	if not (r > 0 and absf(got - r) < r * 0.05 + 2): fails.append("auto ~%d/min (hizo %d)" % [int(r), got])
 	# guardar y cargar
 	gs.save()
+	gs.save()  # dos veces: la segunda reemplaza el archivo y deja la copia .bak
 	var g2 = GameState.load_saved()
 	if not (g2 != null and g2.total_sorted() == gs.total_sorted() and g2.recuerdos == gs.recuerdos): fails.append("guardar/cargar")
 	GameState.delete_save()

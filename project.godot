@@ -14,6 +14,10 @@ config/name="Un millón de llaves"
 config/description="Agarrar y colgar llaves en la trastienda de la cerrajería de Don Mateo."
 run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.1, 0.05, 0.12, 1)
+boot_splash/image="res://icon.png"
+boot_splash/fullsize=false
 
 [display]
 

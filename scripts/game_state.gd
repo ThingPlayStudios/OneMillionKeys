@@ -88,9 +88,18 @@ func from_dict(d: Dictionary) -> void:
 
 func save() -> void:
 	saved_at = int(Time.get_unix_time_from_system())
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(to_dict()))
+	# Se escribe primero a un archivo temporal y luego se reemplaza: si el juego se cierra a
+	# medio guardar, la partida anterior queda intacta (y una copia en .bak por si acaso).
+	var tmp := save_path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(to_dict()))
+	f.close()
+	var full := ProjectSettings.globalize_path(save_path)
+	if FileAccess.file_exists(save_path):
+		DirAccess.copy_absolute(full, full + ".bak")
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), full)
 
 
 static func has_save() -> bool:
@@ -98,21 +107,32 @@ static func has_save() -> bool:
 
 
 static func delete_save() -> void:
-	if FileAccess.file_exists(save_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	for p in [save_path, save_path + ".bak"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 ## Devuelve una partida cargada, o null si no hay.
 static func load_saved():
 	if not has_save():
 		return null
-	var f := FileAccess.open(save_path, FileAccess.READ)
-	var d = JSON.parse_string(f.get_as_text())
+	var d = _read(save_path)
+	if typeof(d) != TYPE_DICTIONARY:
+		d = _read(save_path + ".bak")  # la partida se dañó: usar la copia
 	if typeof(d) != TYPE_DICTIONARY:
 		return null
 	var gs = (load("res://scripts/game_state.gd") as GDScript).new()
 	gs.from_dict(d)
 	return gs
+
+
+static func _read(path: String):
+	if not FileAccess.file_exists(path):
+		return null
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return null
+	return JSON.parse_string(f.get_as_text())
 
 
 ## Texto corto para el botón Continuar del menú.
