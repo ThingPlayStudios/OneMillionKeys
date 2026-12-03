@@ -69,7 +69,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Textos nuevos: escribir `T.t("español")` y agregar la traducción al principio de `data/en.json`.
 - Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes en Steam Deck/Linux (los emojis ya casi no se usan); los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
 - Últimos cambios (4 dic, tarde): ver «Cambios del 4 de diciembre (tarde)»: íconos propios (logros, libreta, cursor), pausa rediseñada con teclas dibujadas, polaroid de la foto, Comprar lo que alcance, volumen de efectos, idioma automático.
-- Ideas que siguen: probar «Comprar lo que alcance» y la polaroid jugando de verdad; quedan símbolos sueltos (◆ ★ ✓ ✕ ♥) en textos que dependen de la fuente; vigilar el salto de capacidad de la mano (26 → 195) entre la entrega 2 y la 3 en las pruebas con gente.
+- Ideas que siguen: probar «Comprar lo que alcance» y la polaroid jugando de verdad; quedan símbolos sueltos (◆ ★ ✓ ✕ ♥) en textos que dependen de la fuente; la mano sube de 26 a 195 durante la entrega 2, pero es gradual (unas 25 mejoras de imanes y manos de $280 a $2300), no un salto de golpe.
 
 ## Cambios del 4 de diciembre (tarde)
 - Menú: el botón Continuar muestra entrega, llaves, tiempo jugado y una barrita de avance hacia el millón.
