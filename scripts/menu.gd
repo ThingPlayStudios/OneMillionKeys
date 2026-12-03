@@ -6,6 +6,7 @@ const UI = preload("res://scripts/ui.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const OptionsPanel = preload("res://scripts/options_panel.gd")
 const T = preload("res://scripts/i18n.gd")
+const Ambience = preload("res://scripts/ambience.gd")
 
 var sfx: Sfx
 var _buttons: VBoxContainer
@@ -86,6 +87,7 @@ func _ready() -> void:
 
 	_build_options()
 	_build_credits()
+	_menu_ambience()
 	_handle_cmdline()
 
 
@@ -192,6 +194,27 @@ func _build_credits() -> void:
 	bye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(bye)
 
+
+## La lluvia en el techo y, lejos, la radio de Mateo: el menú ya suena a trastienda.
+func _menu_ambience() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var bus := AudioServer.get_bus_name(OptionsPanel.ambience_bus())
+	var rain := AudioStreamPlayer.new()
+	rain.stream = Ambience.rain()
+	rain.bus = bus
+	rain.volume_db = -40.0
+	add_child(rain)
+	rain.play()
+	var radio := AudioStreamPlayer.new()
+	radio.stream = Ambience.radio()
+	radio.bus = bus
+	radio.volume_db = -40.0
+	add_child(radio)
+	radio.play()
+	var tw := create_tween().set_parallel()
+	tw.tween_property(rain, "volume_db", -15.0, 2.5)
+	tw.tween_property(radio, "volume_db", -21.0, 3.5)
 
 func _on_quit() -> void:
 	get_tree().quit()
