@@ -2015,6 +2015,11 @@ func _handle_cmdline() -> void:
 			player.teleport(Vector3(cp.x - 2.5, 0.1, cp.z - 3.0))
 			player.set_look(Vector2(PI * 0.8, -0.35))
 			_gift_t = 0.0
+		"order":
+			player.set_look(Vector2(0.4, -0.1))
+			_new_order()
+			for i in 5:
+				_order_progress()
 		"storm":
 			player.set_look(Vector2(1.2, 0.25))
 			await get_tree().create_timer(1.0).timeout
