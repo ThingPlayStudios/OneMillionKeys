@@ -43,6 +43,7 @@ var _stats: Label
 var _desc: Label
 var _tabs: HFlowContainer
 var _tabs_hint: Label
+var _close: Button
 var _scroll: ScrollContainer
 var _book: PanelContainer
 var _buy_all: Button
@@ -92,6 +93,7 @@ func build(game_ref, up_ref) -> void:
 	_tabs_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_tabs_hint)
 	var close := Button.new()
+	_close = close
 	close.text = "✕  Tab"
 	close.pressed.connect(func(): game.call("_toggle_panel") if game.has_method("_toggle_panel") else hide())
 	head.add_child(close)
@@ -158,7 +160,7 @@ func refresh() -> void:
 	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
 		nb = game.buyable_in(branch).size()
 	_buy_all.visible = nb >= 2
-	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  B" if Input.get_connected_joypads().is_empty() else "  ·  X")
+	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  X" if _pad() else "  ·  B")
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -307,9 +309,14 @@ func _tab(b: String) -> Button:
 	return bt
 
 
+func _pad() -> bool:
+	return game != null and game.has_method("_pad") and game.call("_pad")
+
+
 func _process(_dt: float) -> void:
 	if visible and _tabs_hint:
-		_tabs_hint.text = T.t("LB / RB  pestañas") if not Input.get_connected_joypads().is_empty() else T.t("Q / E  pestañas")
+		_tabs_hint.text = T.t("LB / RB  pestañas") if _pad() else T.t("Q / E  pestañas")
+		_close.text = "✕  B" if _pad() else "✕  Tab"
 
 
 ## LB/RB en el control (o Q/E en el teclado) pasan de pestaña.
