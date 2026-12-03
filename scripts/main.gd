@@ -50,6 +50,7 @@ var auto_frac := 0.0
 var offline_info := {}
 var _thunder: AudioStreamPlayer
 var _storm_t := 50.0
+var _station := 0
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -1104,7 +1105,8 @@ func _process(delta: float) -> void:
 		var cat = t["node"].get_parent()
 		_set_hint("Candado ronronea…" if cat.purring() else "CLICK · ACARICIAR A CANDADO", Color(1.0, 0.75, 0.45))
 	elif t["kind"] == "radio":
-		_set_hint("CLICK · %s LA RADIO DE MATEO" % ("PRENDER" if _radio == null or _radio.stream_paused else "APAGAR"), UI.CREAM)
+		var nxt := "PRENDER LA RADIO" if _radio == null or _radio.stream_paused else ("APAGAR LA RADIO" if _station == Ambience.STATIONS.size() - 1 else "CAMBIAR DE ESTACIÓN")
+		_set_hint("CLICK · " + nxt, UI.CREAM)
 	elif t["kind"] == "final":
 		_set_hint("La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
 	else:
@@ -1225,11 +1227,22 @@ func _interact() -> void:
 				_float_text(cat.global_position + Vector3(0, 0.9, 0), "♥", Color(1.0, 0.5, 0.6), 90)
 		"radio":
 			if _radio != null:
-				_radio.stream_paused = not _radio.stream_paused
-				if _radio.stream_paused:
-					gs.stat_add("radio_off")
+				# prendida → siguiente estación → ... → apagada → primera estación
 				sfx.play("switch")
-				_toast("La radio de Mateo: %s" % ("apagada" if _radio.stream_paused else "«Radio Cerrajera, 1974»"))
+				if _radio.stream_paused:
+					_station = 0
+					_radio.stream = Ambience.station(0)
+					_radio.stream_paused = false
+					_radio.play()
+				elif _station < Ambience.STATIONS.size() - 1:
+					_station += 1
+					_radio.stream = Ambience.station(_station)
+					_radio.play()
+				else:
+					_radio.stream_paused = true
+					gs.stat_add("radio_off")
+				gs.stat_add("radio_dial")
+				_toast("La radio de Mateo: %s" % ("apagada" if _radio.stream_paused else "«%s»" % Ambience.STATIONS[_station]))
 
 
 func _grab(p: Pile) -> void:
@@ -1677,6 +1690,8 @@ func _handle_cmdline() -> void:
 		Ambience.rain()
 		Ambience.radio()
 		Ambience.thunder()
+		Ambience.station(1)
+		Ambience.station(2)
 		print("texturas y sonidos generados (sonido: %d ms)" % (Time.get_ticks_msec() - t0))
 		get_tree().quit()
 		return

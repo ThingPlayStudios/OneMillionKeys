@@ -10,7 +10,7 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
-	for pair in [["lluvia", Ambience.rain()], ["radio", Ambience.radio()]]:
+	for pair in [["lluvia", Ambience.rain()], ["radio", Ambience.radio()], ["radio_vals", Ambience.station(1)], ["radio_cumbia", Ambience.station(2)], ["trueno", Ambience.thunder()]]:
 		var w: AudioStreamWAV = pair[1]
 		var d := w.data
 		var peak := 0.0
