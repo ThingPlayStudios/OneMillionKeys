@@ -2,6 +2,8 @@ extends RefCounted
 ## Todo lo que se guarda de una partida.
 
 const SAVE_PATH := "user://partida.json"
+## La prueba automática usa otro archivo para no tocar tu partida.
+static var save_path := SAVE_PATH
 const Zones = preload("res://scripts/zones.gd")
 
 ## El menú lo pone en true para empezar de cero.
@@ -13,7 +15,7 @@ var money := 0.0
 var recuerdos := 0
 var owned: Array = []
 var sorted_zone: Array = [0, 0, 0, 0, 0, 0]
-var board_counts: Array = []      # [zona][tipo] llaves colgadas en ese tablero
+var board_counts: Array = []      # [0][tipo] llaves colgadas en ese tablero (un tablero por tipo)
 var unlocked := 1                 # zonas abiertas
 var zones_done: Array = [false, false, false, false, false, false]
 var chests_found: Array = [0, 0, 0, 0, 0, 0]
@@ -55,7 +57,8 @@ func from_dict(d: Dictionary) -> void:
 	var bc: Array = d.get("board_counts", board_counts)
 	for z in mini(6, bc.size()):
 		for t in mini(5, (bc[z] as Array).size()):
-			board_counts[z][t] = int(bc[z][t])
+			# Antes había un tablero por zona: ahora se juntan en uno por tipo.
+			board_counts[0][t] += int(bc[z][t])
 	unlocked = int(d.get("unlocked", 1))
 	zones_done = d.get("zones_done", zones_done)
 	chests_found = (d.get("chests_found", chests_found) as Array).map(func(x): return int(x))
@@ -66,25 +69,25 @@ func from_dict(d: Dictionary) -> void:
 
 
 func save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(to_dict()))
 
 
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
 
 
 static func delete_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
 
 ## Devuelve una partida cargada, o null si no hay.
 static func load_saved():
 	if not has_save():
 		return null
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f := FileAccess.open(save_path, FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text())
 	if typeof(d) != TYPE_DICTIONARY:
 		return null

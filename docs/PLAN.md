@@ -29,7 +29,8 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ✅ Al ordenar el 80 % se abre la puerta a la siguiente zona
 - ✅ Tipos de llave por zona: Plana y Candado (Z1), Paleta (Z2), Coche (Z3), Seguridad (Z4)
 - ✅ Automatización: llaves que vuelan solas a los tableros según llaves/min
-- ✅ Viaje rápido entre zonas (teclas 1–6, "tubo neumático")
+- ✅ UN solo cuarto que crece: cada "zona" es ahora una ENTREGA de Mateo (fundido, lluvia de llaves, el cuarto se agranda,
+  aparecen tableros nuevos y cosas de su historia). Se quitó el viaje 1–6
 - ✅ Máquinas visibles (`scripts/machines.gd`): llaves con patitas (gorrito con el desfile), ratones que cargan llaves,
   carretillas y montacargas, tubos de vidrio, cinta transportadora + clasificadora, imanes de pared/techo y grúa con
   electroimán. Solo se mueven en la zona donde las máquinas trabajan de verdad (las viejas primero)
@@ -60,6 +61,14 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ⬜ Exportar .exe y subir a Steam (👤 cuenta de Steamworks, pago de $100, banco, W-8BEN)
 
 ---
+
+## Cambios del 2 de diciembre (tarde)
+- Un solo cuarto con una sola montaña; 6 entregas en lugar de 6 naves.
+- Montaña: llaves con relieve metálico (mapa de normales) y núcleo hecho de llaves (sin círculo negro).
+- Decoración: guirnalda de focos, polvo en el aire, rincón de Mateo (sillón, radio, lámpara), llaveros en las paredes,
+  máquina de copiar llaves, cartel CERRAJERÍA MATEO; con cada entrega: estantería del 68, cajas de mudanza, archivadores, vitrina.
+- Game feel: llaves que saltan al agarrar, +N y +$ flotantes, sacudida de cámara, balanceo al caminar, tableros que rebotan.
+- La prueba automática ya no borra tu partida (usa su propio archivo).
 
 ## Estado al 2 de diciembre de 2026
 Hecho en esta tanda: zonas 1–6 jugables de punta a punta, 300 mejoras conectadas, máquinas, baúles,

@@ -80,44 +80,159 @@ static func key_card() -> PlaneMesh:
 	return _card
 
 
+## Silueta de la llave en metros (ojo en el origen, punta hacia +x).
+## Devuelve la altura del relieve (0..1) o -1 si el punto está fuera de la llave.
+static func key_height(mx: float, mz: float) -> float:
+	var r := Vector2(mx, mz).length()
+	if r <= 0.085 and r >= 0.038:
+		return 1.0 - pow(absf(r - 0.0615) / 0.0235, 2.0)          # aro redondeado
+	if mx >= 0.07 and mx <= 0.33 and absf(mz) <= 0.019:
+		var e := minf(1.0, (0.33 - mx) / 0.02)
+		return (1.0 - pow(absf(mz) / 0.019, 2.0) * 0.8) * (0.6 + 0.4 * e)  # caña
+	for t in 3:
+		var tx := 0.22 + t * 0.04
+		var tz := 0.034 + (t % 2) * 0.012
+		if absf(mx - tx) <= 0.016 and mz >= 0.0 and mz <= tz:
+			return 0.45 * (1.0 - absf(mx - tx) / 0.016) + 0.2              # dientes
+	return -1.0
+
+
+const GEN_DIR := "res://assets/gen/"
+
+
+## Las texturas generadas se guardan una vez en assets/gen (así el juego arranca rápido).
+static func _cached(name: String) -> Texture2D:
+	var p := GEN_DIR + name + ".res"
+	if ResourceLoader.exists(p):
+		return load(p)
+	return null
+
+
+static func _store(name: String, tex: Texture2D) -> void:
+	if OS.has_feature("editor") or OS.has_feature("template") == false:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(GEN_DIR))
+		ResourceSaver.save(tex, GEN_DIR + name + ".res")
+
+
 static func card_material() -> StandardMaterial3D:
 	if _card_mat == null:
+		_card_mat = StandardMaterial3D.new()
+		var alb := _cached("card_albedo")
+		var nrm := _cached("card_normal")
+		if alb == null or nrm == null:
+			var pair := _make_card_textures()
+			alb = pair[0]
+			nrm = pair[1]
+			_store("card_albedo", alb)
+			_store("card_normal", nrm)
+		_card_mat.albedo_texture = alb
+		_card_mat.normal_enabled = true
+		_card_mat.normal_texture = nrm
+		_card_mat.normal_scale = 1.4
+		_card_mat.vertex_color_use_as_albedo = true
+		_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_card_mat.alpha_scissor_threshold = 0.4
+		_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_card_mat.metallic = 0.55
+		_card_mat.roughness = 0.32
+	return _card_mat
+
+
+static func _make_card_textures() -> Array:
+	if true:
 		var w := 256
 		var h := 108
 		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
+		var hmap := PackedFloat32Array()
+		hmap.resize(w * h)
 		var px := w / 0.43       # píxeles por metro
 		var ox := 0.09           # el ojo está a 0.09 m del borde izquierdo
 		var cy := h / 2.0
 		for y in h:
 			for x in w:
-				var mx := x / px - ox     # metros, ojo en 0
-				var mz := (y - cy) / px
-				var r := Vector2(mx, mz).length()
-				var v := -1.0
-				if r <= 0.085 and r >= 0.038:
-					v = 0.78 + 0.22 * (1.0 - absf(r - 0.062) / 0.024)   # aro con brillo
-				elif mx >= 0.07 and mx <= 0.33 and absf(mz) <= 0.019:
-					v = 0.9 - absf(mz) * 8.0                              # caña
-				else:
-					for t in 3:
-						var tx := 0.22 + t * 0.04
-						var tz := 0.034 + (t % 2) * 0.012
-						if absf(mx - tx) <= 0.016 and mz >= 0.0 and mz <= tz:
-							v = 0.75                                       # dientes
+				var v := key_height(x / px - ox, (y - cy) / px)
+				hmap[y * w + x] = maxf(v, 0.0)
 				if v >= 0.0:
-					img.set_pixel(x, y, Color(v, v, v, 1.0))
+					# metal: centro brillante, bordes más oscuros, un poco de desgaste
+					var c := 0.55 + 0.45 * v
+					img.set_pixel(x, y, Color(c, c, c, 1.0))
+		# Mapa de normales a partir del relieve: así cada llave brilla como metal de verdad.
+		var nimg := Image.create(w, h, false, Image.FORMAT_RGB8)
+		var k := 3.2
+		for y in h:
+			for x in w:
+				var hl := hmap[y * w + maxi(x - 1, 0)]
+				var hr := hmap[y * w + mini(x + 1, w - 1)]
+				var hu := hmap[maxi(y - 1, 0) * w + x]
+				var hd := hmap[mini(y + 1, h - 1) * w + x]
+				var n := Vector3((hl - hr) * k, (hu - hd) * k, 1.0).normalized()
+				nimg.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
 		img.generate_mipmaps()
-		var tex := ImageTexture.create_from_image(img)
-		_card_mat = StandardMaterial3D.new()
-		_card_mat.albedo_texture = tex
-		_card_mat.vertex_color_use_as_albedo = true
-		_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		_card_mat.alpha_scissor_threshold = 0.4
-		_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_card_mat.metallic = 0.2
-		_card_mat.roughness = 0.4
-	return _card_mat
+		nimg.generate_mipmaps()
+		return [ImageTexture.create_from_image(img), ImageTexture.create_from_image(nimg)]
+	return []
+
+
+static var _collage: Dictionary = {}
+
+
+## Textura "pared de llaves": muchas llaves encimadas en 3 capas (las de abajo más oscuras).
+## Es lo que se ve entre los huecos de la montaña, en lugar de un núcleo negro. Se repite sin costuras.
+static func key_collage(types: Array) -> Texture2D:
+	var key := str(types)
+	if _collage.has(key):
+		return _collage[key]
+	var cname := "collage_" + "_".join(types.map(func(t): return str(t)))
+	var cached := _cached(cname)
+	if cached != null:
+		_collage[key] = cached
+		return cached
+	var S := 256
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.11, 0.08, 0.05, 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + types.size()
+	# Sprites de llave en blanco, en 12 ángulos (se pintan una vez y se tiñen al estampar)
+	var SP := 40
+	var px := 30.0 / 0.43          # una llave mide ~30 px de largo
+	var sprites: Array = []        # cada uno: PackedFloat32Array de alturas (-1 = vacío)
+	for r in 12:
+		var ang := TAU * r / 12.0
+		var ca := cos(ang)
+		var sa := sin(ang)
+		var arr := PackedFloat32Array()
+		arr.resize(SP * SP)
+		for y in SP:
+			for x in SP:
+				var dx := (x - SP / 2.0) / px
+				var dy := (y - SP / 2.0) / px
+				# rotar al revés y centrar la llave (su centro está a 0.12 m del ojo)
+				var mx := dx * ca + dy * sa + 0.12
+				var mz := -dx * sa + dy * ca
+				arr[y * SP + x] = key_height(mx, mz)
+		sprites.append(arr)
+	var layers := [[150, 0.42], [150, 0.65], [130, 0.95]]
+	for layer in layers:
+		var bright: float = layer[1]
+		for i in int(layer[0]):
+			var c := type_color(int(types[rng.randi() % types.size()]))
+			c = c.darkened(rng.randf_range(0.0, 0.2))
+			var spr: PackedFloat32Array = sprites[rng.randi() % sprites.size()]
+			var ox := rng.randi() % S
+			var oy := rng.randi() % S
+			for y in SP:
+				for x in SP:
+					var hv := spr[y * SP + x]
+					if hv < 0.0:
+						continue
+					var shade := bright * (0.55 + 0.45 * hv)
+					img.set_pixel((ox + x) % S, (oy + y) % S, Color(c.r * shade, c.g * shade, c.b * shade, 1.0))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_collage[key] = tex
+	_store(cname, tex)
+	return tex
 
 
 ## Material para MultiMesh: toma el color de cada instancia.

@@ -52,13 +52,20 @@ var _t := 0.0
 var _mats: Dictionary = {}
 
 
-func setup(p_piles: Array, p_boards: Array, p_world: World) -> void:
+var stage := 0
+
+
+## Se puede volver a llamar cuando el cuarto se rearma (nueva entrega).
+func setup(p_piles: Array, p_boards: Array, p_world: World, p_stage := 0) -> void:
 	piles = p_piles
 	boards = p_boards
 	world = p_world
-	_agents_root = Node3D.new()
-	add_child(_agents_root)
-	_rng.seed = 1961
+	stage = p_stage
+	focus_zone = -1
+	if _agents_root == null:
+		_agents_root = Node3D.new()
+		add_child(_agents_root)
+		_rng.seed = 1961
 
 
 static func count_levels(up) -> Dictionary:
@@ -402,7 +409,7 @@ func _build_statics(z: int, root: Node3D) -> void:
 	var p: Node3D = piles[z]
 	var R: float = p.radius
 	var pz := p.global_position.z
-	var w := Zones.width(z)
+	var w := Zones.width(stage)
 	var wall_h := World.wall_h(w)
 	var glass := _mat("glass", Color(0.65, 0.88, 1.0, 0.22), 0.05, 0.0,
 		{"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "cull_mode": BaseMaterial3D.CULL_DISABLED})
@@ -665,7 +672,8 @@ func _rebuild_agents() -> void:
 func _new_agent(z: int, kind: String, hat: bool) -> void:
 	var node := Node3D.new()
 	_agents_root.add_child(node)
-	var t: int = (Zones.types(z) as Array)[_rng.randi() % (Zones.types(z) as Array).size()]
+	var ts: Array = piles[z].types
+	var t: int = ts[_rng.randi() % ts.size()]
 	var a := {"node": node, "kind": kind, "zone": z, "type": t, "state": 0, "t": 0.0,
 		"from": Vector3.ZERO, "to": Vector3.ZERO, "board": null, "legs": [], "carry": null}
 	match kind:

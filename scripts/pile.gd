@@ -122,31 +122,16 @@ func _exit_tree() -> void:
 		_task = -1
 
 
+## El "núcleo" de la montaña no es negro: es una pared de llaves encimadas (textura),
+## así por los huecos entre las llaves de arriba se ven más llaves.
 func _core_material() -> StandardMaterial3D:
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-	noise.frequency = 0.09
-	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	noise.seed = 7 + zone
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.5, 0.75, 0.9, 1.0])
-	var base := KF.type_color(int(types[0]))
-	var second := KF.type_color(int(types[types.size() - 1]))
-	# Muy oscuro: entre las llaves solo se ve "sombra" con algún destello de metal.
-	ramp.colors = PackedColorArray([
-		Color(0.05, 0.035, 0.025), Color(0.09, 0.065, 0.04), base.darkened(0.7), second.darkened(0.6), base.darkened(0.3)])
-	var tex := NoiseTexture2D.new()
-	tex.width = 256
-	tex.height = 256
-	tex.seamless = true
-	tex.noise = noise
-	tex.color_ramp = ramp
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
+	m.albedo_texture = KF.key_collage(types)
 	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * (0.35 / key_scale)
-	m.metallic = 0.3
-	m.roughness = 0.6
+	# 256 px de textura = ~8.5 llaves de largo
+	m.uv1_scale = Vector3.ONE / (8.5 * 0.43 * key_scale)
+	m.metallic = 0.35
+	m.roughness = 0.45
 	return m
 
 

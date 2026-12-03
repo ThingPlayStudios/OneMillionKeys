@@ -25,8 +25,8 @@ const MAX_COSMETIC := 40
 var gs: GameState
 var up: Upgrades
 var st: Dictionary = {}
-var piles: Array[Pile] = []
-var boards: Array = []          # [zona] -> Array[Board], en el orden de Zones.types(zona)
+var pile: Pile                  # la montaña (una sola, crece con cada entrega)
+var boards: Dictionary = {}     # tipo de llave -> Board
 var world: World
 var machines: Machines
 var zone_front: Array[float] = []
@@ -58,6 +58,8 @@ func _ready() -> void:
 	rng.randomize()
 	selftest = OS.get_cmdline_user_args().has("--selftest")
 	no_save = selftest
+	if selftest:
+		GameState.save_path = "user://selftest.json"  # nunca toca tu partida
 	up = Upgrades.new()
 	up.load_data()
 	var loaded = null
@@ -216,39 +218,73 @@ func try_buy(id: int) -> void:
 
 # ================================================================ mundo
 
+## Etapa actual (0-5): cada "entrega" de Mateo agranda el cuarto y la montaña.
+func stage() -> int:
+	return gs.unlocked - 1
+
+
+func stage_types() -> Array:
+	return Zones.types(stage())
+
+
+## Un solo cuarto. Se arma (o se vuelve a armar) del tamaño de la etapa actual.
 func _build_world() -> void:
+	if world != null:
+		remove_child(world)
+		world.queue_free()
 	world = World.new()
 	add_child(world)
-	world.build()
+	world.build(stage())
 	zone_front = world.zone_front
 	zone_back = world.zone_back
-	for i in 6:
-		var pile := Pile.new()
-		pile.setup(i, Zones.size(i), Zones.types(i))
-		pile.position = Vector3(0, 0, world.pile_z(i))
-		add_child(pile)
-		piles.append(pile)
-		# Tableros a los costados de la montaña, mirando hacia ella
-		var row: Array = []
-		var ts := Zones.types(i)
-		var bx := pile.radius + 4.5
-		var n_left := int(ceil(ts.size() / 2.0))
-		for j in ts.size():
+	if pile != null:
+		remove_child(pile)
+		pile.queue_free()
+	pile = Pile.new()
+	pile.setup(stage(), Zones.size(stage()), stage_types())
+	pile.position = Vector3(0, 0, world.pile_z())
+	add_child(pile)
+	pile.set_active(true)
+	if boards.is_empty():
+		for t in KF.TYPES.size():
 			var b := Board.new()
-			b.setup(i, ts[j])
-			var left := j < n_left
-			var k := j if left else j - n_left
-			var n_side := n_left if left else ts.size() - n_left
-			var bz := pile.position.z + 2.0 + (k - (n_side - 1) / 2.0) * 4.4
-			b.position = Vector3(-bx if left else bx, 0, bz)
-			b.rotation.y = PI / 2.0 if left else -PI / 2.0
+			b.setup(0, t)
 			add_child(b)
 			b.filled.connect(_on_board_filled)
-			row.append(b)
-		boards.append(row)
-	machines = Machines.new()
-	add_child(machines)
-	machines.setup(piles, boards, world)
+			boards[t] = b
+	_place_boards()
+	if machines == null:
+		machines = Machines.new()
+		add_child(machines)
+	machines.setup([pile], [stage_boards()], world, stage())
+
+
+## Tableros a los costados de la montaña, mirando hacia ella. Los tipos que todavía
+## no llegaron se guardan lejos (sin colisión en el camino).
+func _place_boards() -> void:
+	var ts := stage_types()
+	var bx := pile.radius + 4.5
+	var n_left := int(ceil(ts.size() / 2.0))
+	for t in boards:
+		var b: Board = boards[t]
+		var j := ts.find(t)
+		b.visible = j >= 0
+		if j < 0:
+			b.position = Vector3(0, -200, 0)
+			continue
+		var left := j < n_left
+		var k := j if left else j - n_left
+		var n_side := n_left if left else ts.size() - n_left
+		var bz := pile.position.z + 2.0 + (k - (n_side - 1) / 2.0) * 4.4
+		b.position = Vector3(-bx if left else bx, 0, bz)
+		b.rotation.y = PI / 2.0 if left else -PI / 2.0
+
+
+func stage_boards() -> Array:
+	var out := []
+	for t in stage_types():
+		out.append(boards[t])
+	return out
 
 
 ## Lo que compraste de las ramas automáticas aparece en el cobertizo.
@@ -259,50 +295,145 @@ func _refresh_machines() -> void:
 	for id in up.owned:
 		names[up.get_node_data(id)["nombre"]] = true
 	machines.set_owned_names(names)
-	machines.refresh(Machines.count_levels(up), gs.unlocked)
+	machines.refresh(Machines.count_levels(up), 1)
 
 
-## Primera zona a la que todavía le quedan llaves: ahí trabajan las máquinas.
+## Las máquinas trabajan si las tienes y queda algo en la montaña.
 func _machines_zone() -> int:
-	if auto_rate() <= 0.0:
-		return -1
+	return 0 if auto_rate() > 0.0 and remaining_total() > 0 else -1
+
+
+func _spawn_point(_z := 0) -> Vector3:
+	return Vector3(0, 0.1, World.FRONT - 3.0)
+
+
+## Pone el mundo igual que la partida guardada.
+func _sync_world() -> void:
+	for t in boards:
+		(boards[t] as Board).set_count(int(gs.board_counts[0][t]))
+	_update_pile()
+	pile.set_mystery(not gs.pending_mystery.is_empty())
+
+
+## Llaves que quedan en la montaña (de todas las entregas).
+func remaining_total() -> int:
+	var s := 0
+	for z in gs.unlocked:
+		s += pile_remaining(z)
+	return s
+
+
+## Entrega de la que se agarra: primero la más vieja.
+func _grab_zone() -> int:
 	for z in gs.unlocked:
 		if pile_remaining(z) > 0:
 			return z
 	return -1
 
 
-func _spawn_point(z: int) -> Vector3:
-	return Vector3(0, 0.1, zone_front[z] - 3.0)
+var growing := false
 
 
-func _open_door(i: int, animate: bool) -> void:
-	world.open_door(i, animate)
+func _update_pile(_z := 0) -> void:
+	if growing or pile == null:
+		return
+	pile.set_fraction(clampf(float(remaining_total()) / Zones.size(stage()), 0.0, 1.0))
 
 
-## Pone el mundo igual que la partida guardada.
-func _sync_world() -> void:
-	for i in gs.unlocked - 1:
-		_open_door(i, false)
-	for z in 6:
-		var ts := Zones.types(z)
-		for j in ts.size():
-			(boards[z][j] as Board).set_count(int(gs.board_counts[z][ts[j]]))
-		_update_pile(z)
-		_show_zone(z, z < gs.unlocked)
-		piles[z].set_mystery(gs.pending_mystery.has(z))
+## Llega otra entrega: el cuarto se agranda, la montaña crece con una lluvia de llaves
+## y aparecen los tableros de los tipos nuevos.
+func _new_delivery(animate: bool) -> void:
+	var old_rem := remaining_total() - Zones.size(stage())
+	if not animate:
+		_rebuild_stage()
+		return
+	growing = true
+	player.frozen = true
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(fade)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.add_child(cc)
+	var v := VBoxContainer.new()
+	cc.add_child(v)
+	var t1 := UI.label("LLEGÓ OTRA ENTREGA", 26, UI.CREAM, UI.display(), 6)
+	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t1)
+	var t2 := UI.label(Zones.zone_name(stage()).to_upper(), 54, UI.GOLD, UI.display(), 10)
+	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t2)
+	var t3 := UI.label("+%s llaves" % fmt(Zones.size(stage())), 22, UI.CREAM, UI.numbers(), 6)
+	t3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t3)
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.6)
+	tw.tween_property(v, "modulate:a", 1.0, 0.3)
+	var target := clampf(float(remaining_total()) / Zones.size(stage()), 0.0, 1.0)
+	tw.tween_callback(func():
+		_rebuild_stage()
+		# La montaña ya tiene todas sus llaves; empieza "chiquita" (escalada) y crece.
+		var f0 := maxf(0.02, clampf(float(old_rem) / Zones.size(stage()), 0.0, 1.0))
+		pile.set_fraction(target)
+		var s0 := pile.shape_at(f0)
+		var s1 := pile.shape_at(target)
+		pile.scale = Vector3(s0.x / s1.x, maxf(0.05, s0.y / s1.y), s0.x / s1.x)
+		player.teleport(_spawn_point())
+		player.set_look(Vector2(0, 0.22)))
+	tw.tween_interval(1.6)
+	tw.tween_property(v, "modulate:a", 0.0, 0.3)
+	tw.tween_property(fade, "color:a", 0.0, 0.7)
+	tw.tween_callback(func():
+		player.frozen = false
+		sfx.play("chest", 0.8)
+		_key_rain(3.6))
+	tw.tween_method(func(k: float): pile.scale = pile.scale.lerp(Vector3.ONE, k), 0.0, 1.0, 3.6)
+	tw.tween_callback(func():
+		pile.scale = Vector3.ONE
+		growing = false
+		_update_pile()
+		layer.queue_free())
 
 
-## Zonas cerradas: ni la nave, ni la montaña, ni los tableros se dibujan.
-func _show_zone(z: int, on: bool) -> void:
-	world.set_zone_shown(z, on)
-	piles[z].set_active(on)
-	for b in boards[z]:
-		(b as Board).visible = on
+func _rebuild_stage() -> void:
+	_build_world()
+	world.entry_door.rotation.y = deg_to_rad(96.0)
+	world.switch_lever.rotation.x = 0.45
+	_sync_world()
+	_refresh_machines()
+	_refresh_hand()
 
 
-func _update_pile(z: int) -> void:
-	piles[z].set_fraction(float(pile_remaining(z)) / Zones.size(z))
+## Lluvia de llaves desde la escotilla del techo sobre la montaña.
+func _key_rain(secs: float) -> void:
+	var top := World.peak(Zones.width(stage())) - 0.5
+	var n := 140
+	for i in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = KF.key_mesh()
+		mi.material_override = KF.solid_material(stage_types()[rng.randi() % stage_types().size()])
+		mi.scale = Vector3.ONE * 2.2
+		add_child(mi)
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * pile.radius * 0.35
+		mi.global_position = pile.global_position + Vector3(cos(a) * r, top, sin(a) * r)
+		mi.visible = false
+		var land := pile.global_position + Vector3(cos(a) * r, pile.height * 0.75, sin(a) * r)
+		var t := create_tween()
+		t.tween_interval(secs * float(i) / n)
+		t.tween_callback(mi.show)
+		t.tween_property(mi, "global_position", land, rng.randf_range(0.6, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(mi, "rotation", Vector3(rng.randf() * 9.0, rng.randf() * 9.0, rng.randf() * 9.0), 0.8)
+		t.tween_callback(mi.queue_free)
+		if i % 9 == 0:
+			t.tween_callback(sfx.play.bind("clink", rng.randf_range(0.7, 1.3), -8.0, 0.05))
 
 
 # ================================================================ HUD
@@ -429,7 +560,7 @@ func _build_hud() -> void:
 	cap_pill = UI.pill("", 18, UI.CREAM, PILL_BG)
 	hand_row.add_child(cap_pill)
 
-	var help := UI.label("TAB mejoras   ·   1–6 viajar   ·   ESC pausa", 14, Color(1, 1, 1, 0.7), UI.display(), 4)
+	var help := UI.label("TAB mejoras   ·   ESC pausa", 14, Color(1, 1, 1, 0.7), UI.display(), 4)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	help.offset_left = -440
 	help.offset_top = -34
@@ -515,7 +646,7 @@ func _show_intro() -> void:
 		body = "«" + Zones.ZONE_NOTES[0] + "»\n—M.\n\n"
 	else:
 		body = "Bienvenido de vuelta. Quedan %s llaves.\n\n" % fmt(Zones.TOTAL - gs.total_sorted())
-	body += "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · 1–6 viajar entre zonas · Esc pausa"
+	body += "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · Esc pausa"
 	_overlay("LA TRASTIENDA", body, "HAZ CLICK PARA EMPEZAR")
 
 
@@ -571,12 +702,15 @@ func _update_hud() -> void:
 	counter_label.text = fmt(Zones.TOTAL - total)
 	var z := gs.unlocked - 1
 	var pct := 100.0 * float(gs.sorted_zone[z]) / Zones.size(z)
-	zone_bar.value = pct
 	var next := ""
 	if gs.unlocked < 6:
-		var need := Zones.unlock_at(gs.unlocked) - total
-		next = "   ·   próxima zona en %s" % fmt(need) if need > 0 else ""
-	zone_label.text = "Zona %d · %s · %d %%%s" % [z + 1, Zones.zone_name(z), int(pct), next]
+		var a := Zones.unlock_at(z)
+		var b := Zones.unlock_at(gs.unlocked)
+		pct = clampf(100.0 * float(total - a) / float(b - a), 0.0, 100.0)
+		var need := b - total
+		next = "   ·   próxima entrega en %s" % fmt(need) if need > 0 else ""
+	zone_bar.value = pct
+	zone_label.text = "Entrega %d · %s%s" % [z + 1, Zones.zone_name(z), next]
 	_set_pill(money_pill, "$ " + fmt(int(gs.money)))
 	_set_pill(rec_pill, "◆ %d RECUERDO%s" % [gs.recuerdos, "" if gs.recuerdos == 1 else "S"])
 	var cm := combo_mult()
@@ -707,10 +841,7 @@ func _set_ambient(v: float) -> void:
 func _lights_sequence() -> void:
 	var near: Array = []
 	for lp in world.lamps:
-		if int(lp["zone"]) == 0:
-			near.append(lp)
-		else:
-			world.set_lamp(lp, 1.0)
+		near.append(lp)
 	var origin: Vector3 = world.switch_pos
 	near.sort_custom(func(a, b): return (a["pos"] as Vector3).distance_to(origin) < (b["pos"] as Vector3).distance_to(origin))
 	for k in near.size():
@@ -851,14 +982,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			gs.money += 500.0 + gs.money
 			_toast("(debug) dinero x2 +$500")
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			var z := int(k.physical_keycode - KEY_1)
-			if z < gs.unlocked and not paused and not panel.visible:
-				player.teleport(_spawn_point(z))
-				sfx.play("door", 1.4, -6.0)
-				_toast("Tubo neumático → Zona %d" % (z + 1))
-			elif z >= gs.unlocked:
-				_toast("La Zona %d todavía está cerrada" % (z + 1))
 
 
 func _toggle_panel() -> void:
@@ -894,10 +1017,10 @@ func _interact() -> void:
 
 
 func _grab(p: Pile) -> void:
-	if grab_cd > 0.0:
+	if grab_cd > 0.0 or growing:
 		return
-	var z := p.zone
-	if pile_remaining(z) <= 0:
+	var z := _grab_zone()
+	if z < 0:
 		return
 	var space := hand_cap() - hand.size()
 	if space <= 0:
@@ -908,11 +1031,12 @@ func _grab(p: Pile) -> void:
 	var n := int(grab_frac)
 	grab_frac -= n
 	n = clampi(n, 1, mini(space, pile_remaining(z)))
-	if gs.pending_mystery.has(z):
-		gs.pending_mystery.erase(z)
-		p.set_mystery(gs.pending_mystery.has(z))
-		hand.append(Vector2i(KF.MYSTERY, z))
-		taken[z] += 1
+	if not gs.pending_mystery.is_empty():
+		var mz: int = gs.pending_mystery[0]
+		gs.pending_mystery.remove_at(0)
+		p.set_mystery(not gs.pending_mystery.is_empty())
+		hand.append(Vector2i(KF.MYSTERY, mz))
+		taken[mz] += 1
 		n -= 1
 		_toast("¡Una llave misteriosa! Cuélgala en cualquier tablero")
 	var ts := Zones.types(z)
@@ -921,6 +1045,16 @@ func _grab(p: Pile) -> void:
 		taken[z] += 1
 	grab_cd = grab_cooldown()
 	sfx.play("grab", rng.randf_range(0.9, 1.1), -4.0)
+	# sensación: llaves que saltan de la montaña, la mano golpea, cámara se sacude un poco
+	var hit := player.ray.get_collision_point() if player.ray.is_colliding() else p.global_position
+	var cols := []
+	for t2 in Zones.types(z):
+		cols.append(KF.type_color(t2))
+	_burst(hit, cols, mini(6 + n * 2, 30), 3.2)
+	_float_text(hit + Vector3(0, 0.4, 0), "+%d" % (hand.size() - (hand_cap() - space)), UI.CREAM, 56)
+	player.hand_punch()
+	player.shake(0.12)
+	player.fov_kick(1.5)
 	_refresh_hand()
 	_update_pile(z)
 	_update_hud()
@@ -940,6 +1074,7 @@ func _hang(b: Board) -> void:
 	if go.is_empty():
 		combo = 0
 		sfx.play("error")
+		player.shake(0.18)
 		_toast("Esa no va ahí: fíjate en el color")
 		_update_hud()
 		return
@@ -985,13 +1120,107 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 		sfx.play("buy", 1.5, -4.0)
 	gs.money += p
 	sfx.play("clink", rng.randf_range(0.92, 1.08) + minf(combo, 30) * 0.008, -2.0, 0.03)
+	# sensación: el tablero rebota y sale el dinero
+	if mi != null:
+		_bounce(b, 0.03)
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _last_float > 0.07:
+			_last_float = now
+			var col := UI.MONEY if p < 10.0 else UI.GOLD
+			_float_text(mi.global_position + b.global_transform.basis.z * 0.3, "+$%s" % _fmt_f(p), col, 48 + mini(combo, 30))
+		if rng.randf() < 0.5:
+			_burst(mi.global_position, [KF.type_color(b.type_idx)], 3, 1.5, 0.6)
 	counter_label.modulate = Color(1.7, 1.7, 1.7)
 	create_tween().tween_property(counter_label, "modulate", Color.WHITE, 0.25)
 	_after_sorted(z)
 
 
+# ================================================================ sensación (game feel)
+
+## Estallido de llavecitas que saltan (agarrar, colgar, tablero lleno, baúl).
+func _burst(pos: Vector3, colors: Array, n := 14, up := 3.0, size := 1.0) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = n
+	p.lifetime = 0.9
+	p.explosiveness = 0.95
+	p.mesh = KF.key_mesh()
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = up * 0.6
+	p.initial_velocity_max = up
+	p.gravity = Vector3(0, -9.8, 0)
+	p.angular_velocity_min = -720.0
+	p.angular_velocity_max = 720.0
+	p.scale_amount_min = 0.8 * size
+	p.scale_amount_max = 1.3 * size
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(0.75, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	var grad := Gradient.new()
+	if colors.size() == 1:
+		grad.set_color(0, colors[0])
+		grad.set_color(1, colors[0])
+	else:
+		grad.set_color(0, colors[0])
+		grad.set_color(1, colors[colors.size() - 1])
+		for k in range(1, colors.size() - 1):
+			grad.add_point(float(k) / (colors.size() - 1), colors[k])
+	p.color_initial_ramp = grad
+	p.material_override = KF.multimesh_material()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
+
+var _last_float := 0.0
+
+
+## Texto que sube y se desvanece ("+$3", "+6").
+func _float_text(pos: Vector3, text: String, col: Color, size := 64) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UI.numbers()
+	l.font_size = size
+	l.pixel_size = 0.005
+	l.outline_size = 14
+	l.modulate = col
+	l.outline_modulate = UI.INK
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	add_child(l)
+	l.global_position = pos
+	l.scale = Vector3.ONE * 0.3
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE * 1.15, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector3.ONE, 0.08)
+	tw.parallel().tween_property(l, "global_position", pos + Vector3(0, 0.9, 0), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.45).set_delay(0.5)
+	tw.tween_callback(l.queue_free)
+
+
+func _bounce(n: Node3D, amount := 0.05) -> void:
+	if n.has_meta("bouncing"):
+		return
+	n.set_meta("bouncing", true)
+	var tw := create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE * (1.0 + amount), 0.06)
+	tw.tween_property(n, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): n.remove_meta("bouncing"))
+
+
 func _on_board_filled(b: Board) -> void:
 	sfx.play("bell", 1.0, -3.0, 1.0)
+	_burst(b.global_position + Vector3(0, 3.2, 0) + b.global_transform.basis.z * 0.5,
+		[KF.type_color(b.type_idx), UI.GOLD, Color.WHITE], 40, 6.0, 1.4)
+	_float_text(b.global_position + Vector3(0, 3.8, 0) + b.global_transform.basis.z * 0.6, "¡TABLERO LLENO!", UI.GOLD, 90)
+	player.shake(0.35)
 	_toast("¡Tablero %s completo! Se archiva solo" % KF.type_name(b.type_idx))
 
 
@@ -1017,10 +1246,10 @@ func _tick_auto(dt: float) -> void:
 		var per := int(k / ts.size())
 		var extra := k % ts.size()
 		for j in ts.size():
-			var b: Board = boards[z][j]
+			var b: Board = boards[ts[j]]
 			if b.add_bulk(per + (1 if j < extra else 0)) > 0:
 				sfx.play("bell", 1.0, -8.0, 2.5)
-			gs.board_counts[z][ts[j]] = b.count
+			gs.board_counts[0][ts[j]] = b.count
 		gs.money += k * (1.0 + float(st["pay"])) * combo_mult() * rare_ev()
 		_after_sorted(z)
 		_spawn_cosmetic(z, dt)
@@ -1034,10 +1263,11 @@ func _spawn_cosmetic(z: int, dt: float) -> void:
 	if cosmetic_t < 0.09 or cosmetic >= MAX_COSMETIC:
 		return
 	cosmetic_t = 0.0
-	if player.global_position.distance_to(piles[z].global_position) > 45.0 + piles[z].radius:
+	if growing or player.global_position.distance_to(pile.global_position) > 45.0 + pile.radius:
 		return
-	var p := piles[z]
-	var b: Board = boards[z][rng.randi() % boards[z].size()]
+	var p := pile
+	var sb := stage_boards()
+	var b: Board = sb[rng.randi() % sb.size()]
 	var mi := MeshInstance3D.new()
 	mi.mesh = KF.key_mesh()
 	mi.material_override = KF.solid_material(b.type_idx)
@@ -1068,7 +1298,7 @@ func _after_sorted(z: int) -> void:
 		gs.zones_done[z] = true
 		gs.recuerdos += 3
 		sfx.play("bell")
-		_toast("¡Zona %d ordenada! +3 Recuerdos" % (z + 1))
+		_toast("¡Entrega %d ordenada! +3 Recuerdos" % (z + 1))
 	_check_unlock()
 
 
@@ -1081,15 +1311,15 @@ func _check_chests(z: int) -> void:
 			break
 		gs.pending_mystery.append(z)
 		have += 1
-		piles[z].set_mystery(true)
+		pile.set_mystery(true)
 		sfx.play("note", 1.2)
-		_toast("Algo brilla en verde en la montaña de la Zona %d…" % (z + 1))
+		_toast("Algo brilla en verde en la montaña…")
 	# Si la montaña se vació, las máquinas encuentran los baúles que quedaban
 	if pile_remaining(z) <= 0 and taken[z] == 0 and gs.pending_mystery.has(z):
 		while gs.pending_mystery.has(z):
 			gs.pending_mystery.erase(z)
 			_open_chest(z, true)
-		piles[z].set_mystery(false)
+		pile.set_mystery(not gs.pending_mystery.is_empty())
 
 
 func _open_chest(z: int, by_machines: bool) -> void:
@@ -1098,22 +1328,30 @@ func _open_chest(z: int, by_machines: bool) -> void:
 	var txt: String = Zones.CHEST_NOTES[gs.chest_note_idx % Zones.CHEST_NOTES.size()]
 	gs.chest_note_idx += 1
 	sfx.play("chest")
+	if player != null and not by_machines:
+		_burst(player.global_position + Vector3(0, 1.4, 0) - player.global_transform.basis.z * 1.5,
+			[Color(0.45, 1.0, 0.7), UI.GOLD, Color.WHITE], 36, 5.0, 1.2)
+		player.shake(0.3)
 	var head := "BAÚL ABIERTO · +1 Recuerdo" + (" (lo encontraron las máquinas)" if by_machines else "")
 	_note(txt, false, head.to_upper())
 
 
+var instant_delivery := false  # capturas y pruebas: sin animación
+
+
 func _check_unlock() -> void:
+	var opened := false
 	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 		gs.unlocked += 1
-		var z := gs.unlocked - 1
-		_show_zone(z, true)
-		_open_door(z - 1, true)
-		sfx.play("door")
-		_toast("¡Se abrió la Zona %d: %s!" % [z + 1, Zones.zone_name(z)])
-		_note(Zones.ZONE_NOTES[z], true, "POR EL TUBO LLEGA UNA NOTA")
-		_refresh_machines()
-		if panel.visible:
-			panel.refresh()
+		opened = true
+	if not opened:
+		return
+	var z := gs.unlocked - 1
+	_new_delivery(not (instant_delivery or selftest))
+	sfx.play("door")
+	_note(Zones.ZONE_NOTES[z], true, "POR EL TUBO LLEGA UNA NOTA")
+	if panel.visible:
+		panel.refresh()
 
 
 func _refresh_hand() -> void:
@@ -1132,9 +1370,8 @@ func _refresh_hand() -> void:
 	var has := {}
 	for k in hand:
 		has[k.x] = true
-	for row in boards:
-		for b in row:
-			(b as Board).set_highlight(has.has(b.type_idx) or has.has(KF.MYSTERY))
+	for b in boards.values():
+		(b as Board).set_highlight(has.has(b.type_idx) or has.has(KF.MYSTERY))
 
 
 # ================================================================ pruebas y capturas
@@ -1142,6 +1379,14 @@ func _refresh_hand() -> void:
 # Godot --path . main.tscn -- --shot=archivo.png --pose=start|boards|panel|zone3
 
 func _handle_cmdline() -> void:
+	if OS.get_cmdline_user_args().has("--gentex"):
+		# Genera y guarda en assets/gen las texturas de las llaves (una vez, al desarrollar).
+		KF.card_material()
+		for z in 6:
+			KF.key_collage(Zones.types(z))
+		print("texturas generadas")
+		get_tree().quit()
+		return
 	if selftest:
 		await _selftest()
 		return
@@ -1159,21 +1404,22 @@ func _handle_cmdline() -> void:
 		return
 	overlay.visible = false
 	started = true
+	instant_delivery = true
 	match pose:
 		"intro":
 			_play_intro()
 			await get_tree().create_timer(wait).timeout
 		"boards":
-			var b0: Board = boards[0][0]
+			var b0: Board = boards[0]
 			b0.set_count(37 + 96 * 3)
-			(boards[0][1] as Board).set_count(60)
+			(boards[1] as Board).set_count(60)
 			gs.money = 63
 			hand = [Vector2i(0, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(KF.MYSTERY, 0)]
 			_refresh_hand()
 			player.teleport(b0.global_position + Vector3(3.2, 0, 0.9))
 			player.set_look(Vector2(PI / 2.0 - 0.22, -0.08))
 		"pile":
-			var p0 := piles[0]
+			var p0 := pile
 			player.teleport(Vector3(-3.0, 0.1, p0.position.z + p0.radius + 5.0))
 			player.set_look(Vector2(-0.1, 0.28))
 		"far":
@@ -1182,7 +1428,7 @@ func _handle_cmdline() -> void:
 		"menu":
 			# Fondo del menú principal: la montaña a la derecha, sin HUD.
 			hud.visible = false
-			var pm := piles[0]
+			var pm := pile
 			player.teleport(Vector3(-pm.radius * 0.55, 0.1, pm.position.z + pm.radius + 6.5))
 			player.set_look(Vector2(0.12, 0.2))
 		"panel":
@@ -1205,10 +1451,27 @@ func _handle_cmdline() -> void:
 			note_card.modulate.a = 1.0
 			if _note_tween:
 				_note_tween.kill()
-			player.teleport(_spawn_point(2) + Vector3(-4, 0, -2))
+			player.teleport(_spawn_point() + Vector3(-4, 0, -2))
 			player.rotation.y = -0.15
+		"delivery":
+			# Llega la segunda entrega (con animación): captura durante la lluvia de llaves.
+			instant_delivery = false
+			gs.sorted_zone[0] = 1600
+			_after_sorted(0)
+			hud.visible = true
+		"grab":
+			var pg := pile
+			player.teleport(Vector3(0, 0.1, pg.position.z + pg.radius + 1.2))
+			player.set_look(Vector2(0, -0.25))
+			await get_tree().create_timer(0.6).timeout
+			_grab(pile)
+			await get_tree().create_timer(0.12).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(shot)
+			get_tree().quit()
+			return
 		"machines", "machines2":
-			# Todas las máquinas compradas, parado en la Zona 4 mientras trabajan.
+			# Todas las máquinas compradas, en la 4ª entrega mientras trabajan.
 			gs.sorted_zone = [2000, 18000, 80000, 60000, 0, 0]
 			for n in up.nodes:
 				if int(n["zona"]) <= 5 and n["moneda"] == "Sueldo" and n["tipo"] != "goal":
@@ -1217,7 +1480,7 @@ func _handle_cmdline() -> void:
 			_recalc()
 			_sync_world()
 			hud.visible = false
-			var pm := piles[3]
+			var pm := pile
 			if pose == "machines":
 				player.teleport(Vector3(pm.radius * 0.2, 0.1, pm.position.z + pm.radius + 7.5))
 				player.set_look(Vector2(0.35, 0.12))
@@ -1243,11 +1506,11 @@ func _selftest() -> void:
 	if up.nodes.size() != 300: fails.append("300 mejoras")
 	if Zones.unlock_at(1) != 1600: fails.append("unlock zona 2 = 1600")
 	# agarrar y colgar
-	_grab(piles[0])
+	_grab(pile)
 	if not (hand.size() == 1 and taken[0] == 1): fails.append("agarrar 1")
 	var t := hand[0].x
-	var wrong: Board = boards[0][0] if t != boards[0][0].type_idx else boards[0][1]
-	var right: Board = boards[0][0] if t == boards[0][0].type_idx else boards[0][1]
+	var wrong: Board = boards[0] if t != 0 else boards[1]
+	var right: Board = boards[t]
 	_hang(wrong)
 	if not (hand.size() == 1 and combo == 0): fails.append("tablero equivocado")
 	_hang(right)
@@ -1266,9 +1529,9 @@ func _selftest() -> void:
 	_after_sorted(0)
 	if not gs.pending_mystery.has(0): fails.append("aparece misteriosa")
 	grab_cd = 0.0
-	_grab(piles[0])
+	_grab(pile)
 	if not (hand.size() >= 1 and hand[0].x == KF.MYSTERY): fails.append("agarrar misteriosa")
-	_hang(boards[0][0])
+	_hang(boards[0])
 	await get_tree().create_timer(0.5).timeout
 	if gs.recuerdos != 1: fails.append("baúl da recuerdo (%d)" % gs.recuerdos)
 	# abrir zona 2
