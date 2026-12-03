@@ -536,6 +536,7 @@ var overlay_title: Label
 var overlay_label: Label
 var overlay_hint: Label
 var pause_row: HBoxContainer
+var end_row: HBoxContainer
 var _toast_tween: Tween
 var _note_tween: Tween
 
@@ -753,6 +754,13 @@ func _build_hud() -> void:
 	_pause_btn(T.t("OPCIONES"), _toggle_options)
 	_pause_btn(T.t("MENÚ PRINCIPAL"), _back_to_menu)
 	_pause_btn(T.t("SALIR DEL JUEGO"), _quit_game)
+	end_row = HBoxContainer.new()
+	end_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	end_row.add_theme_constant_override("separation", 10)
+	end_row.visible = false
+	ov.add_child(end_row)
+	_pause_btn(T.t("SEGUIR EN LA TRASTIENDA"), _keep_playing, end_row)
+	_pause_btn(T.t("MENÚ PRINCIPAL"), _back_to_menu, end_row)
 	overlay_card = card
 	opts_panel = OptionsPanel.new()
 	opts_panel.allow_lang = false
@@ -761,7 +769,7 @@ func _build_hud() -> void:
 	root.add_child(opts_panel)
 
 
-func _pause_btn(text: String, cb: Callable) -> void:
+func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> void:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -777,7 +785,7 @@ func _pause_btn(text: String, cb: Callable) -> void:
 		b.add_theme_color_override(k, UI.INK)
 	b.mouse_entered.connect(func(): sfx.play("clink", randf_range(0.95, 1.1), -12.0))
 	b.pressed.connect(cb)
-	pause_row.add_child(b)
+	(row if row else pause_row).add_child(b)
 
 
 func _quit_game() -> void:
@@ -789,6 +797,7 @@ func _quit_game() -> void:
 func _overlay(title: String, body: String, hint: String) -> void:
 	overlay.visible = true
 	pause_row.visible = false
+	end_row.visible = false
 	overlay_title.text = title
 	overlay_label.text = body
 	overlay_hint.text = hint
@@ -834,7 +843,9 @@ func _finish_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
 	_overlay(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING) + T.t("\n\nTiempo de juego: %s  ·  Logros: %d/%d") % [
-		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], T.t("A: SEGUIR EN LA TRASTIENDA  ·  SELECT: VOLVER AL MENÚ" if _pad() else "C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ"))
+		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()] + T.t("\nPedidos entregados: %d  ·  Regalos de Candado: %d  ·  Baúles abiertos: %d") % [
+		gs.stat("orders"), gs.stat("gifts"), gs.chest_note_idx], T.t("A: SEGUIR EN LA TRASTIENDA  ·  SELECT: VOLVER AL MENÚ") if _pad() else "")
+	end_row.visible = true
 
 
 ## Cinemática final: la puerta se abre sola, se prende la luz del cuartito y entras despacio.
