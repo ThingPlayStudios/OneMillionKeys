@@ -20,6 +20,7 @@ Sin control a mano, las ayudas con botones se pueden ver abriendo el juego con `
 - [ ] Pausa: A seguir, X opciones, Select menú.
 
 ## Demo (Next Fest)
+La tarjeta se puede ver sin jugar con `--pose=demoend`.
 - [ ] Abrir con `--demo`: al llenar la entrega 2 sale «Fin de la demo» y no llega la entrega 3.
 - [ ] El menú dice «Demo · v0.4».
 
