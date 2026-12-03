@@ -1,8 +1,8 @@
 # Logros para Steamworks
 
 Generado con `tools/steam_achievements.gd` desde `scripts/achievements.gd`. El **API name** de Steam es el id.
-Steam pide un ícono de 256×256 por logro (a color y en gris). Hay íconos PROVISIONALES en `logros/` (`tools/make_ach_icons.gd`):
-usan los emojis de la fuente del sistema (en Windows, Segoe UI Emoji de Microsoft), así que **hay que reemplazarlos por dibujos propios antes de publicar**.
+Steam pide un ícono de 256×256 por logro (a color y en gris). Están en `logros/` y los hace `tools/make_ach_icons.gd`:
+son dibujos propios con vectores (`scripts/ach_icon.gd`, los mismos que se ven en el juego). Solo los números usan la fuente de la interfaz.
 
 | # | API name | Nombre (ES) | Descripción (ES) | Name (EN) | Description (EN) |
 |---|---|---|---|---|---|

@@ -35,6 +35,7 @@ const NUMEROS := "Números"
 const RECUERDOS := "Recuerdos"
 const Zones = preload("res://scripts/zones.gd")
 const Achievements = preload("res://scripts/achievements.gd")
+const AchIcon = preload("res://scripts/ach_icon.gd")
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
 var up    # upgrades.gd
@@ -207,9 +208,8 @@ func _fill_achievements() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 12)
 		p.add_child(h)
-		var ic := UI.label(str(a["icon"]) if has else "?", 28, UI.INK if has else Color(0.55, 0.5, 0.45), UI.display())
-		ic.custom_minimum_size = Vector2(44, 0)
-		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ic := AchIcon.make(str(a["id"]), 52, not has)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", 0)
@@ -276,7 +276,7 @@ func _tab(b: String) -> Button:
 	elif b == RECUERDOS:
 		bt.text = "✉ " + T.t("Recuerdos")
 	elif b == LOGROS:
-		bt.text = "🏆 " + T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
+		bt.text = "★ " + T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
 		for n in up.in_branch(b):
 			if game.node_state(n) == BUY:

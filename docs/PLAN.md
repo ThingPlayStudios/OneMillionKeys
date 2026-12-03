@@ -74,13 +74,14 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Menú: el botón Continuar muestra entrega, llaves, tiempo jugado y una barrita de avance hacia el millón.
 - Opciones: volumen de Efectos aparte (bus «Efectos») y botón Restablecer (deja el idioma y la pantalla completa).
 - Libreta: botón «Comprar lo que alcance (N)» por rama (lo más barato primero; no compra la Puerta del Fondo). Captura: `--pose=panel --fundamentos`.
+- Íconos de logros dibujados con vectores (`scripts/ach_icon.gd`): ya no usan emojis. Se ven en la tarjeta ¡LOGRO! y en la pestaña Logros (en gris si faltan); los PNG de Steam se rehicieron (`tools/make_ach_icons.gd`, `-- --sheet=hoja.png` para verlos todos).
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
 - Simulador de partida: `Godot --headless --path . main.tscn -- --sim`. Jugador ideal (sin perder tiempo, compra lo más barato): entrega 2 a los 8 min, 3 a los 28, 4 a los 44, 5 a 1 h 02, 6 a 1 h 20, final a 1 h 49. Una persona real: ~2–3× (3–5 h). La mano salta de 26 a 195 entre la entrega 2 y la 3: vigilar en las pruebas con gente.
 - ⚠️ Pendiente IMPORTANTE para Steam: toda la interfaz usa fuentes del sistema (Segoe UI, Bahnschrift: vienen con Windows). En Steam Deck/Linux/Mac se vería con otra letra. Aplicar las fuentes ya descargadas (Luckiest Guy + Nunito, en `assets/fonts/`) cuando lo decidas.
-- ⚠️ Pendiente: la interfaz usa emojis (íconos de logros, pestañas de la libreta) que dependen de la fuente del sistema. En Steam Deck/Linux podrían verse como cuadritos: incluir una fuente de emojis libre (p. ej. Noto Color Emoji, OFL; necesita permiso para descargarla) o cambiarlos por íconos dibujados.
+- ⚠️ Pendiente (en parte resuelto: los logros ya son dibujos): la interfaz usa emojis (pestañas y sellos de la libreta) que dependen de la fuente del sistema. En Steam Deck/Linux podrían verse como cuadritos: incluir una fuente de emojis libre (p. ej. Noto Color Emoji, OFL; necesita permiso para descargarla) o cambiarlos por íconos dibujados.
 - Pedidos de los vecinos: suena la campanita y alguien pide N llaves de un tipo en 2 minutos; si cumples, paga y se sella ¡ENTREGADO!
 - Pausa con botones (Seguir, Opciones, Menú principal, Salir del juego).
 - Opciones: apagar balanceo/sacudidas de cámara (mareo) e invertir eje vertical.

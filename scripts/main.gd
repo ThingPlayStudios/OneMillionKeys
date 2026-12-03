@@ -21,6 +21,7 @@ const MenuScript = preload("res://scripts/menu.gd")
 const T = preload("res://scripts/i18n.gd")
 const OptionsPanel = preload("res://scripts/options_panel.gd")
 const Achievements = preload("res://scripts/achievements.gd")
+const AchIcon = preload("res://scripts/ach_icon.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -1083,8 +1084,8 @@ func _show_achievement(id: String) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	card.add_child(h)
-	var ic := UI.label(str(a["icon"]), 34, UI.GOLD, UI.display())
-	ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var ic := AchIcon.make(id, 58)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)

@@ -2,9 +2,11 @@ extends SceneTree
 ## Herramienta: dibuja los íconos de logros para Steam (256×256, a color y en gris).
 ## Necesita ventana (no headless):  Godot --path . --script res://tools/make_ach_icons.gd
 ## Escribe docs/steam/logros/<id>.png y <id>_gris.png
+## Los dibujos salen de scripts/ach_icon.gd (los mismos que se ven dentro del juego).
+## Con  -- --sheet=RUTA.png  hace en cambio una hoja con todos (para revisarlos de un vistazo).
 
-const UI = preload("res://scripts/ui.gd")
 const Ach = preload("res://scripts/achievements.gd")
+const AchIcon = preload("res://scripts/ach_icon.gd")
 
 
 func _init() -> void:
@@ -12,6 +14,14 @@ func _init() -> void:
 
 
 func _run() -> void:
+	var sheet := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sheet="):
+			sheet = a.substr(8)
+	if sheet != "":
+		await _sheet(sheet)
+		quit()
+		return
 	var out := ProjectSettings.globalize_path("res://docs/steam/logros")
 	DirAccess.make_dir_recursive_absolute(out)
 	var vp := SubViewport.new()
@@ -19,39 +29,41 @@ func _run() -> void:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var bg := Panel.new()
-	bg.size = Vector2(256, 256)
-	var sb := UI.box(Color(0.24, 0.14, 0.3), UI.GOLD, 10, 36, Vector2.ZERO)
-	bg.add_theme_stylebox_override("panel", sb)
-	vp.add_child(bg)
-	var inner := Panel.new()
-	inner.position = Vector2(22, 22)
-	inner.size = Vector2(212, 212)
-	inner.add_theme_stylebox_override("panel", UI.box(Color(0.32, 0.19, 0.38), Color(0, 0, 0, 0), 0, 106, Vector2.ZERO))
-	vp.add_child(inner)
-	var l := Label.new()
-	l.size = Vector2(256, 256)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_override("font", UI.display())
-	l.add_theme_font_size_override("font_size", 130)
-	l.add_theme_color_override("font_color", UI.GOLD)
-	l.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.12))
-	l.add_theme_constant_override("outline_size", 14)
-	vp.add_child(l)
+	var icon: Control = AchIcon.make("primera", 256, false, "square")
+	vp.add_child(icon)
 	for a in Ach.LIST:
-		l.text = str(a["icon"])
-		for i in 3:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		var img := vp.get_texture().get_image()
-		img.save_png(out + "/%s.png" % a["id"])
-		# versión bloqueada: gris y más oscura
-		for y in img.get_height():
-			for x in img.get_width():
-				var c := img.get_pixel(x, y)
-				var g := (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * 0.7
-				img.set_pixel(x, y, Color(g, g, g, c.a))
-		img.save_png(out + "/%s_gris.png" % a["id"])
+		for gray in [false, true]:
+			icon.locked = gray
+			icon.id = str(a["id"])
+			for i in 3:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var img := vp.get_texture().get_image()
+			img.save_png(out + ("/%s_gris.png" if gray else "/%s.png") % a["id"])
 	print("íconos: ", Ach.LIST.size())
 	quit()
+
+
+func _sheet(path: String) -> void:
+	var cols := 8
+	var px := 120
+	var n: int = Ach.LIST.size()
+	var rows := int(ceil(n / float(cols)))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(cols * (px + 10) + 10, (rows * 2) * (px + 10) + 10)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var bg := ColorRect.new()
+	bg.color = Color(0.16, 0.1, 0.12)
+	bg.size = vp.size
+	vp.add_child(bg)
+	for i in n:
+		for gray in [false, true]:
+			var ic: Control = AchIcon.make(str(Ach.LIST[i]["id"]), px, gray, "disc" if not gray else "disc")
+			var r := i / cols + (rows if gray else 0)
+			ic.position = Vector2(10 + (i % cols) * (px + 10), 10 + r * (px + 10))
+			vp.add_child(ic)
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png(path)
