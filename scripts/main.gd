@@ -801,6 +801,7 @@ func _build_hud() -> void:
 	overlay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	overlay_label.custom_minimum_size.x = 700
 	ov.add_child(overlay_label)
+	_build_pause_box(ov)
 	overlay_hint = UI.label("", 20, Color(0.75, 0.38, 0.12), UI.display())
 	overlay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(overlay_hint)
@@ -827,6 +828,60 @@ func _build_hud() -> void:
 	opts_panel.footer = T.t("O o ESC: VOLVER A LA PAUSA")
 	opts_panel.visible = false
 	root.add_child(opts_panel)
+
+
+var pause_box: VBoxContainer
+var _pause_bar: ProgressBar
+var _pause_prog: Label
+var _pause_chips: Array = []
+var _pause_tip: Label
+var _pause_keys: Label
+
+
+## Contenido de la pausa: avance hacia el millón, fichas con los datos, un consejo y los controles.
+func _build_pause_box(parent: Control) -> void:
+	pause_box = VBoxContainer.new()
+	pause_box.add_theme_constant_override("separation", 12)
+	pause_box.visible = false
+	parent.add_child(pause_box)
+	var prow := VBoxContainer.new()
+	prow.add_theme_constant_override("separation", 4)
+	pause_box.add_child(prow)
+	_pause_prog = UI.label("", 17, Color(0.3, 0.2, 0.12), UI.display())
+	_pause_prog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prow.add_child(_pause_prog)
+	_pause_bar = ProgressBar.new()
+	_pause_bar.show_percentage = false
+	_pause_bar.custom_minimum_size = Vector2(640, 16)
+	_pause_bar.max_value = 1.0
+	_pause_bar.step = 0.0
+	_pause_bar.add_theme_stylebox_override("background", UI.box(Color(0.85, 0.78, 0.62), UI.INK, 2, 8, Vector2.ZERO))
+	_pause_bar.add_theme_stylebox_override("fill", UI.box(UI.GOLD, UI.INK, 2, 8, Vector2.ZERO))
+	_pause_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	prow.add_child(_pause_bar)
+	var chips_row := HBoxContainer.new()
+	chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips_row.add_theme_constant_override("separation", 10)
+	pause_box.add_child(chips_row)
+	for col in [UI.GOLD, UI.TEAL, Color(0.75, 0.85, 1.0), UI.MONEY]:
+		var p := UI.pill("", 17, col, Color(0.2, 0.13, 0.12))
+		chips_row.add_child(p)
+		_pause_chips.append(p)
+	var tip := PanelContainer.new()
+	tip.add_theme_stylebox_override("panel", UI.box(Color(1.0, 0.9, 0.62), Color(0.75, 0.55, 0.25), 2, 10, Vector2(18, 10)))
+	tip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pause_box.add_child(tip)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 2)
+	tip.add_child(tv)
+	tv.add_child(UI.label(T.t("CONSEJO"), 14, Color(0.62, 0.16, 0.12), UI.display()))
+	_pause_tip = UI.label("", 17, Color(0.22, 0.16, 0.1), UI.body())
+	_pause_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pause_tip.custom_minimum_size.x = 600
+	tv.add_child(_pause_tip)
+	_pause_keys = UI.label("", 15, Color(0.45, 0.33, 0.22), UI.body())
+	_pause_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_box.add_child(_pause_keys)
 
 
 func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> void:
@@ -858,8 +913,10 @@ func _overlay(title: String, body: String, hint: String) -> void:
 	overlay.visible = true
 	pause_row.visible = false
 	end_row.visible = false
+	pause_box.visible = false
 	overlay_title.text = title
 	overlay_label.text = body
+	overlay_label.visible = body != ""
 	overlay_hint.text = hint
 	overlay_hint.visible = hint != ""
 
@@ -881,11 +938,17 @@ func _show_pause() -> void:
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var done := gs.total_sorted()
-	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
-		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	body += "\n\n" + T.t("Consejo: ") + T.t(TIPS[rng.randi() % TIPS.size()])
-	body += "\n\n" + T.t("WASD/flechas: moverse  ·  Click: agarrar y colgar  ·  Tab: libreta  ·  P: foto")
-	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
+	_overlay(T.t("PAUSA"), "", T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
+	pause_box.visible = true
+	var pct := done / 10000.0
+	_pause_prog.text = T.t("%s de 1,000,000 llaves ordenadas") % fmt(done) + "  ·  " + ("%.1f %%" % pct if pct >= 1.0 else "%.2f %%" % pct)
+	_pause_bar.value = maxf(done / 1000000.0, 0.008)
+	_set_pill(_pause_chips[0], T.t("ENTREGA %d DE 6") % gs.unlocked)
+	_set_pill(_pause_chips[1], "◆ " + T.t("%d RECUERDOS") % gs.recuerdos)
+	_set_pill(_pause_chips[2], _fmt_time(gs.play_time).to_upper())
+	_set_pill(_pause_chips[3], "$ " + fmt(int(gs.money)))
+	_pause_tip.text = T.t(TIPS[rng.randi() % TIPS.size()])
+	_pause_keys.text = T.t("WASD/flechas: moverse  ·  Click: agarrar y colgar  ·  Tab: libreta  ·  P: foto") + "\n" + T.t("Tu partida se guarda sola cada 10 segundos.")
 	pause_row.visible = true
 
 

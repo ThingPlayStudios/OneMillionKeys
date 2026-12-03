@@ -1,4 +1,9 @@
 {
+	"CONSEJO": "TIP",
+	"%s de 1,000,000 llaves ordenadas": "%s of 1,000,000 keys sorted",
+	"ENTREGA %d DE 6": "DELIVERY %d OF 6",
+	"%d RECUERDOS": "%d MEMORIES",
+	"Tu partida se guarda sola cada 10 segundos.": "Your game saves itself every 10 seconds.",
 	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.": "In the notebook, “Buy what I can afford” buys the cheapest upgrades in the branch in one go.",
 	"Compra en esta rama lo más barato primero, hasta que no alcance el dinero.": "Buys the cheapest upgrades in this branch first, until the money runs out.",
 	"Comprar lo que alcance (%d)": "Buy what I can afford (%d)",
