@@ -17,6 +17,11 @@ var _target := Vector3.ZERO
 var _path: Array[Vector3] = []
 var _purr := 0.0
 var _rng := RandomNumberGenerator.new()
+## Llave perdida que trae en la boca para regalártela.
+var has_gift := false
+var _gift: MeshInstance3D
+var _speed := 0.75
+var _face := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -89,6 +94,22 @@ func _ready() -> void:
 	body.add_child(cs)
 	add_child(body)
 	body.collision_layer = 1
+	# la llave del regalo (escondida hasta que la trae)
+	_gift = MeshInstance3D.new()
+	_gift.mesh = load("res://scripts/key_factory.gd").key_mesh()
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1.0, 0.8, 0.3)
+	gm.metallic = 0.5
+	gm.roughness = 0.3
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.7, 0.2)
+	gm.emission_energy_multiplier = 0.8
+	_gift.material_override = gm
+	_gift.scale = Vector3.ONE * 0.55
+	_gift.position = Vector3(0.04, -0.06, 0.13)
+	_gift.rotation = Vector3(0, 0.3, 0)
+	_gift.visible = false
+	_head.add_child(_gift)
 	_pose_sleep()
 
 
@@ -109,6 +130,27 @@ func _ball(parent: Node3D, pos: Vector3, scl: Vector3, m: Material) -> void:
 func place(p: Vector3) -> void:
 	position = p
 	_target = p
+
+
+## Sale corriendo con una llave en la boca hacia donde estás.
+func bring_gift(to: Vector3, face: Vector3) -> void:
+	_face = face
+	has_gift = true
+	_gift.visible = true
+	_speed = 1.6
+	_body.rotation.x = 0.0
+	_start_walk(to)
+	_state = "walk"
+
+
+## Te da la llave (si la trae). Devuelve true si había regalo.
+func take_gift() -> bool:
+	if not has_gift:
+		return false
+	has_gift = false
+	_gift.visible = false
+	_speed = 0.75
+	return true
 
 
 func pet() -> void:
@@ -171,9 +213,14 @@ func _process(delta: float) -> void:
 		"walk":
 			_body.scale = Vector3.ONE
 			if _path.is_empty():
-				_state = "sleep"
-				_timer = _rng.randf_range(20.0, 45.0)
-				_pose_sleep()
+				if has_gift:
+					# se sienta a esperar que le recibas la llave
+					_state = "wait"
+					_timer = 75.0
+				else:
+					_state = "sleep"
+					_timer = _rng.randf_range(20.0, 45.0)
+					_pose_sleep()
 			else:
 				var to := _path[0] - position
 				to.y = 0.0
@@ -182,7 +229,7 @@ func _process(delta: float) -> void:
 					_path.remove_at(0)
 				else:
 					var dir := to.normalized()
-					position += dir * minf(to.length(), 0.75 * delta)
+					position += dir * minf(to.length(), _speed * delta)
 					var want := atan2(dir.x, dir.z)
 					rotation.y = lerp_angle(rotation.y, want, minf(1.0, delta * 6.0))
 					for i in _legs.size():
@@ -190,6 +237,21 @@ func _process(delta: float) -> void:
 					_body.position.y = absf(sin(_t * 11.0)) * 0.015
 					for k in _tail.size():
 						_tail[k].rotation = Vector3(-0.35 if k == 0 else 0.15, sin(_t * 3.0 + k * 0.5) * 0.2, 0)
+		"wait":
+			# sentado con la llave en la boca, moviendo la cola
+			_body.scale = Vector3.ONE
+			_body.rotation.x = -0.25
+			_head.rotation = Vector3(-0.15, sin(_t * 1.3) * 0.15, 0)
+			var fd := _face - position
+			rotation.y = lerp_angle(rotation.y, atan2(fd.x, fd.z), minf(1.0, delta * 4.0))
+			for k in _tail.size():
+				_tail[k].rotation = Vector3(0.3, sin(_t * 5.0 + k * 0.7) * 0.45, 0)
+			if not has_gift or _timer <= 0.0:
+				# se aburrió (o ya te la dio): vuelve a sus cosas
+				take_gift()
+				_body.rotation.x = 0.0
+				_state = "sit"
+				_timer = 3.0
 	if _purr > 0.0:
 		_head.rotation.z = sin(_t * 9.0) * 0.08
 

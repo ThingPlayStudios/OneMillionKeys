@@ -51,6 +51,7 @@ var offline_info := {}
 var _thunder: AudioStreamPlayer
 var _storm_t := 50.0
 var _station := 0
+var _gift_t := 150.0
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -1068,6 +1069,7 @@ func _process(delta: float) -> void:
 		grab_cd = maxf(0.0, grab_cd - delta)
 		_tick_auto(delta)
 		_tick_storm(delta)
+		_tick_cat_gift(delta)
 		if combo > 0 and now - last_hang > COMBO_TIMEOUT:
 			combo = 0
 		_ach_t += delta
@@ -1103,7 +1105,10 @@ func _process(delta: float) -> void:
 			_set_hint("MANOS LLENAS · VE A UN TABLERO", Color(1, 0.5, 0.4))
 	elif t["kind"] == "cat":
 		var cat = t["node"].get_parent()
-		_set_hint("Candado ronronea…" if cat.purring() else "CLICK · ACARICIAR A CANDADO", Color(1.0, 0.75, 0.45))
+		if cat.has_gift:
+			_set_hint("CLICK · RECIBIR LA LLAVE DE CANDADO", UI.GOLD)
+		else:
+			_set_hint("Candado ronronea…" if cat.purring() else "CLICK · ACARICIAR A CANDADO", Color(1.0, 0.75, 0.45))
 	elif t["kind"] == "radio":
 		var nxt := "PRENDER LA RADIO" if _radio == null or _radio.stream_paused else ("APAGAR LA RADIO" if _station == Ambience.STATIONS.size() - 1 else "CAMBIAR DE ESTACIÓN")
 		_set_hint("CLICK · " + nxt, UI.CREAM)
@@ -1218,7 +1223,17 @@ func _interact() -> void:
 			_toast("Está cerrada. La última mejora de Oficio la abre.")
 		"cat":
 			var cat = t["node"].get_parent()
-			if not cat.purring():
+			if cat.take_gift():
+				var v := gift_value()
+				gs.money += v
+				gs.stat_add("gifts")
+				sfx.play("chest")
+				player.hand_punch()
+				_burst(cat.global_position + Vector3(0, 0.5, 0), [UI.GOLD, Color(1.0, 0.9, 0.5)], 18, 2.0, 1.0)
+				_float_text(cat.global_position + Vector3(0, 0.9, 0), "+$" + fmt(int(v)), UI.GOLD, 70)
+				_toast("Candado te regaló una llave perdida: +$%s" % fmt(int(v)))
+				cat.pet()
+			elif not cat.purring():
 				cat.pet()
 				gs.stat_add("pets")
 				sfx.play("purr")
@@ -1519,6 +1534,30 @@ func _apply_offline() -> void:
 		gs.stat_add("offline", done)
 
 
+## Cada tanto Candado encuentra una llave perdida y te la trae en la boca.
+func _tick_cat_gift(dt: float) -> void:
+	var cat = world.candado
+	if cat == null or not is_instance_valid(cat) or in_intro or not started or growing:
+		return
+	_gift_t -= dt
+	if _gift_t > 0.0 or cat.has_gift:
+		return
+	_gift_t = rng.randf_range(160.0, 300.0)
+	# a un metro y medio delante de ti, en el piso
+	var fwd := -player.global_transform.basis.z
+	fwd.y = 0.0
+	var dest := player.global_position + fwd.normalized() * 1.6
+	dest.y = 0.0
+	cat.bring_gift(dest, player.global_position)
+	sfx.play("purr", 1.3, -6.0)
+	_toast("Candado viene corriendo con algo en la boca…")
+
+
+func gift_value() -> float:
+	# más o menos un minuto de trabajo, nunca menos de $25
+	return maxf(25.0, (auto_rate() + kpc() * 40.0) * pay_base() * rare_ev())
+
+
 ## De vez en cuando cae un relámpago: las ventanas destellan y, al rato, retumba el trueno.
 func _tick_storm(dt: float) -> void:
 	if _thunder == null or in_intro or not started:
@@ -1734,6 +1773,11 @@ func _handle_cmdline() -> void:
 		"far":
 			player.teleport(_spawn_point(0) + Vector3(0, 0, 1.5))
 			player.set_look(Vector2(0, 0.12))
+		"gift":
+			var cp: Vector3 = world.candado.global_position
+			player.teleport(Vector3(cp.x - 2.5, 0.1, cp.z - 3.0))
+			player.set_look(Vector2(PI * 0.8, -0.35))
+			_gift_t = 0.0
 		"storm":
 			player.set_look(Vector2(1.2, 0.25))
 			await get_tree().create_timer(1.0).timeout

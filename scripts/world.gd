@@ -28,6 +28,7 @@ var stage := 0
 var radio_pos := Vector3(8, 1, 12)   # dónde suena la radio de Mateo
 const WINDOW_GLOW := 0.33
 var window_mat: StandardMaterial3D   # vidrio de las ventanas (los relámpagos lo encienden)
+var candado: Node3D                  # el gato
 
 
 ## Relámpago: las ventanas se ponen blancas un instante (dos destellos) y el cuarto se aclara.
@@ -720,6 +721,7 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	_target.add_child(cat)
 	cat.place(cat.spots[0])
 	cat.rotation.y = 1.2
+	candado = cat
 	_mesh(_cyl_mesh(0.045, 0.04, 0.09, 12), Vector3(tx - 0.3, th + 0.045, tz + 0.15), mat(Color(0.95, 0.95, 0.92), 0.4))
 	_mesh(_cyl_mesh(0.04, 0.04, 0.005, 12), Vector3(tx - 0.3, th + 0.088, tz + 0.15), mat(Color(0.25, 0.14, 0.07), 0.2))
 	# tele vieja sobre un mueble, mirando al sillón

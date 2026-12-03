@@ -203,6 +203,7 @@ func _fill_numbers() -> void:
 		["Recuerdos", "%d" % gs.recuerdos, "baúles abiertos: %d" % gs.chest_note_idx],
 		["Equivocaciones", game.fmt(gs.stat("wrong")), "llaves en el tablero que no era"],
 		["Caricias a Candado", game.fmt(gs.stat("pets")), "y ni una mordida"],
+		["Regalos de Candado", game.fmt(gs.stat("gifts")), "llaves perdidas que te trajo"],
 		["Truenos", game.fmt(gs.stat("thunder")), "contados desde que llegaste"],
 		["Radio apagada", game.fmt(gs.stat("radio_off")), "veces que callaste el bolero"],
 	]
