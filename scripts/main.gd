@@ -1978,7 +1978,7 @@ func _tick_auto(dt: float) -> void:
 		ganzua_t += dt
 		if ganzua_t >= 300.0:
 			ganzua_t = 0.0
-			_open_chest(gs.pending_mystery.pop_front(), true)
+			_open_chest(gs.pending_mystery.pop_front(), true, true)
 			pile.set_mystery(not gs.pending_mystery.is_empty())
 	var rate := auto_rate() / 60.0
 	if rate <= 0.0:
@@ -2257,7 +2257,7 @@ func _check_chests(z: int) -> void:
 		pile.set_mystery(not gs.pending_mystery.is_empty())
 
 
-func _open_chest(z: int, by_machines: bool) -> void:
+func _open_chest(z: int, by_machines: bool, by_lockpick := false) -> void:
 	gs.chests_found[z] = int(gs.chests_found[z]) + 1
 	gs.recuerdos += 1
 	var txt: String = Zones.CHEST_NOTES[gs.chest_note_idx % Zones.CHEST_NOTES.size()]
@@ -2267,7 +2267,7 @@ func _open_chest(z: int, by_machines: bool) -> void:
 		_burst(player.global_position + Vector3(0, 1.4, 0) - player.global_transform.basis.z * 1.5,
 			[Color(0.45, 1.0, 0.7), UI.GOLD, Color.WHITE], 36, 5.0, 1.2)
 		player.shake(0.3)
-	var head := T.t("BAÚL ABIERTO · +1 Recuerdo") + (T.t(" (lo encontraron las máquinas)") if by_machines else "")
+	var head := T.t("BAÚL ABIERTO · +1 Recuerdo") + (T.t(" (lo abrió la ganzúa)") if by_lockpick else T.t(" (lo encontraron las máquinas)") if by_machines else "")
 	_note(txt, false, head.to_upper())
 
 
