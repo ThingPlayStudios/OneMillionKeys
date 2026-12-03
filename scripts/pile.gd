@@ -120,6 +120,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_wait_task()
+
+
+## Al borrarse (también al cerrar el juego) espera al hilo que genera la capa de llaves.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_wait_task()
+
+
+func _wait_task() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
