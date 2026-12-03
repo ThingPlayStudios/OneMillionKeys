@@ -1306,6 +1306,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_X:
 				if paused and not ending:
 					_toggle_options()
+			JOY_BUTTON_DPAD_DOWN:
+				if started and not paused and not panel.visible:
+					_photo()
 		return
 	var jm := event as InputEventJoypadMotion
 	if jm != null and jm.axis == JOY_AXIS_TRIGGER_RIGHT:
