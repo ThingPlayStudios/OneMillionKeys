@@ -98,6 +98,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Menú en inglés: «A MILLION KEYS» bajo el logo (que está en español). Créditos: «Candado, the cat» (antes salía «Padlock»). Título de la ventana según el idioma.
 - Inglés: Doña Rosa y Don Ernesto conservan el Doña/Don, igual que Don Chuy.
 - Con control conectado, las indicaciones dicen «A · …» en vez de «CLICK · …» (y «A: SALTAR» en la intro). La ayuda de la esquina cambia a «Y libreta · START pausa» al conectar un control.
+- Pedidos: dos vecinos nuevos, el doctor (el que siempre pierde las llaves, como dice una nota) y el alcalde.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.

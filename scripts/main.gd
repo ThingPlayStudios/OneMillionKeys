@@ -2097,11 +2097,11 @@ func gift_value() -> float:
 
 # ================================================================ pedidos de los vecinos
 
-const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Carmen", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4"]
+const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Carmen", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4", "El doctor", "El alcalde"]
 ## Para qué quiere las llaves cada vecino (mismo orden que CUSTOMERS).
 const CUSTOMER_WHY := ["Son para los cuartos de la pensión.", "Perdió las de la camioneta otra vez.", "Son para los casilleros de la escuela.",
 	"Son para los buzones nuevos.", "Cambió todas las chapas de la tiendita.", "Otra vez no encuentra la de la sacristía.",
-	"Son para los coches del taller.", "No dice para qué. Nunca dice."]
+	"Son para los coches del taller.", "No dice para qué. Nunca dice.", "Perdió las del consultorio. Otra vez.", "Son para el palacio municipal. Lo dice como si fuera muy importante."]
 
 ## Pedido activo: {who, type, need, got, time, total, reward}. No se guarda: es cosa del momento.
 var order: Dictionary = {}
