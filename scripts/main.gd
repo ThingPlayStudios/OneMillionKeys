@@ -203,6 +203,7 @@ func try_buy(id: int) -> void:
 	if node_state(n) != UpgradePanel.BUY:
 		sfx.play("error")
 		return
+	gs.stat_add("buys")
 	if n["moneda"] == "Recuerdos":
 		gs.recuerdos -= int(n["costo"])
 	else:
@@ -481,6 +482,7 @@ var zone_bar: ProgressBar
 var money_pill: PanelContainer
 var rec_pill: PanelContainer
 var combo_pill: PanelContainer
+var goal_pill: PanelContainer
 var auto_pill: PanelContainer
 var hint_pill: PanelContainer
 var toast_pill: PanelContainer
@@ -555,7 +557,8 @@ func _build_hud() -> void:
 	rec_pill = UI.pill("◆ 0", 19, UI.TEAL, PILL_BG)
 	combo_pill = UI.pill("", 18, Color(1.0, 0.72, 0.3), PILL_BG)
 	auto_pill = UI.pill("", 16, Color(0.75, 0.85, 1.0), PILL_BG)
-	for p in [money_pill, rec_pill, combo_pill, auto_pill]:
+	goal_pill = UI.pill("", 16, UI.CREAM, Color(0.2, 0.13, 0.1, 0.9))
+	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill]:
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		left.add_child(p)
 
@@ -759,6 +762,7 @@ func _update_hud() -> void:
 	var cm := combo_mult()
 	_set_pill(combo_pill, ("RACHA x%d  +%d %%" % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else "")
 	_set_pill(auto_pill, ("MÁQUINAS +%s/min" % fmt(int(auto_rate()))) if auto_rate() > 0 else "")
+	_set_pill(goal_pill, _goal_text())
 	var counts := {}
 	for k in hand:
 		counts[k.x] = int(counts.get(k.x, 0)) + 1
@@ -769,6 +773,23 @@ func _update_hud() -> void:
 		_set_pill(cap_pill, "MANOS VACÍAS · CABEN %d" % hand_cap())
 	else:
 		_set_pill(cap_pill, "%d / %d" % [hand.size(), hand_cap()])
+
+
+## Objetivo guía: primero enseña lo básico, después muestra el siguiente logro.
+func _goal_text() -> String:
+	var total := gs.total_sorted()
+	if total == 0 and hand.is_empty():
+		return "► Haz click en la montaña para agarrar llaves"
+	if total == 0:
+		return "► Cuélgalas en el tablero de su color"
+	if total < 30:
+		return "► Cuelga 30 llaves  (%d/30)" % total
+	if gs.stat("buys") == 0 and up.owned.size() < 3:
+		return "► Abre la libreta (Tab) y compra una mejora"
+	for a in Achievements.LIST:
+		if not gs.achievements.has(a["id"]) and a["id"] not in ["error", "radio", "hora", "rico"]:
+			return "META · %s: %s" % [a["name"], a["desc"]]
+	return ""
 
 
 func _set_hint(text: String, col := Color.WHITE) -> void:
