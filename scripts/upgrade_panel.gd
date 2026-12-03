@@ -12,7 +12,7 @@ enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 const BRANCH_COLORS = {
 	"Fundamentos": Color(0.85, 0.62, 0.25), "Manos": Color(0.9, 0.45, 0.17), "Carga": Color(0.55, 0.43, 0.85),
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
-	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48),
+	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48), "Recuerdos": Color(0.35, 0.8, 0.75),
 }
 const BRANCH_ICONS = {
 	"Fundamentos": "⚒", "Manos": "✋", "Carga": "▣", "Imanes": "∩", "Tableros": "▦", "Llaves vivas": "♞", "Oficio": "✦",
@@ -27,10 +27,13 @@ const BRANCH_DESC = {
 	"Oficio": "Se paga con Recuerdos. Lo que Mateo te quiso enseñar.",
 	"Logros": "Lo que llevas hecho en la trastienda.",
 	"Números": "Las cuentas de la trastienda, en la letra apretada de Mateo.",
+	"Recuerdos": "Las notas de Mateo y lo que encontraste en los baúles. Para releer con calma.",
 }
 const INK_SOFT := Color(0.3, 0.22, 0.2)
 const LOGROS := "Logros"
 const NUMEROS := "Números"
+const RECUERDOS := "Recuerdos"
+const Zones = preload("res://scripts/zones.gd")
 const Achievements = preload("res://scripts/achievements.gd")
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
@@ -131,6 +134,7 @@ func refresh() -> void:
 	for b in up.BRANCHES:
 		_tabs.add_child(_tab(b))
 	_tabs.add_child(_tab(LOGROS))
+	_tabs.add_child(_tab(RECUERDOS))
 	_tabs.add_child(_tab(NUMEROS))
 	_focus_first.call_deferred()
 	_desc.text = T.t(BRANCH_DESC.get(branch, ""))
@@ -144,6 +148,9 @@ func refresh() -> void:
 		return
 	if branch == NUMEROS:
 		_fill_numbers()
+		return
+	if branch == RECUERDOS:
+		_fill_memories()
 		return
 	var items: Array = up.in_branch(branch)
 	var groups := {BUY: [], POOR: [], REQ: [], ZONE: [], GOAL: [], OWNED: []}
@@ -247,6 +254,8 @@ func _tab(b: String) -> Button:
 	var col: Color = BRANCH_COLORS[b]
 	if b == NUMEROS:
 		bt.text = "✎ " + T.t("Números")
+	elif b == RECUERDOS:
+		bt.text = "✉ " + T.t("Recuerdos")
 	elif b == LOGROS:
 		bt.text = "🏆 " + T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
@@ -340,4 +349,35 @@ func _card(n: Dictionary, st: int) -> Control:
 	b.custom_minimum_size.x = 150
 	b.clip_text = st == REQ
 	h.add_child(b)
+	return p
+
+
+## Las notas de Mateo (una por entrega) y lo que había en cada baúl, en papelitos para releer.
+func _fill_memories() -> void:
+	var gs = game.gs
+	_after.add_theme_constant_override("separation", 10)
+	_after.add_child(UI.label(T.t("NOTAS DE MATEO"), 20, Color(0.62, 0.16, 0.12), UI.display()))
+	for z in mini(gs.unlocked, Zones.ZONE_NOTES.size()):
+		_after.add_child(_memo(T.t(str(Zones.ZONES[z]["name"])).to_upper(), "«" + T.t(Zones.ZONE_NOTES[z]) + "»  —M.", z % 2 == 0))
+	if gs.finished:
+		_after.add_child(_memo(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING), true))
+	_after.add_child(UI.label(T.t("LO QUE HABÍA EN LOS BAÚLES"), 20, Color(0.62, 0.16, 0.12), UI.display()))
+	var n := mini(gs.chest_note_idx, Zones.CHEST_NOTES.size())
+	if n == 0:
+		_after.add_child(UI.label(T.t("Todavía no abres ningún baúl. Busca las llaves misteriosas (verdes) en la montaña."), 17, INK_SOFT))
+	for i in n:
+		_after.add_child(_memo("◆ %d" % (i + 1), T.t(Zones.CHEST_NOTES[i]), i % 2 == 1))
+
+
+func _memo(head: String, body: String, tilt_left: bool) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.98, 0.88), Color(0.75, 0.68, 0.58), 2, 6, Vector2(18, 10)), 5, Vector2(2, 4)))
+	p.rotation = deg_to_rad(-0.4 if tilt_left else 0.4)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	p.add_child(v)
+	v.add_child(UI.label(head, 15, Color(0.45, 0.3, 0.15), UI.display()))
+	var b := UI.label(body, 17, Color(0.2, 0.15, 0.08), UI.body())
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(b)
 	return p

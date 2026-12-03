@@ -2115,6 +2115,10 @@ func _handle_cmdline() -> void:
 			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Manos"
 			if OS.get_cmdline_user_args().has("--numeros"):
 				panel.branch = "Números"
+			if OS.get_cmdline_user_args().has("--recuerdos"):
+				panel.branch = "Recuerdos"
+				gs.unlocked = 3
+				gs.chest_note_idx = 4
 			if panel.branch != "Manos":
 				gs.stats["pets"] = 3
 				gs.sorted_zone[0] = 1200
