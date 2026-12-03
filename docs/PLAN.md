@@ -30,7 +30,9 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ✅ Tipos de llave por zona: Plana y Candado (Z1), Paleta (Z2), Coche (Z3), Seguridad (Z4)
 - ✅ Automatización: llaves que vuelan solas a los tableros según llaves/min
 - ✅ Viaje rápido entre zonas (teclas 1–6, "tubo neumático")
-- ⬜ Máquinas visibles: imán de herradura, carretilla, tubos, grúa, llaves con patitas, ratones
+- ✅ Máquinas visibles (`scripts/machines.gd`): llaves con patitas (gorrito con el desfile), ratones que cargan llaves,
+  carretillas y montacargas, tubos de vidrio, cinta transportadora + clasificadora, imanes de pared/techo y grúa con
+  electroimán. Solo se mueven en la zona donde las máquinas trabajan de verdad (las viejas primero)
 - ⬜ 👤 Modelos low poly en Blender (Claude puede generar los simples por script)
 
 ## Hito 4 — El alma (semana 4)
@@ -66,13 +68,12 @@ notas de Mateo, sonidos, guardado y menú principal. Prueba automática: OK.
 **Lo siguiente (en orden):**
 1. 👤 Jugar 15–20 min y anotar qué se siente lento, aburrido o roto.
 2. Rebalancear la capacidad de la mano: con muchas mejoras llega a ~180 llaves (demasiado).
-3. Fuentes del juego (Luckiest Guy + Nunito) para que el HUD se vea como el logo.
-4. Máquinas visibles en el mundo (imán, carretilla, tubos, grúa, llaves con patitas, ratones).
-5. Árbol de mejoras con forma de llave en lugar de la lista.
+3. Fuentes del juego (Luckiest Guy + Nunito): ya descargadas en `assets/fonts/`, se aplican cuando digas.
+4. Árbol de mejoras con forma de llave en lugar de la lista.
 
 ## Cómo probar sin abrir el editor
 ```
 Godot --headless --path . main.tscn -- --selftest                  # prueba la lógica
-Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (start|boards|panel|zone3)
+Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (intro|far|pile|boards|panel|zone3|machines|machines2)
 Godot --path . -- --shot=menu.png                                   # captura del menú
 ```

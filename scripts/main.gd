@@ -15,6 +15,7 @@ const Sfx = preload("res://scripts/sfx.gd")
 const UpgradePanel = preload("res://scripts/upgrade_panel.gd")
 const World = preload("res://scripts/world.gd")
 const UI = preload("res://scripts/ui.gd")
+const Machines = preload("res://scripts/machines.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -27,6 +28,7 @@ var st: Dictionary = {}
 var piles: Array[Pile] = []
 var boards: Array = []          # [zona] -> Array[Board], en el orden de Zones.types(zona)
 var world: World
+var machines: Machines
 var zone_front: Array[float] = []
 var zone_back: Array[float] = []
 var player: Player
@@ -154,6 +156,7 @@ func _recalc() -> void:
 	st = up.stats()
 	player.speed = BASE_SPEED * sqrt(1.0 + float(st["trip"]))
 	player.set_reach(minf(12.0, 3.2 + 2.0 * float(st["trip"])))
+	_refresh_machines()
 
 
 # ================================================================ mejoras
@@ -243,6 +246,30 @@ func _build_world() -> void:
 			b.filled.connect(_on_board_filled)
 			row.append(b)
 		boards.append(row)
+	machines = Machines.new()
+	add_child(machines)
+	machines.setup(piles, boards, world)
+
+
+## Lo que compraste de las ramas automáticas aparece en el cobertizo.
+func _refresh_machines() -> void:
+	if machines == null or OS.get_cmdline_user_args().has("--nomachines"):
+		return
+	var names := {}
+	for id in up.owned:
+		names[up.get_node_data(id)["nombre"]] = true
+	machines.set_owned_names(names)
+	machines.refresh(Machines.count_levels(up), gs.unlocked)
+
+
+## Primera zona a la que todavía le quedan llaves: ahí trabajan las máquinas.
+func _machines_zone() -> int:
+	if auto_rate() <= 0.0:
+		return -1
+	for z in gs.unlocked:
+		if pile_remaining(z) > 0:
+			return z
+	return -1
 
 
 func _spawn_point(z: int) -> Vector3:
@@ -749,6 +776,8 @@ func _process(delta: float) -> void:
 	if hud_t > 0.1:
 		hud_t = 0.0
 		_update_hud()
+		machines.working_zone = -1 if (paused or ending) else _machines_zone()
+		machines.set_focus(player.global_position)
 	if in_intro or overlay.visible or panel.visible:
 		_set_hint("")
 		return
@@ -1017,6 +1046,9 @@ func _spawn_cosmetic(z: int, dt: float) -> void:
 	var target := b.global_transform * Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.8, 2.2), 0.1))
 	cosmetic += 1
 	var mid := (mi.global_position + target.origin) / 2.0 + Vector3(0, 2.0, 0)
+	var mp = machines.magnet_point(z, rng)
+	if mp != null:
+		mid = mp  # los imanes las atraen primero y después caen al tablero
 	var tw := create_tween()
 	tw.tween_property(mi, "global_position", mid, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(mi, "rotation", Vector3(rng.randf() * 6.0, rng.randf() * 6.0, 0), 0.7)
@@ -1079,6 +1111,7 @@ func _check_unlock() -> void:
 		sfx.play("door")
 		_toast("¡Se abrió la Zona %d: %s!" % [z + 1, Zones.zone_name(z)])
 		_note(Zones.ZONE_NOTES[z], true, "POR EL TUBO LLEGA UNA NOTA")
+		_refresh_machines()
 		if panel.visible:
 			panel.refresh()
 
@@ -1174,6 +1207,23 @@ func _handle_cmdline() -> void:
 				_note_tween.kill()
 			player.teleport(_spawn_point(2) + Vector3(-4, 0, -2))
 			player.rotation.y = -0.15
+		"machines", "machines2":
+			# Todas las máquinas compradas, parado en la Zona 4 mientras trabajan.
+			gs.sorted_zone = [2000, 18000, 80000, 60000, 0, 0]
+			for n in up.nodes:
+				if int(n["zona"]) <= 5 and n["moneda"] == "Sueldo" and n["tipo"] != "goal":
+					up.owned[int(n["id"])] = true
+			_check_unlock()
+			_recalc()
+			_sync_world()
+			hud.visible = false
+			var pm := piles[3]
+			if pose == "machines":
+				player.teleport(Vector3(pm.radius * 0.2, 0.1, pm.position.z + pm.radius + 7.5))
+				player.set_look(Vector2(0.35, 0.12))
+			else:
+				player.teleport(Vector3(pm.radius + 2.5, 0.1, pm.position.z + 6.0))
+				player.set_look(Vector2(0.5, 0.05))
 	_update_hud()
 	if wait > 0.0 and pose != "intro":
 		await get_tree().create_timer(wait).timeout
