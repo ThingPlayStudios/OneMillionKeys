@@ -36,6 +36,7 @@ const TIPS := [
 	"En la libreta, la pestaña Recuerdos guarda todas las notas de Mateo para releerlas.",
 	"Mantén presionado el clic sobre la montaña para seguir agarrando sin martillar el mouse.",
 	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
+	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.",
 ]
 const BASE_SPEED := 4.2
 const MAX_COSMETIC := 40
@@ -236,7 +237,7 @@ func stats_text() -> String:
 		_fmt_f(kpc()), hand_cap(), fmt(int(auto_rate())), (1.0 + float(st["pay"])) * rare_ev(), fmt(int(gs.money)), gs.recuerdos]
 
 
-func try_buy(id: int) -> void:
+func try_buy(id: int, quiet := false) -> void:
 	var n := up.get_node_data(id)
 	if node_state(n) != UpgradePanel.BUY:
 		sfx.play("error")
@@ -249,6 +250,8 @@ func try_buy(id: int) -> void:
 	up.owned[id] = true
 	gs.owned.append(id)
 	_recalc()
+	if quiet:
+		return
 	sfx.play("buy", rng.randf_range(0.95, 1.08))
 	_toast(T.t("Compraste: %s") % T.t(n["nombre"]))
 	if n["tipo"] == "goal":
@@ -256,6 +259,36 @@ func try_buy(id: int) -> void:
 	if panel.visible:
 		panel.refresh()
 	_update_hud()
+
+
+## Lo que se puede comprar ahora en una rama (sin la Puerta del Fondo, que se compra a mano).
+func buyable_in(branch: String) -> Array:
+	var out := []
+	for n in up.in_branch(branch):
+		if n["tipo"] != "goal" and node_state(n) == UpgradePanel.BUY:
+			out.append(n)
+	return out
+
+
+## "Comprar lo que alcance": compra en la rama lo más barato primero hasta que no alcance.
+## Comprar una mejora puede abrir la siguiente, así que se vuelve a mirar cada vez.
+func buy_all_in(branch: String) -> int:
+	var bought := 0
+	for i in 300:
+		var opts := buyable_in(branch)
+		if opts.is_empty():
+			break
+		opts.sort_custom(func(a, b): return float(a["costo"]) < float(b["costo"]))
+		try_buy(int(opts[0]["id"]), true)
+		bought += 1
+	if bought > 0:
+		sfx.play("buy", 0.9)
+		sfx.play("chest", 1.2, -8.0)
+		_toast(T.t("Compraste %d mejoras") % bought if bought > 1 else T.t("Compraste 1 mejora"))
+		if panel.visible:
+			panel.refresh()
+		_update_hud()
+	return bought
 
 
 # ================================================================ mundo
@@ -2205,6 +2238,8 @@ func _handle_cmdline() -> void:
 			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Manos"
 			if OS.get_cmdline_user_args().has("--numeros"):
 				panel.branch = "Números"
+			if OS.get_cmdline_user_args().has("--fundamentos"):
+				panel.branch = "Fundamentos"
 			if OS.get_cmdline_user_args().has("--recuerdos"):
 				panel.branch = "Recuerdos"
 				gs.unlocked = 3

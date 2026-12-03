@@ -1,5 +1,10 @@
 {
-	"Efectos": "Sound effects",
+	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.": "In the notebook, “Buy what I can afford” buys the cheapest upgrades in the branch in one go.",
+	"Compra en esta rama lo más barato primero, hasta que no alcance el dinero.": "Buys the cheapest upgrades in this branch first, until the money runs out.",
+	"Comprar lo que alcance (%d)": "Buy what I can afford (%d)",
+	"Compraste %d mejoras": "You bought %d upgrades",
+	"Compraste 1 mejora": "You bought 1 upgrade",
+	"Efectos":"Sound effects",
 	"Restablecer": "Reset",
 	"Vuelve a los valores de fábrica (menos el idioma)": "Back to default settings (language stays)",
 	"Entrega %d · %s llaves · %s": "Delivery %d · %s keys · %s",

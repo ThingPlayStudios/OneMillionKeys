@@ -73,6 +73,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 ## Cambios del 4 de diciembre (tarde)
 - Menú: el botón Continuar muestra entrega, llaves, tiempo jugado y una barrita de avance hacia el millón.
 - Opciones: volumen de Efectos aparte (bus «Efectos») y botón Restablecer (deja el idioma y la pantalla completa).
+- Libreta: botón «Comprar lo que alcance (N)» por rama (lo más barato primero; no compra la Puerta del Fondo). Captura: `--pose=panel --fundamentos`.
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

@@ -46,6 +46,7 @@ var _desc: Label
 var _tabs: HFlowContainer
 var _scroll: ScrollContainer
 var _book: PanelContainer
+var _buy_all: Button
 
 
 func build(game_ref, up_ref) -> void:
@@ -105,8 +106,21 @@ func build(game_ref, up_ref) -> void:
 	_tabs.add_theme_constant_override("h_separation", 8)
 	_tabs.add_theme_constant_override("v_separation", 8)
 	v.add_child(_tabs)
+	var drow := HBoxContainer.new()
+	drow.add_theme_constant_override("separation", 12)
+	v.add_child(drow)
 	_desc = UI.label("", 17, INK_SOFT)
-	v.add_child(_desc)
+	_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_desc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	drow.add_child(_desc)
+	# Comprar de un jalón todo lo que alcance en esta rama (lo más barato primero).
+	_buy_all = Button.new()
+	_buy_all.add_theme_font_size_override("font_size", 15)
+	_buy_all.tooltip_text = T.t("Compra en esta rama lo más barato primero, hasta que no alcance el dinero.")
+	_buy_all.pressed.connect(func():
+		if game.has_method("buy_all_in"):
+			game.buy_all_in(branch))
+	drow.add_child(_buy_all)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -138,6 +152,11 @@ func refresh() -> void:
 	_tabs.add_child(_tab(NUMEROS))
 	_focus_first.call_deferred()
 	_desc.text = T.t(BRANCH_DESC.get(branch, ""))
+	var nb := 0
+	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
+		nb = game.buyable_in(branch).size()
+	_buy_all.visible = nb >= 2
+	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb
 
 	for c in _rows.get_children():
 		c.queue_free()
