@@ -27,6 +27,7 @@ Pero entre tanta llave hay cosas que Mateo no quiso tirar. Llaves misteriosas qu
 - **Lluvia en el techo, tormentas y la radio de Mateo** con tres estaciones.
 - **Modo foto** (tecla P) para guardar la trastienda sin interfaz.
 - **31 logros**, estadísticas, soporte de control, español e inglés.
+- **Cronómetro opcional** en pantalla para quien quiera correr el millón.
 
 **Etiquetas sugeridas:** Incremental, Clicker, Relajante, Acogedor, Primera persona, Gestión, Automatización, Buena historia, Juego casual, Un jugador
 
@@ -55,6 +56,7 @@ But among all those keys are things Mateo couldn't throw away. Mystery keys that
 - **Rain on the roof, thunderstorms and Mateo's radio** with three stations.
 - **Photo mode** (P key) to save the back room without the interface.
 - **31 achievements**, stats, controller support, English and Spanish.
+- **Optional on-screen timer** for anyone who wants to speedrun the million.
 
 **Suggested tags:** Incremental, Clicker, Relaxing, Cozy, First-Person, Management, Automation, Story Rich, Casual, Singleplayer
 
