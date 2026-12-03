@@ -526,6 +526,7 @@ var note_card: PanelContainer
 var order_card: PanelContainer
 var order_body: Label
 var order_time: Label
+var order_tag: Label
 var order_prog: Label
 var order_bar: ProgressBar
 var note_title: Label
@@ -674,9 +675,9 @@ func _build_hud() -> void:
 	order_card.add_child(obox)
 	var oh := HBoxContainer.new()
 	obox.add_child(oh)
-	var otag := UI.label(T.t("🛎 PEDIDO"), 15, Color(0.62, 0.16, 0.12), UI.display())
-	otag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oh.add_child(otag)
+	order_tag = UI.label(T.t("🛎 PEDIDO"), 15, Color(0.62, 0.16, 0.12), UI.display())
+	order_tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	oh.add_child(order_tag)
 	order_time = UI.label("", 15, Color(0.62, 0.16, 0.12), UI.display())
 	oh.add_child(order_time)
 	order_body = UI.label("", 17, Color(0.2, 0.15, 0.08), UI.body())
@@ -1788,13 +1789,18 @@ func _new_order() -> void:
 	# más o menos 8–10 vueltas a la montaña en dos minutos
 	var need := clampi(int(hand_cap() * rng.randf_range(4.0, 6.0) / types.size()), 8, 500)
 	var total := 120.0
+	var urgent := gs.stat("orders") >= 2 and rng.randf() < 0.25
+	if urgent:
+		need = maxi(6, int(need * 0.55))
+		total = 60.0
 	order = {
 		"who": CUSTOMERS[rng.randi() % CUSTOMERS.size()], "type": t, "need": need, "got": 0,
 		"time": total, "total": total,
-		"reward": snappedf(gift_value() * 1.5 + need * pay_base() * 4.0, 1.0),
+		"reward": snappedf((gift_value() * 1.5 + need * pay_base() * 4.0) * (1.8 if urgent else 1.0), 1.0),
 	}
 	order_body.text = T.t("%s necesita %d llaves %s.") % [T.t(String(order["who"])), need, T.t(KF.type_name(t)).to_upper()] \
 		+ "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
+	order_tag.text = T.t("🛎 PEDIDO URGENTE" if urgent else "🛎 PEDIDO")
 	order_bar.max_value = need
 	order_bar.value = 0
 	order_prog.text = "0 / %d" % need
