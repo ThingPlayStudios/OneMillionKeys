@@ -2326,6 +2326,7 @@ var instant_delivery := false  # capturas y pruebas: sin animación
 ## Demo (Next Fest): solo las entregas 1 y 2. Se activa exportando con la etiqueta
 ## de función «demo» o con --demo en la línea de comandos.
 const DEMO_ZONES := 2
+const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."
 var _demo_shown := false
 
 
@@ -2339,7 +2340,7 @@ func _check_unlock() -> void:
 		if not _demo_shown and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 			_demo_shown = true
 			sfx.play("door")
-			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"), 30.0)
+			_note(T.t(DEMO_TEXT), false, T.t("FIN DE LA DEMO"), 30.0)
 		return
 	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 		gs.unlocked += 1
@@ -2487,7 +2488,7 @@ func _handle_cmdline() -> void:
 			_demo_shown = false
 			gs.unlocked = DEMO_ZONES
 			gs.sorted_zone[1] = Zones.size(1)
-			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"), 30.0)
+			_note(T.t(DEMO_TEXT), false, T.t("FIN DE LA DEMO"), 30.0)
 			await get_tree().create_timer(0.6).timeout
 		"photo":
 			# la polaroid que sale al sacar una foto (tecla P)
