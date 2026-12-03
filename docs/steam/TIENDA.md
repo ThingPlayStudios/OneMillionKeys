@@ -70,6 +70,6 @@ But among all those keys are things Mateo couldn't throw away. Mystery keys that
 
 ## Lo que falta (lo hace el dueño de la cuenta)
 - Cuenta de Steamworks (pago de US$100, datos bancarios y de impuestos).
-- Cápsulas gráficas de la tienda (principal 1232×706, pequeña 462×174, etc.).
+- Cápsulas: ya hay un borrador (`capsula_*.png`, `fondo_biblioteca.png`, hechas con `tools/make_capsules.gd`). Para la versión final conviene una ilustración hecha a mano.
 - Tráiler (opcional pero muy recomendable).
 - Exportar el .exe (faltan las plantillas de exportación de Godot).
