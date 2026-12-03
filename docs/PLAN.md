@@ -96,6 +96,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Pedidos: cada vecino dice para qué quiere las llaves («Son para los casilleros de la escuela», «No dice para qué. Nunca dice.»). Al entregar, el agradecimiento varía (se fue silbando, te dejó un dulce…).
 - Candado: frases a la caricia 1, 10, 50 y 100 («Candado duerme en tu chamarra…»). Dos consejos nuevos en la pausa.
 - Menú en inglés: «A MILLION KEYS» bajo el logo (que está en español). Créditos: «Candado, the cat» (antes salía «Padlock»). Título de la ventana según el idioma.
+- Inglés: Doña Rosa y Don Ernesto conservan el Doña/Don, igual que Don Chuy.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
