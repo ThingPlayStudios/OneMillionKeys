@@ -1830,6 +1830,7 @@ func _new_order() -> void:
 	order_body.text = T.t("%s necesita %d llaves %s.") % [T.t(String(order["who"])), need, T.t(KF.type_name(t)).to_upper()] \
 		+ "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
 	order_tag.text = T.t("🛎 PEDIDO URGENTE" if urgent else "🛎 PEDIDO")
+	(boards[t] as Board).set_order(true)
 	order_bar.max_value = need
 	order_bar.value = 0
 	order_prog.text = "0 / %d" % need
@@ -1881,6 +1882,8 @@ func _order_progress() -> void:
 
 
 func _close_order() -> void:
+	for b in boards.values():
+		(b as Board).set_order(false)
 	order = {}
 	_order_t = rng.randf_range(100.0, 200.0)
 	var tw := create_tween()
@@ -2116,7 +2119,7 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(PI + 0.5, 0.42))
 			_new_order()
 		"order":
-			player.set_look(Vector2(0.4, -0.1))
+			player.set_look(Vector2(0.9, 0.05))
 			_new_order()
 			for i in (int(order["need"]) if "--done" in OS.get_cmdline_user_args() else 5):
 				_order_progress()
@@ -2211,6 +2214,8 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(c[2], c[3]))
 		elif a == "--nohud":
 			hud.visible = false
+		elif a == "--order":
+			get_tree().create_timer(0.3).timeout.connect(_new_order)
 		elif a == "--photo":
 			get_tree().create_timer(1.5).timeout.connect(_photo)
 		elif a == "--noach":

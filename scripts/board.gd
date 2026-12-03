@@ -334,7 +334,25 @@ func set_highlight(on: bool) -> void:
 		_sign_mat.emission_energy_multiplier = 0.0
 
 
+## Marca de pedido: un cartelito rojo que flota arriba del tablero mientras un vecino espera.
+var _order_tag: Label3D
+
+
+func set_order(on: bool) -> void:
+	if on and _order_tag == null:
+		_order_tag = _label3d(T.t("¡PEDIDO!"), 150, Color(1.0, 0.35, 0.28), Vector3(0.1, 3.75, 0.08), UI.display())
+		_order_tag.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		_order_tag.outline_size = 30
+		_order_tag.no_depth_test = true
+		_order_tag.render_priority = 5
+		_order_tag.outline_modulate = Color(0.14, 0.06, 0.08)
+		add_child(_order_tag)
+	if _order_tag:
+		_order_tag.visible = on
+
 func _process(delta: float) -> void:
+	if _order_tag and _order_tag.visible:
+		_order_tag.position.y = 3.75 + sin(Time.get_ticks_msec() / 260.0) * 0.06
 	if _highlight:
 		_t += delta
 		_sign_mat.emission_energy_multiplier = 0.45 + 0.35 * sin(_t * 6.0)
