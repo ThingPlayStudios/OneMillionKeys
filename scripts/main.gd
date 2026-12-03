@@ -48,6 +48,8 @@ var grab_cd := 0.0
 var grab_frac := 0.0
 var auto_frac := 0.0
 var offline_info := {}
+var _thunder: AudioStreamPlayer
+var _storm_t := 50.0
 var opts_panel: Control
 var overlay_card: Control
 var cosmetic := 0
@@ -302,6 +304,11 @@ func _setup_ambience() -> void:
 		_radio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(_radio)
 		_radio.play()
+		_thunder = AudioStreamPlayer.new()
+		_thunder.stream = Ambience.thunder()
+		_thunder.volume_db = -8.0
+		_thunder.bus = _rain.bus
+		add_child(_thunder)
 	_radio.global_position = world.radio_pos
 
 
@@ -1053,6 +1060,7 @@ func _process(delta: float) -> void:
 		gs.play_time += delta
 		grab_cd = maxf(0.0, grab_cd - delta)
 		_tick_auto(delta)
+		_tick_storm(delta)
 		if combo > 0 and now - last_hang > COMBO_TIMEOUT:
 			combo = 0
 		_ach_t += delta
@@ -1490,6 +1498,22 @@ func _apply_offline() -> void:
 		gs.stat_add("offline", done)
 
 
+## De vez en cuando cae un relámpago: las ventanas destellan y, al rato, retumba el trueno.
+func _tick_storm(dt: float) -> void:
+	if _thunder == null or in_intro or not started:
+		return
+	_storm_t -= dt
+	if _storm_t > 0.0:
+		return
+	_storm_t = rng.randf_range(45.0, 140.0)
+	world.lightning(self)
+	var delay := rng.randf_range(0.8, 3.0)
+	_thunder.pitch_scale = rng.randf_range(0.8, 1.1)
+	_thunder.volume_db = -4.0 - delay * 3.0  # más lejos, más bajito
+	get_tree().create_timer(delay).timeout.connect(_thunder.play)
+	gs.stat_add("thunder")
+
+
 ## Llaves que vuelan solas (solo decoración; el conteo ya se hizo).
 func _spawn_cosmetic(z: int, dt: float) -> void:
 	cosmetic_t += dt
@@ -1644,6 +1668,7 @@ func _handle_cmdline() -> void:
 		var t0 := Time.get_ticks_msec()
 		Ambience.rain()
 		Ambience.radio()
+		Ambience.thunder()
 		print("texturas y sonidos generados (sonido: %d ms)" % (Time.get_ticks_msec() - t0))
 		get_tree().quit()
 		return
@@ -1686,6 +1711,10 @@ func _handle_cmdline() -> void:
 		"far":
 			player.teleport(_spawn_point(0) + Vector3(0, 0, 1.5))
 			player.set_look(Vector2(0, 0.12))
+		"storm":
+			player.set_look(Vector2(1.2, 0.25))
+			await get_tree().create_timer(1.0).timeout
+			world.lightning(self)
 		"options":
 			_show_pause()
 			_toggle_options()
@@ -1768,7 +1797,7 @@ func _handle_cmdline() -> void:
 	_update_hud()
 	if wait > 0.0 and pose != "intro":
 		await get_tree().create_timer(wait).timeout
-	for i in 70:
+	for i in (2 if pose == "storm" else 70):
 		await get_tree().process_frame
 	print("FPS ", Engine.get_frames_per_second(), " · dibujadas ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " primitivas")
 	await RenderingServer.frame_post_draw

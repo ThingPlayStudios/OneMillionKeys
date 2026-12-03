@@ -16,6 +16,36 @@ static func radio() -> AudioStreamWAV:
 	return _cached("amb_radio", _make_radio)
 
 
+static func thunder() -> AudioStreamWAV:
+	var w := _cached("amb_thunder", _make_thunder)
+	w.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return w
+
+
+## Trueno lejano: un golpe grave y un retumbo que se va apagando (5 s, sin loop).
+static func _make_thunder() -> AudioStreamWAV:
+	var n := 5 * RATE
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var lp1 := 0.0
+	var lp2 := 0.0
+	var crack := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1.0, 1.0)
+		lp1 = lerpf(lp1, w, 0.02)
+		lp2 = lerpf(lp2, lp1, 0.05)
+		crack = lerpf(crack, w, 0.25)
+		# rachas: el retumbo sube y baja como si rodara por el cielo
+		var roll := 0.55 + 0.45 * sin(TAU * 0.9 * t + sin(TAU * 0.37 * t) * 2.0)
+		var env := minf(1.0, t * 3.0) * exp(-t * 0.75)
+		var hit := crack * exp(-t * 9.0) * 0.6
+		s[i] = (lp2 * 9.0 * roll * env + hit) * 0.9
+	return _wav(s)
+
+
 static func _cached(name: String, maker: Callable) -> AudioStreamWAV:
 	var path := GEN_DIR + name + ".res"
 	if ResourceLoader.exists(path):

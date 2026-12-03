@@ -26,6 +26,23 @@ var _mats: Dictionary = {}
 var _target: Node3D = self      # dónde se agregan las piezas (la nave que se está armando)
 var stage := 0
 var radio_pos := Vector3(8, 1, 12)   # dónde suena la radio de Mateo
+const WINDOW_GLOW := 0.33
+var window_mat: StandardMaterial3D   # vidrio de las ventanas (los relámpagos lo encienden)
+
+
+## Relámpago: las ventanas se ponen blancas un instante (dos destellos) y el cuarto se aclara.
+func lightning(host: Node) -> void:
+	if window_mat == null or env == null:
+		return
+	var amb0 := env.ambient_light_energy
+	var tw := host.create_tween()
+	for k in [5.5, 0.0, 9.0]:
+		var e: float = WINDOW_GLOW + k
+		tw.tween_property(window_mat, "emission_energy_multiplier", e, 0.05)
+		tw.parallel().tween_property(env, "ambient_light_energy", amb0 + k * 0.05, 0.05)
+		tw.tween_interval(0.06)
+	tw.tween_property(window_mat, "emission_energy_multiplier", WINDOW_GLOW, 0.7).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(env, "ambient_light_energy", amb0, 0.7)
 
 
 static func wall_h(w: float) -> float:
@@ -275,11 +292,13 @@ func _build_segment(i: int) -> void:
 	mm_boxes(Vector3(strut_len, 0.2, 0.18), struts, [wood_dark])
 
 	# Ventanas altas (afuera es de noche)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.1, 0.14, 0.26)
-	glass.emission_enabled = true
-	glass.emission = Color(0.16, 0.24, 0.5)
-	glass.emission_energy_multiplier = 0.7
+	if window_mat == null:
+		window_mat = StandardMaterial3D.new()
+		window_mat.albedo_color = Color(0.1, 0.14, 0.26)
+		window_mat.emission_enabled = true
+		window_mat.emission = Color(0.55, 0.65, 1.0)
+		window_mat.emission_energy_multiplier = WINDOW_GLOW
+	var glass := window_mat
 	zz = zf - 5.0
 	while zz > zb + 3.0:
 		for side in [-1.0, 1.0]:
