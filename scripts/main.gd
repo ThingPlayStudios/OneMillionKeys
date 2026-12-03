@@ -523,6 +523,11 @@ var cap_pill: PanelContainer
 var chips: Dictionary = {}
 var cross: Panel
 var note_card: PanelContainer
+var order_card: PanelContainer
+var order_body: Label
+var order_time: Label
+var order_prog: Label
+var order_bar: ProgressBar
 var note_title: Label
 var note_label: Label
 var overlay: ColorRect
@@ -651,6 +656,40 @@ func _build_hud() -> void:
 	toast_pill = UI.pill("", 22, UI.INK, UI.GOLD)
 	toast_pill.modulate.a = 0.0
 	tc.add_child(toast_pill)
+
+	# --- Pedido de un vecino: papelito arriba a la derecha
+	order_card = PanelContainer.new()
+	order_card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 3, 6, Vector2(16, 10)), 8, Vector2(2, 5)))
+	order_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	order_card.offset_left = -300
+	order_card.offset_right = -22
+	order_card.offset_top = 20
+	order_card.rotation = deg_to_rad(-1.2)
+	order_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	order_card.visible = false
+	root.add_child(order_card)
+	var obox := VBoxContainer.new()
+	obox.add_theme_constant_override("separation", 2)
+	order_card.add_child(obox)
+	var oh := HBoxContainer.new()
+	obox.add_child(oh)
+	var otag := UI.label(T.t("🛎 PEDIDO"), 15, Color(0.62, 0.16, 0.12), UI.display())
+	otag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	oh.add_child(otag)
+	order_time = UI.label("", 15, Color(0.62, 0.16, 0.12), UI.display())
+	oh.add_child(order_time)
+	order_body = UI.label("", 17, Color(0.2, 0.15, 0.08), UI.body())
+	order_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_body.custom_minimum_size.x = 246
+	obox.add_child(order_body)
+	order_bar = ProgressBar.new()
+	order_bar.show_percentage = false
+	order_bar.custom_minimum_size = Vector2(246, 12)
+	order_bar.add_theme_stylebox_override("background", UI.box(Color(0.85, 0.78, 0.62), UI.INK, 2, 6, Vector2.ZERO))
+	order_bar.add_theme_stylebox_override("fill", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2.ZERO))
+	obox.add_child(order_bar)
+	order_prog = UI.label("", 15, Color(0.2, 0.15, 0.08), UI.display())
+	obox.add_child(order_prog)
 
 	# --- Nota de Mateo / baúl: papel arriba a la derecha (no bloquea)
 	note_card = PanelContainer.new()
@@ -1111,6 +1150,7 @@ func _process(delta: float) -> void:
 		_tick_auto(delta)
 		_tick_storm(delta)
 		_tick_cat_gift(delta)
+		_tick_order(delta)
 		# pasos
 		var hv := Vector2(player.velocity.x, player.velocity.z).length()
 		if hv > 1.0 and player.is_on_floor():
@@ -1468,6 +1508,8 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 	gs.sorted_zone[z] = int(gs.sorted_zone[z]) + 1
 	b.add_key()
 	gs.board_counts[b.zone][b.type_idx] = b.count
+	if not order.is_empty() and int(order["type"]) == b.type_idx:
+		_order_progress()
 	if key.x == KF.MYSTERY:
 		_open_chest(z, false)
 	combo += 1
@@ -1668,6 +1710,87 @@ func _tick_cat_gift(dt: float) -> void:
 func gift_value() -> float:
 	# más o menos un minuto de trabajo, nunca menos de $25
 	return maxf(25.0, (auto_rate() + kpc() * 40.0) * pay_base() * rare_ev())
+
+
+# ================================================================ pedidos de los vecinos
+
+const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Elena", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4"]
+
+## Pedido activo: {who, type, need, got, time, total, reward}. No se guarda: es cosa del momento.
+var order: Dictionary = {}
+var _order_t := 150.0
+
+
+## Cada tanto suena la campanita del mostrador: un vecino quiere N llaves de un tipo.
+## Solo cuentan las que cuelgas tú (las máquinas no atienden clientes).
+func _tick_order(dt: float) -> void:
+	if in_intro or not started or growing or order_card == null or panel.visible:
+		return
+	if order.is_empty():
+		if gs.total_sorted() < 150:
+			return
+		_order_t -= dt
+		if _order_t <= 0.0:
+			_new_order()
+		return
+	order["time"] = float(order["time"]) - dt
+	if float(order["time"]) <= 0.0:
+		_toast(T.t("%s se cansó de esperar") % T.t(String(order["who"])))
+		_close_order()
+		return
+	var s := int(ceil(float(order["time"])))
+	order_time.text = "%d:%02d" % [s / 60, s % 60]
+	order_time.modulate = Color(1, 1, 1) if s > 15 else Color(1, 1, 1, 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() / 160.0)))
+
+
+func _new_order() -> void:
+	var types: Array = stage_types()
+	var t: int = types[rng.randi() % types.size()]
+	# más o menos 8–10 vueltas a la montaña en dos minutos
+	var need := clampi(int(hand_cap() * rng.randf_range(4.0, 6.0) / types.size()), 8, 500)
+	var total := 120.0
+	order = {
+		"who": CUSTOMERS[rng.randi() % CUSTOMERS.size()], "type": t, "need": need, "got": 0,
+		"time": total, "total": total,
+		"reward": snappedf(gift_value() * 1.5 + need * pay_base() * 4.0, 1.0),
+	}
+	order_body.text = T.t("%s necesita %d llaves %s.") % [T.t(String(order["who"])), need, T.t(KF.type_name(t)).to_upper()] \
+		+ "  " + T.t("Paga $%s.") % _fmt_f(float(order["reward"]))
+	order_bar.max_value = need
+	order_bar.value = 0
+	order_prog.text = "0 / %d" % need
+	order_card.visible = true
+	order_card.modulate.a = 0.0
+	order_card.scale = Vector2(1.15, 1.15)
+	order_card.pivot_offset = Vector2(140, 40)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(order_card, "modulate:a", 1.0, 0.25)
+	tw.tween_property(order_card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	sfx.play("bell", 1.6, -6.0)
+	get_tree().create_timer(0.18).timeout.connect(sfx.play.bind("bell", 1.6, -9.0))
+
+
+func _order_progress() -> void:
+	order["got"] = int(order["got"]) + 1
+	order_bar.value = int(order["got"])
+	order_prog.text = "%d / %d" % [int(order["got"]), int(order["need"])]
+	if int(order["got"]) < int(order["need"]):
+		return
+	var r := float(order["reward"])
+	gs.money += r
+	gs.stat_add("orders")
+	sfx.play("buy", 1.0, 0.0)
+	sfx.play("bell", 1.3, -4.0)
+	_toast(T.t("¡%s quedó feliz! +$%s") % [T.t(String(order["who"])), _fmt_f(r)])
+	_close_order()
+
+
+func _close_order() -> void:
+	order = {}
+	_order_t = rng.randf_range(100.0, 200.0)
+	var tw := create_tween()
+	tw.tween_property(order_card, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func(): order_card.visible = false)
 
 
 ## De vez en cuando cae un relámpago: las ventanas destellan y, al rato, retumba el trueno.
