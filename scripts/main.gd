@@ -1804,6 +1804,7 @@ func _new_order() -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_property(order_card, "modulate:a", 1.0, 0.25)
 	tw.tween_property(order_card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	world.ring_bell(self)
 	sfx.play("bell", 1.6, -6.0)
 	get_tree().create_timer(0.18).timeout.connect(sfx.play.bind("bell", 1.6, -9.0))
 
@@ -2070,6 +2071,11 @@ func _handle_cmdline() -> void:
 			player.teleport(Vector3(cp.x - 2.5, 0.1, cp.z - 3.0))
 			player.set_look(Vector2(PI * 0.8, -0.35))
 			_gift_t = 0.0
+		"bell":
+			var bp: Vector3 = world.shop_bell.global_position
+			player.teleport(Vector3(bp.x - 0.9, 0.1, bp.z - 1.6))
+			player.set_look(Vector2(PI + 0.5, 0.42))
+			_new_order()
 		"order":
 			player.set_look(Vector2(0.4, -0.1))
 			_new_order()

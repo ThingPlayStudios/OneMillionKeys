@@ -21,6 +21,7 @@ var zone_back: Array[float] = []
 var entry_door: Node3D             # bisagra de la puerta tienda → trastienda
 var switch_lever: Node3D
 var switch_pos := Vector3.ZERO
+var shop_bell: Node3D           # campanita de la puerta: suena cuando llega un pedido
 var env: Environment
 var lamps: Array = []              # {light, mat, energy, emission, pos, zone}
 var _mats: Dictionary = {}
@@ -1316,7 +1317,33 @@ func _build_front_and_shop() -> void:
 	switch_lever.rotation.x = -0.45
 	_target.add_child(switch_lever)
 	deco(Vector3(0.025, 0.06, 0.025), Vector3(0, 0.025, 0), mat(Color(0.85, 0.82, 0.75), 0.5), Vector3.ZERO, switch_lever)
-	deco(Vector3(0.012, 1.25, 0.012), Vector3(0, switch_pos.y + 0.7, zf - 0.05), mat(Color(0.1, 0.1, 0.1)))
+	deco(Vector3(0.012, 1.25, 0.012), Vector3(switch_pos.x, switch_pos.y + 0.7, zf - 0.05), mat(Color(0.1, 0.1, 0.1)))
+	# Campanita de resorte arriba de la puerta: avisa los pedidos del mostrador
+	var bell_brass := mat(Color(0.95, 0.72, 0.3), 0.35, 0.8)
+	var bpos := Vector3(dw / 2.0 + 0.4, dh + 0.05, zf - 0.2)
+	deco(Vector3(0.05, 0.05, 0.12), bpos + Vector3(0, 0, 0.03), mat(Color(0.2, 0.15, 0.12)))
+	shop_bell = Node3D.new()
+	shop_bell.position = bpos + Vector3(0, -0.03, -0.06)
+	shop_bell.scale = Vector3.ONE * 1.6
+	_target.add_child(shop_bell)
+	deco(Vector3(0.012, 0.16, 0.012), Vector3(0, -0.08, 0), bell_brass, Vector3.ZERO, shop_bell)
+	var bm := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.025
+	cyl.bottom_radius = 0.075
+	cyl.height = 0.1
+	bm.mesh = cyl
+	bm.material_override = bell_brass
+	bm.position = Vector3(0, -0.2, 0)
+	shop_bell.add_child(bm)
+	var clap := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.018
+	sph.height = 0.036
+	clap.mesh = sph
+	clap.material_override = bell_brass
+	clap.position = Vector3(0, -0.26, 0)
+	shop_bell.add_child(clap)
 
 	# Banco de trabajo junto a la entrada
 	var bz := zf - 4.5
@@ -1402,3 +1429,16 @@ func set_lamp(lp: Dictionary, on: float) -> void:
 		return
 	(lp["mat"] as StandardMaterial3D).emission_energy_multiplier = float(lp["emission"]) * on
 	(lp["mat"] as StandardMaterial3D).albedo_color = Color(0.25, 0.23, 0.2).lerp(Color(1, 0.92, 0.7), on)
+
+
+## La campanita se sacude (pedido nuevo).
+func ring_bell(host: Node) -> void:
+	if shop_bell == null:
+		return
+	var tw := host.create_tween()
+	var amp := 0.55
+	for i in 7:
+		tw.tween_property(shop_bell, "rotation:x", amp, 0.07).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(shop_bell, "rotation:x", -amp, 0.07).set_trans(Tween.TRANS_SINE)
+		amp *= 0.72
+	tw.tween_property(shop_bell, "rotation:x", 0.0, 0.08)
