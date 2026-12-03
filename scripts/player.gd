@@ -67,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mm := event as InputEventMouseMotion
 	if mm != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-mm.relative.x * GameState.mouse_sens)
-		_pitch = clampf(_pitch - mm.relative.y * GameState.mouse_sens, -1.4, 1.4)
+		_pitch = clampf(_pitch - mm.relative.y * GameState.mouse_sens * (-1.0 if GameState.invert_y else 1.0), -1.4, 1.4)
 		cam.rotation.x = _pitch
 
 
@@ -116,7 +116,8 @@ var _hand_punch := 0.0
 
 ## Sacudida de cámara (0.05 = suave, 0.3 = fuerte).
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	if GameState.motion:
+		_shake = maxf(_shake, amount)
 
 
 func fov_kick(amount := 2.5) -> void:
@@ -135,7 +136,7 @@ func _process(delta: float) -> void:
 			rs = rs.normalized() * pow((rs.length() - 0.15) / 0.85, 1.6)
 			var k := GameState.mouse_sens / 0.0025 * 2.8 * delta
 			rotate_y(-rs.x * k)
-			_pitch = clampf(_pitch - rs.y * k * 0.8, -1.4, 1.4)
+			_pitch = clampf(_pitch - rs.y * k * 0.8 * (-1.0 if GameState.invert_y else 1.0), -1.4, 1.4)
 			cam.rotation.x = _pitch
 	var v := Vector2(velocity.x, velocity.z).length()
 	var moving := v > 0.3 and not frozen
@@ -143,7 +144,7 @@ func _process(delta: float) -> void:
 		_bob_t += delta * (6.0 + v * 1.2)
 	else:
 		_bob_t = lerpf(_bob_t, roundf(_bob_t / PI) * PI, minf(1.0, delta * 6.0))
-	var amp := clampf(v / maxf(speed, 0.1), 0.0, 1.0)
+	var amp := clampf(v / maxf(speed, 0.1), 0.0, 1.0) * (1.0 if GameState.motion else 0.0)
 	var bob_y := sin(_bob_t * 2.0) * 0.035 * amp
 	var bob_x := cos(_bob_t) * 0.025 * amp
 	_shake = maxf(0.0, _shake - delta * 2.2)

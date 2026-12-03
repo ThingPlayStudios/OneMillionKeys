@@ -14,6 +14,10 @@ static var mouse_sens := 0.0025
 static var fov := 75.0
 ## Calidad gráfica: 0 baja, 1 media, 2 alta.
 static var quality := 2
+## Balanceo al caminar y sacudidas de cámara (se pueden apagar por mareo).
+static var motion := true
+## Invertir el eje vertical al mirar.
+static var invert_y := false
 
 var money := 0.0
 var recuerdos := 0

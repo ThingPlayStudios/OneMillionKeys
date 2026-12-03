@@ -239,6 +239,8 @@
 "Campo de visión": "Field of view",
 "Pantalla completa": "Fullscreen",
 "Sincronización vertical (VSync)": "Vertical sync (VSync)",
+	"Balanceo y sacudidas de cámara": "Head bob and camera shake",
+	"Invertir eje vertical": "Invert vertical axis",
 "Idioma": "Language",
 "Calidad gráfica": "Graphics quality",
 "Baja": "Low",
