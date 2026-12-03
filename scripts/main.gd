@@ -1751,6 +1751,9 @@ func _interact() -> void:
 				player.hand_punch()
 				_burst(cat.global_position + Vector3(0, 0.6, 0), [Color(1.0, 0.45, 0.55), Color(1.0, 0.75, 0.8)], 10, 1.6, 0.9)
 				_float_text(cat.global_position + Vector3(0, 0.9, 0), "♥", Color(1.0, 0.5, 0.6), 90)
+				var said: String = {1: "Candado ronronea. Parece que ya te conocía.", 10: "Candado se te sube a los pies cuando cuelgas llaves.", 50: "Candado ya no se aparta cuando pasas corriendo.", 100: "Candado duerme en tu chamarra. Mateo diría que ya eres de la casa."}.get(gs.stat("pets"), "")
+				if said != "":
+					_toast(T.t(said))
 		"radio":
 			if _radio != null:
 				# prendida → siguiente estación → ... → apagada → primera estación

@@ -94,6 +94,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Opciones: «Cronómetro en pantalla» (para speedruns): tiempo jugado con décimas en la columna del HUD. Porcentajes con T.pct(): «80 %» en español, «80%» en inglés.
 - Montaña: al borrarse espera al hilo que genera las llaves (antes, al cerrar a veces salían errores «previously freed»).
 - Pedidos: cada vecino dice para qué quiere las llaves («Son para los casilleros de la escuela», «No dice para qué. Nunca dice.»). Al entregar, el agradecimiento varía (se fue silbando, te dejó un dulce…).
+- Candado: frases a la caricia 1, 10, 50 y 100 («Candado duerme en tu chamarra…»). Dos consejos nuevos en la pausa.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
