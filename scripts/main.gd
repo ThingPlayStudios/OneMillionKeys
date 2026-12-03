@@ -84,6 +84,7 @@ var no_save := false
 
 func _ready() -> void:
 	rng.randomize()
+	UI.install_cursor()
 	T.from_cmdline()
 	selftest = OS.get_cmdline_user_args().has("--selftest")
 	no_save = selftest or OS.get_cmdline_user_args().has("--sim")

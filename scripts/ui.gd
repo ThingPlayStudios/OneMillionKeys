@@ -49,6 +49,57 @@ static func numbers() -> Font:
 	return _num
 
 
+static var _cursor_done := false
+
+
+## Cursor del mouse con forma de llavecita dorada (la punta es la punta de la llave).
+## Se dibuja por código, así que no hay archivo que cargar.
+static func install_cursor() -> void:
+	if _cursor_done or DisplayServer.get_name() == "headless":
+		return
+	_cursor_done = true
+	Input.set_custom_mouse_cursor(cursor_image(), Input.CURSOR_ARROW, Vector2(2, 2))
+
+
+static func _seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+static func cursor_image() -> Image:
+	var sz := 32
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var u := Vector2(1, 1).normalized()
+	var n := Vector2(-1, 1).normalized()
+	var tip := Vector2(3.8, 3.8)
+	var ring := Vector2(23.0, 23.0)
+	var gold := Color(1.0, 0.80, 0.30)
+	var gold_hi := Color(1.0, 0.93, 0.62)
+	for y in sz:
+		for x in sz:
+			var p := Vector2(x + 0.5, y + 0.5)
+			# caña de la llave
+			var d := _seg(p, tip, ring - u * 5.0) - 1.9
+			# dientes que salen hacia abajo-izquierda
+			for t: float in [5.0, 9.0]:
+				var q: Vector2 = tip + u * t
+				d = minf(d, _seg(p, q, q + n * 4.2) - 1.5)
+			# argolla (anillo)
+			var r := p.distance_to(ring)
+			d = minf(d, absf(r - 5.6) - 2.3)
+			var fill_a := clampf(0.5 - d, 0.0, 1.0)
+			var line_a := clampf(0.5 - (d - 1.6), 0.0, 1.0)
+			if line_a <= 0.0:
+				continue
+			# brillo arriba a la izquierda de cada pieza
+			var shade := gold_hi if (p - ring).dot(Vector2(-1, -1)) > 3.0 and r < 9.0 or (p - tip).dot(n) < -0.6 and r > 8.0 else gold
+			var c := INK.lerp(shade, fill_a)
+			c.a = line_a
+			img.set_pixel(x, y, c)
+	return img
+
+
 static func box(bg: Color, border := INK, bw := 3, radius := 12, pad := Vector2(14, 8)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg

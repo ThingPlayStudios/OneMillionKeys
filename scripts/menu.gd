@@ -22,6 +22,7 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	UI.install_cursor()
 	_load_options()
 
 	var bg := TextureRect.new()
