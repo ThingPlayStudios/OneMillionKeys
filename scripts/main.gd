@@ -715,6 +715,9 @@ func _build_hud() -> void:
 	hand_row.add_child(cap_pill)
 
 	var help := UI.label(T.t("TAB libreta   ·   ESC pausa"), 14, Color(1, 1, 1, 0.7), UI.display(), 4)
+	_help_lbl = help
+	_refresh_help()
+	Input.joy_connection_changed.connect(func(_d, _c): _refresh_help())
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	help.offset_left = -440
 	help.offset_top = -34
@@ -1662,6 +1665,15 @@ func _primary() -> void:
 		started = true
 		return
 	_interact()
+
+
+var _help_lbl: Label
+
+
+## Ayuda de la esquina: teclas o botones según haya control conectado.
+func _refresh_help() -> void:
+	if _help_lbl:
+		_help_lbl.text = T.t("Y libreta   ·   START pausa") if _pad() else T.t("TAB libreta   ·   ESC pausa")
 
 
 func _pad() -> bool:
