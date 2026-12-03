@@ -534,6 +534,7 @@ var overlay: ColorRect
 var overlay_title: Label
 var overlay_label: Label
 var overlay_hint: Label
+var pause_row: HBoxContainer
 var _toast_tween: Tween
 var _note_tween: Tween
 
@@ -741,6 +742,16 @@ func _build_hud() -> void:
 	overlay_hint = UI.label("", 20, Color(0.75, 0.38, 0.12), UI.display())
 	overlay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(overlay_hint)
+	# Botones de la pausa (también se puede usar el teclado o el control)
+	pause_row = HBoxContainer.new()
+	pause_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_row.add_theme_constant_override("separation", 10)
+	pause_row.visible = false
+	ov.add_child(pause_row)
+	_pause_btn(T.t("SEGUIR"), _primary)
+	_pause_btn(T.t("OPCIONES"), _toggle_options)
+	_pause_btn(T.t("MENÚ PRINCIPAL"), _back_to_menu)
+	_pause_btn(T.t("SALIR DEL JUEGO"), _quit_game)
 	overlay_card = card
 	opts_panel = OptionsPanel.new()
 	opts_panel.allow_lang = false
@@ -749,8 +760,34 @@ func _build_hud() -> void:
 	root.add_child(opts_panel)
 
 
+func _pause_btn(text: String, cb: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", UI.display())
+	b.add_theme_font_size_override("font_size", 18)
+	var sb := UI.box(Color(0.62, 0.38, 0.2), UI.INK, 3, 10, Vector2(16, 8))
+	var hv := UI.box(UI.GOLD, UI.INK, 3, 10, Vector2(16, 8))
+	b.add_theme_stylebox_override("normal", sb)
+	for st in ["hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, hv)
+	b.add_theme_color_override("font_color", Color(1, 0.95, 0.82))
+	for k in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, UI.INK)
+	b.mouse_entered.connect(func(): sfx.play("clink", randf_range(0.95, 1.1), -12.0))
+	b.pressed.connect(cb)
+	pause_row.add_child(b)
+
+
+func _quit_game() -> void:
+	if not no_save:
+		gs.save()
+	get_tree().quit()
+
+
 func _overlay(title: String, body: String, hint: String) -> void:
 	overlay.visible = true
+	pause_row.visible = false
 	overlay_title.text = title
 	overlay_label.text = body
 	overlay_hint.text = hint
@@ -776,7 +813,8 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ" if _pad() else "CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ"))
+	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
+	pause_row.visible = true
 
 
 func _finish_game() -> void:
@@ -2041,6 +2079,8 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(1.2, 0.25))
 			await get_tree().create_timer(1.0).timeout
 			world.lightning(self)
+		"pause":
+			_show_pause()
 		"options":
 			_show_pause()
 			_toggle_options()
