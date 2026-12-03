@@ -66,6 +66,10 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Pedidos de los vecinos: suena la campanita y alguien pide N llaves de un tipo en 2 minutos; si cumples, paga y se sella ¡ENTREGADO!
 - Pausa con botones (Seguir, Opciones, Menú principal, Salir del juego).
 - Opciones: apagar balanceo/sacudidas de cámara (mareo) e invertir eje vertical.
+- Pedidos urgentes (1 minuto, pagan casi el doble) y campanita de la puerta que se sacude al llegar un pedido.
+- Libreta: pestaña Recuerdos para releer las notas de Mateo y lo de los baúles.
+- Rayos que hacen parpadear los focos; flechas del teclado para moverse; controles en la pausa.
+- Textos de tienda en `docs/steam/TIENDA.md`.
 - Capturas 1920×1080 para la página de Steam en `docs/steam/` (se rehacen con `--pose=... --noach`).
 
 ## Cambios del 4 de diciembre (madrugada)
