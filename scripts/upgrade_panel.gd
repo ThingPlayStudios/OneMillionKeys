@@ -11,7 +11,7 @@ enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 const BRANCH_COLORS = {
 	"Fundamentos": Color(0.85, 0.62, 0.25), "Manos": Color(0.9, 0.45, 0.17), "Carga": Color(0.55, 0.43, 0.85),
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
-	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25),
+	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48),
 }
 const BRANCH_ICONS = {
 	"Fundamentos": "⚒", "Manos": "✋", "Carga": "▣", "Imanes": "∩", "Tableros": "▦", "Llaves vivas": "♞", "Oficio": "✦",
@@ -25,9 +25,11 @@ const BRANCH_DESC = {
 	"Llaves vivas": "Llaves con patitas, ratones, carretillas y máquinas.",
 	"Oficio": "Se paga con Recuerdos. Lo que Mateo te quiso enseñar.",
 	"Logros": "Lo que llevas hecho en la trastienda.",
+	"Números": "Las cuentas de la trastienda, en la letra apretada de Mateo.",
 }
 const INK_SOFT := Color(0.3, 0.22, 0.2)
 const LOGROS := "Logros"
+const NUMEROS := "Números"
 const Achievements = preload("res://scripts/achievements.gd")
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
@@ -127,6 +129,7 @@ func refresh() -> void:
 	for b in up.BRANCHES:
 		_tabs.add_child(_tab(b))
 	_tabs.add_child(_tab(LOGROS))
+	_tabs.add_child(_tab(NUMEROS))
 	_desc.text = BRANCH_DESC.get(branch, "")
 
 	for c in _rows.get_children():
@@ -135,6 +138,9 @@ func refresh() -> void:
 		c.queue_free()
 	if branch == LOGROS:
 		_fill_achievements()
+		return
+	if branch == NUMEROS:
+		_fill_numbers()
 		return
 	var items: Array = up.in_branch(branch)
 	var groups := {BUY: [], POOR: [], REQ: [], ZONE: [], GOAL: [], OWNED: []}
@@ -184,11 +190,47 @@ func _fill_achievements() -> void:
 		_rows.add_child(p)
 
 
+func _fill_numbers() -> void:
+	var gs = game.gs
+	var rows := [
+		["Llaves ordenadas", game.fmt(gs.total_sorted()), "de 1,000,000"],
+		["Tiempo en la trastienda", game._fmt_time(gs.play_time), "jugando"],
+		["Máquinas", "%s /min" % game.fmt(int(game.auto_rate())), "llaves que se ordenan solas"],
+		["Ordenadas sin ti", game.fmt(gs.stat("offline")), "mientras no estabas"],
+		["Mejor racha", "x%d" % gs.stat("best_combo"), "llaves seguidas sin parar"],
+		["Tableros llenos", game.fmt(gs.stat("boards")), "colgados hasta el último clavo"],
+		["Mejoras", "%d" % game.up.owned.size(), "apuntadas en la libreta"],
+		["Recuerdos", "%d" % gs.recuerdos, "baúles abiertos: %d" % gs.chest_note_idx],
+		["Equivocaciones", game.fmt(gs.stat("wrong")), "llaves en el tablero que no era"],
+		["Caricias a Candado", game.fmt(gs.stat("pets")), "y ni una mordida"],
+		["Truenos", game.fmt(gs.stat("thunder")), "contados desde que llegaste"],
+		["Radio apagada", game.fmt(gs.stat("radio_off")), "veces que callaste el bolero"],
+	]
+	for r in rows:
+		var p := PanelContainer.new()
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.add_theme_stylebox_override("panel", UI.box(Color(1.0, 0.95, 0.8), Color(0.75, 0.68, 0.58), 2, 10, Vector2(14, 8)))
+		var h := HBoxContainer.new()
+		p.add_child(h)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_theme_constant_override("separation", 0)
+		h.add_child(tv)
+		tv.add_child(UI.label(str(r[0]), 17, UI.INK, UI.display()))
+		tv.add_child(UI.label(str(r[2]), 14, INK_SOFT))
+		var big := UI.label(str(r[1]), 26, Color(0.62, 0.3, 0.05), UI.display())
+		big.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(big)
+		_rows.add_child(p)
+
+
 func _tab(b: String) -> Button:
 	var bt := Button.new()
 	var buyable := 0
 	var col: Color = BRANCH_COLORS[b]
-	if b == LOGROS:
+	if b == NUMEROS:
+		bt.text = "✎ Números"
+	elif b == LOGROS:
 		bt.text = "🏆 Logros  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
 		for n in up.in_branch(b):

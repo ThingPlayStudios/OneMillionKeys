@@ -1325,6 +1325,8 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 	if key.x == KF.MYSTERY:
 		_open_chest(z, false)
 	combo += 1
+	if combo > gs.stat("best_combo"):
+		gs.stats["best_combo"] = combo
 	last_hang = Time.get_ticks_msec() / 1000.0
 	var p := pay_base()
 	if rng.randf() < rare_chance():
@@ -1731,7 +1733,9 @@ func _handle_cmdline() -> void:
 			_recalc()
 			_toggle_panel()
 			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Manos"
-			if panel.branch == "Logros":
+			if OS.get_cmdline_user_args().has("--numeros"):
+				panel.branch = "Números"
+			if panel.branch != "Manos":
 				gs.stats["pets"] = 3
 				gs.sorted_zone[0] = 1200
 				Achievements.check(self)
