@@ -74,7 +74,7 @@ func build(p_stage: int) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.16, 0.13, 0.13)
 	env.fog_density = 0.014
-	env.glow_enabled = true
+	env.glow_enabled = load("res://scripts/game_state.gd").quality > 0
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.08
 	env.adjustment_enabled = true

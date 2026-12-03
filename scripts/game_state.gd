@@ -12,6 +12,8 @@ static var start_new := false
 static var mouse_sens := 0.0025
 ## Campo de visión de la cámara (opciones).
 static var fov := 75.0
+## Calidad gráfica: 0 baja, 1 media, 2 alta.
+static var quality := 2
 
 var money := 0.0
 var recuerdos := 0

@@ -9,7 +9,7 @@ const PATH := "user://opciones.json"
 const INK := Color(0.14, 0.09, 0.2)
 const DEFAULTS := {
 	"volume": 0.8, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
-	"fullscreen": false, "vsync": true, "lang": "es",
+	"fullscreen": false, "vsync": true, "lang": "es", "quality": 2,
 }
 
 ## Avisa al menú cuando cambia el idioma (para volver a armar los textos).
@@ -38,6 +38,7 @@ func _ready() -> void:
 	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
 	_check(v, "fullscreen", "Pantalla completa")
 	_check(v, "vsync", "Sincronización vertical (VSync)")
+	_choice(v, "quality", "Calidad gráfica", [["Baja", 0], ["Media", 1], ["Alta", 2]])
 	if allow_lang:
 		var lr := HBoxContainer.new()
 		lr.add_theme_constant_override("separation", 8)
@@ -110,6 +111,44 @@ func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt
 	_ctl[key] = s
 
 
+## Fila con botones para elegir una opción (como la calidad).
+func _choice(parent: Node, key: String, label: String, items: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var l := UI.label(T.t(label), 18, INK, UI.body())
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var btns := []
+	for it in items:
+		var b := Button.new()
+		b.text = T.t(str(it[0]))
+		b.focus_mode = _fm()
+		b.add_theme_font_override("font", UI.display())
+		b.add_theme_font_size_override("font_size", 15)
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(k, INK)
+		row.add_child(b)
+		btns.append(b)
+	var paint := func():
+		for i in btns.size():
+			var on: bool = int(_opts[key]) == int(items[i][1])
+			var sb := UI.box(UI.GOLD if on else Color(0.9, 0.85, 0.72), INK, 2, 8, Vector2(10, 3))
+			var hv := sb.duplicate()
+			hv.bg_color = UI.GOLD.lightened(0.2)
+			for st in ["normal", "focus"]:
+				btns[i].add_theme_stylebox_override(st, sb)
+			for st in ["hover", "pressed", "hover_pressed"]:
+				btns[i].add_theme_stylebox_override(st, hv)
+	paint.call()
+	for i in btns.size():
+		var val: int = int(items[i][1])
+		btns[i].pressed.connect(func():
+			_opts[key] = val
+			_store()
+			paint.call())
+
+
 func _check(parent: Node, key: String, label: String) -> void:
 	var c := CheckButton.new()
 	c.text = T.t(label)
@@ -168,6 +207,7 @@ static func apply(o: Dictionary) -> void:
 	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
 	GameState.mouse_sens = float(o.get("sens", 0.0025))
 	GameState.fov = float(o.get("fov", 75.0))
+	GameState.quality = int(o.get("quality", 2))
 	T.lang = str(o.get("lang", "es"))
 	T.from_cmdline()
 	if DisplayServer.get_name() == "headless":

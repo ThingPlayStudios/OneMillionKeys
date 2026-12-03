@@ -52,6 +52,9 @@ func setup(z: int, size: int, key_types: Array) -> void:
 	var area := PI * radius * (radius + height)
 	var foot := 0.085 * key_scale * key_scale
 	count = int(clampf(area / foot * 6.0, 12000.0, MAX_KEYS))
+	# calidad gráfica (opciones): menos llaves dibujadas en equipos modestos
+	var q: int = load("res://scripts/game_state.gd").quality
+	count = int(count * [0.4, 0.7, 1.0][clampi(q, 0, 2)])
 
 
 ## Radio y alto cuando queda la fracción f (1 = llena).

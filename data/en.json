@@ -240,6 +240,10 @@
 "Pantalla completa": "Fullscreen",
 "Sincronización vertical (VSync)": "Vertical sync (VSync)",
 "Idioma": "Language",
+"Calidad gráfica": "Graphics quality",
+"Baja": "Low",
+"Media": "Medium",
+"Alta": "High",
 
 "LA TRASTIENDA · %s": "THE BACK ROOM · %s",
 "CERRAJERÍA MATEO": "MATEO'S LOCKSMITH",

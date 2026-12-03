@@ -202,7 +202,7 @@ func _on_quit() -> void:
 func _build_options() -> void:
 	_options = OptionsPanel.new()
 	_options.lang_changed.connect(func(): get_tree().reload_current_scene())
-	_options.position = Vector2(520, 300)
+	_options.position = Vector2(520, 250)
 	_options.rotation = deg_to_rad(-0.6)
 	_options.visible = false
 	add_child(_options)
