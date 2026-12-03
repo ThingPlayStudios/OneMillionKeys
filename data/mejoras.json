@@ -3527,7 +3527,7 @@
 "rama": "Oficio",
 "zona": 2,
 "nombre": "Ganzúa",
-"efecto": "Abre un baúl sin su llave cada 5 minutos.",
+"efecto": "Si una llave verde espera en la montaña, abre su baúl sola cada 5 minutos.",
 "tipo": "qol",
 "valor": 0.0,
 "costo": 2.0,
