@@ -62,6 +62,12 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ---
 
+## Cambios del 4 de diciembre (mañana)
+- Pedidos de los vecinos: suena la campanita y alguien pide N llaves de un tipo en 2 minutos; si cumples, paga y se sella ¡ENTREGADO!
+- Pausa con botones (Seguir, Opciones, Menú principal, Salir del juego).
+- Opciones: apagar balanceo/sacudidas de cámara (mareo) e invertir eje vertical.
+- Capturas 1920×1080 para la página de Steam en `docs/steam/` (se rehacen con `--pose=... --noach`).
+
 ## Cambios del 4 de diciembre (madrugada)
 - Tormenta: de vez en cuando relampaguea por las ventanas y truena (logro "Tormenta").
 - La radio tiene 3 estaciones (bolero, vals, cumbia): click en la radio para cambiar (logro "Dial").

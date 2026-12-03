@@ -2162,6 +2162,8 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(c[2], c[3]))
 		elif a == "--nohud":
 			hud.visible = false
+		elif a == "--noach":
+			_ach_showing = true  # capturas para la tienda: sin avisos de logro
 	_update_hud()
 	if wait > 0.0 and pose != "intro":
 		await get_tree().create_timer(wait).timeout
