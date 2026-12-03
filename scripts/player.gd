@@ -76,13 +76,13 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir := Vector3.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if Input.is_physical_key_pressed(KEY_W):
+		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 			dir.z -= 1
-		if Input.is_physical_key_pressed(KEY_S):
+		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 			dir.z += 1
-		if Input.is_physical_key_pressed(KEY_A):
+		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
 			dir.x -= 1
-		if Input.is_physical_key_pressed(KEY_D):
+		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 			dir.x += 1
 		# control: palanca izquierda
 		var ls := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
