@@ -304,6 +304,8 @@ func _tab(b: String) -> Button:
 
 
 func _set_branch(b: String) -> void:
+	if b != branch and game.get("sfx") != null:
+		game.sfx.play("page", randf_range(0.95, 1.2), -6.0)
 	branch = b
 	refresh()
 	_scroll.scroll_vertical = 0

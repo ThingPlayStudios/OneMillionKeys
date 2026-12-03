@@ -1662,9 +1662,16 @@ func _toggle_options() -> void:
 
 func _toggle_panel() -> void:
 	panel.visible = not panel.visible
+	sfx.play("page", rng.randf_range(0.9, 1.1), -4.0)
 	if panel.visible:
 		panel.refresh()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		# la libreta sube un poquito y aparece (no de golpe)
+		panel.modulate.a = 0.0
+		panel.position.y = 26.0
+		var tw := create_tween().set_parallel()
+		tw.tween_property(panel, "modulate:a", 1.0, 0.14)
+		tw.tween_property(panel, "position:y", 0.0, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		overlay.visible = false

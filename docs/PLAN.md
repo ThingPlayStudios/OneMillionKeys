@@ -81,6 +81,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Bienvenida y pausa: los controles se muestran como teclas dibujadas ([WASD] moverse, [Click] agarrar…; con control, los botones).
 - La mira crece suave al apuntar a algo usable (montaña, tablero, gato, radio, puerta).
 - Foto (P): destello de cámara y una polaroid con la miniatura; botón FOTOS en la pausa (abre la carpeta) cuando ya sacaste alguna. Captura: `--pose=photo`.
+- Libreta: sonido de hoja (sintetizado, `page` en sfx.gd) al abrir/cerrar y al cambiar de pestaña; aparece subiendo un poquito.
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

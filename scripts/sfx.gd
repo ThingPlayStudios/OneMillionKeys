@@ -28,6 +28,32 @@ func _ready() -> void:
 	_streams["creak"] = _creak()
 	_streams["purr"] = _purr()
 	_streams["step"] = _step()
+	_streams["page"] = _page()
+
+
+## Hoja de libreta que se pasa: soplido de papel (ruido filtrado que sube y baja) con un roce al final.
+func _page() -> AudioStreamWAV:
+	var dur := 0.24
+	var n := int(dur * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 33
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var x := rng.randf_range(-1.0, 1.0)
+		# pasa-banda: diferencia de dos pasa-bajos (se queda con el "shhh" del papel)
+		var cut := 0.25 + 0.35 * t / dur
+		lp1 = lerpf(lp1, x, cut)
+		lp2 = lerpf(lp2, x, 0.04)
+		var band := lp1 - lp2
+		var env := sin(PI * clampf(t / dur, 0.0, 1.0))
+		env = env * env
+		var flick := exp(-maxf(0.0, t - dur * 0.78) * 60.0) * (1.0 if t > dur * 0.78 else 0.0)
+		s[i] = band * (env * 0.9 + flick * 0.8) * 0.55
+	return _wav(s)
 
 
 ## Ronroneo de gato: rumor grave que sube y baja con la respiración.
