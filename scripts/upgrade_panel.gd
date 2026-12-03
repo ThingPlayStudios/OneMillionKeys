@@ -1,5 +1,6 @@
 extends Control
-## Panel de mejoras (Tab). Lista por rama: primero lo que puedes comprar, al final lo comprado.
+## Panel de mejoras (Tab): "La libreta de Mateo". Una hoja de papel con pestañas de colores
+## por rama y tarjetas en dos columnas: primero lo que puedes comprar, al final lo comprado.
 
 signal buy_requested(id: int)
 
@@ -8,18 +9,34 @@ const UI = preload("res://scripts/ui.gd")
 enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 
 const BRANCH_COLORS = {
-	"Fundamentos": Color(0.85, 0.65, 0.3), "Manos": Color(0.85, 0.44, 0.17), "Carga": Color(0.55, 0.43, 0.85),
+	"Fundamentos": Color(0.85, 0.62, 0.25), "Manos": Color(0.9, 0.45, 0.17), "Carga": Color(0.55, 0.43, 0.85),
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
-	"Oficio": Color(0.2, 0.72, 0.55),
+	"Oficio": Color(0.2, 0.68, 0.5),
 }
+const BRANCH_ICONS = {
+	"Fundamentos": "⚒", "Manos": "✋", "Carga": "▣", "Imanes": "∩", "Tableros": "▦", "Llaves vivas": "♞", "Oficio": "✦",
+}
+const BRANCH_DESC = {
+	"Fundamentos": "Lo básico del oficio: mejores manos, mejor paga.",
+	"Manos": "Agarrar más llaves por clic, y más rápido.",
+	"Carga": "Cuántas llaves aguantas en el llavero.",
+	"Imanes": "Imanes que jalan llaves solas hacia los tableros.",
+	"Tableros": "Tableros que pagan más y se llenan solos.",
+	"Llaves vivas": "Llaves con patitas, ratones, carretillas y máquinas.",
+	"Oficio": "Se paga con Recuerdos. Lo que Mateo te quiso enseñar.",
+}
+const INK_SOFT := Color(0.3, 0.22, 0.2)
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
 var up    # upgrades.gd
 var branch := "Fundamentos"
-var _rows: VBoxContainer
+var _rows: GridContainer
+var _after: VBoxContainer
 var _stats: Label
+var _desc: Label
 var _tabs: HFlowContainer
 var _scroll: ScrollContainer
+var _book: PanelContainer
 
 
 func build(game_ref, up_ref) -> void:
@@ -27,55 +44,77 @@ func build(game_ref, up_ref) -> void:
 	up = up_ref
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	theme = _make_theme()
+	theme = UI.theme(17)
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.05, 0.06, 0.93)
+	bg.color = Color(0.05, 0.03, 0.04, 0.78)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 36)
-	add_child(m)
+	var outer := MarginContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		outer.add_theme_constant_override("margin_" + side, 56)
+	for side in ["top", "bottom"]:
+		outer.add_theme_constant_override("margin_" + side, 28)
+	add_child(outer)
+
+	# La libreta: papel crema con borde de cuero
+	_book = PanelContainer.new()
+	var paper := UI.shadowed(UI.box(UI.PAPER, Color(0.36, 0.2, 0.12), 8, 18, Vector2(30, 20)), 18, Vector2(0, 10))
+	_book.add_theme_stylebox_override("panel", paper)
+	outer.add_child(_book)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	m.add_child(v)
+	v.add_theme_constant_override("separation", 10)
+	_book.add_child(v)
 
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
 	v.add_child(head)
-	var title := Label.new()
-	title.text = "MEJORAS"
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_font_override("font", UI.display())
-	title.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+	var title := UI.label("LA LIBRETA DE MATEO", 38, UI.INK, UI.display())
 	head.add_child(title)
+	var sub := UI.label("mejoras", 22, Color(0.7, 0.3, 0.18), UI.display())
+	sub.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.add_child(sub)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	var hint := Label.new()
-	hint.text = "Tab o Esc para cerrar"
-	hint.modulate = Color(1, 1, 1, 0.6)
-	head.add_child(hint)
+	var close := Button.new()
+	close.text = "✕  Tab"
+	close.pressed.connect(func(): game.call("_toggle_panel") if game.has_method("_toggle_panel") else hide())
+	head.add_child(close)
 
-	_stats = Label.new()
-	_stats.add_theme_color_override("font_color", Color(0.8, 0.95, 0.85))
+	_stats = UI.label("", 16, INK_SOFT)
+	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_stats)
+	var rule := ColorRect.new()
+	rule.color = Color(0.36, 0.2, 0.12, 0.35)
+	rule.custom_minimum_size.y = 2
+	v.add_child(rule)
 
 	_tabs = HFlowContainer.new()
-	_tabs.add_theme_constant_override("h_separation", 6)
-	_tabs.add_theme_constant_override("v_separation", 6)
+	_tabs.add_theme_constant_override("h_separation", 8)
+	_tabs.add_theme_constant_override("v_separation", 8)
 	v.add_child(_tabs)
+	_desc = UI.label("", 17, INK_SOFT)
+	v.add_child(_desc)
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_scroll)
-	_rows = VBoxContainer.new()
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 10)
+	_scroll.add_child(inner)
+	_rows = GridContainer.new()
+	_rows.columns = 2
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 6)
-	_scroll.add_child(_rows)
+	_rows.add_theme_constant_override("h_separation", 12)
+	_rows.add_theme_constant_override("v_separation", 10)
+	inner.add_child(_rows)
+	_after = VBoxContainer.new()
+	inner.add_child(_after)
 
 
 func refresh() -> void:
@@ -83,19 +122,12 @@ func refresh() -> void:
 	for c in _tabs.get_children():
 		c.queue_free()
 	for b in up.BRANCHES:
-		var bt := Button.new()
-		var buyable := 0
-		for n in up.in_branch(b):
-			if game.node_state(n) == BUY:
-				buyable += 1
-		bt.text = "%s  %d/%d%s" % [b, up.owned_in_branch(b), up.in_branch(b).size(), ("  •%d" % buyable) if buyable > 0 else ""]
-		bt.toggle_mode = true
-		bt.button_pressed = b == branch
-		bt.add_theme_color_override("font_color", BRANCH_COLORS[b].lightened(0.3))
-		bt.pressed.connect(_set_branch.bind(b))
-		_tabs.add_child(bt)
+		_tabs.add_child(_tab(b))
+	_desc.text = BRANCH_DESC.get(branch, "")
 
 	for c in _rows.get_children():
+		c.queue_free()
+	for c in _after.get_children():
 		c.queue_free()
 	var items: Array = up.in_branch(branch)
 	var groups := {BUY: [], POOR: [], REQ: [], ZONE: [], GOAL: [], OWNED: []}
@@ -106,24 +138,47 @@ func refresh() -> void:
 		for n in groups[st]:
 			if st == ZONE and int(n["zona"]) > game.unlocked_zones() + 1:
 				continue
-			if shown >= 60:
+			if shown >= 40:
 				break
-			_rows.add_child(_row(n, st))
+			_rows.add_child(_card(n, st))
 			shown += 1
 	var owned_n: int = groups[OWNED].size()
 	if owned_n > 0:
-		var l := Label.new()
 		var names := PackedStringArray()
 		for n in groups[OWNED].slice(-8):
 			names.append(n["nombre"])
-		l.text = "✓ %d compradas en esta rama%s" % [owned_n, (" — últimas: " + ", ".join(names)) if names.size() > 0 else ""]
+		var l := UI.label("✓ %d compradas en esta rama — últimas: %s" % [owned_n, ", ".join(names)], 16, Color(0.2, 0.45, 0.25))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.modulate = Color(0.7, 1.0, 0.75, 0.8)
-		_rows.add_child(l)
+		_after.add_child(l)
 	if shown == 0 and owned_n == 0:
-		var l2 := Label.new()
-		l2.text = "Esta rama se abre en una zona más adelante."
-		_rows.add_child(l2)
+		_after.add_child(UI.label("Esta rama llega con una entrega más adelante.", 18, INK_SOFT))
+
+
+func _tab(b: String) -> Button:
+	var bt := Button.new()
+	var buyable := 0
+	for n in up.in_branch(b):
+		if game.node_state(n) == BUY:
+			buyable += 1
+	var col: Color = BRANCH_COLORS[b]
+	bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], b, up.owned_in_branch(b), up.in_branch(b).size()]
+	if buyable > 0:
+		bt.text += "  ●%d" % buyable
+	var sel := b == branch
+	var sb := UI.box(col if sel else col.lerp(UI.PAPER, 0.55), UI.INK if sel else col.darkened(0.3), 3, 10, Vector2(12, 5))
+	if sel:
+		UI.shadowed(sb, 4, Vector2(0, 3))
+	var hov := sb.duplicate()
+	hov.bg_color = col.lightened(0.15)
+	for s in ["normal", "focus"]:
+		bt.add_theme_stylebox_override(s, sb)
+	for s in ["hover", "pressed", "hover_pressed"]:
+		bt.add_theme_stylebox_override(s, hov)
+	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		bt.add_theme_color_override(s, UI.INK)
+	bt.add_theme_font_size_override("font_size", 16)
+	bt.pressed.connect(_set_branch.bind(b))
+	return bt
 
 
 func _set_branch(b: String) -> void:
@@ -132,92 +187,65 @@ func _set_branch(b: String) -> void:
 	_scroll.scroll_vertical = 0
 
 
-func _row(n: Dictionary, st: int) -> Control:
+func _card(n: Dictionary, st: int) -> Control:
+	var col: Color = BRANCH_COLORS[n["rama"]]
 	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.2, 0.14, 0.22) if st != BUY else Color(0.3, 0.2, 0.12)
-	sb.border_color = BRANCH_COLORS[n["rama"]] if st == BUY else Color(0.3, 0.25, 0.35)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bgc := Color(1.0, 0.93, 0.74) if st == BUY else Color(0.93, 0.88, 0.76)
+	var sb := UI.box(bgc, col.darkened(0.15) if st == BUY else Color(0.75, 0.68, 0.58), 3, 12, Vector2(12, 8))
+	if st == BUY:
+		UI.shadowed(sb, 5, Vector2(0, 3))
 	p.add_theme_stylebox_override("panel", sb)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
+	h.add_theme_constant_override("separation", 12)
 	p.add_child(h)
 
-	var zl := Label.new()
-	zl.text = "Z%d" % int(n["zona"])
-	zl.custom_minimum_size.x = 34
-	zl.add_theme_color_override("font_color", BRANCH_COLORS[n["rama"]])
-	h.add_child(zl)
-	var nl := Label.new()
-	nl.text = ("★ " if n["estrella"] else "") + str(n["nombre"])
-	nl.custom_minimum_size.x = 300
-	nl.add_theme_font_override("font", UI.display())
-	nl.add_theme_color_override("font_color", Color(1, 0.86, 0.45) if n["estrella"] else Color(1, 1, 1))
-	h.add_child(nl)
-	var el := Label.new()
-	el.text = n["efecto"]
-	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Sello redondo con el ícono de la rama
+	var seal := PanelContainer.new()
+	var ss := UI.box(col if st != ZONE and st != REQ else col.lerp(Color(0.6, 0.6, 0.6), 0.6), UI.INK, 3, 26, Vector2(0, 0))
+	seal.add_theme_stylebox_override("panel", ss)
+	seal.custom_minimum_size = Vector2(52, 52)
+	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ic := UI.label(BRANCH_ICONS[n["rama"]], 24, UI.CREAM, UI.display(), 6)
+	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	seal.add_child(ic)
+	h.add_child(seal)
+
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_theme_constant_override("separation", 0)
+	h.add_child(tv)
+	var nl := UI.label(("★ " if n["estrella"] else "") + str(n["nombre"]), 19, Color(0.62, 0.3, 0.05) if n["estrella"] else UI.INK, UI.display())
+	tv.add_child(nl)
+	var el := UI.label(str(n["efecto"]), 15, INK_SOFT)
 	el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	el.modulate = Color(1, 1, 1, 0.8)
-	h.add_child(el)
+	tv.add_child(el)
+	var zl := UI.label("Entrega %d" % int(n["zona"]), 12, col.darkened(0.25), UI.display())
+	tv.add_child(zl)
+
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(230, 40)
+	b.custom_minimum_size = Vector2(150, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 16)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	match st:
 		BUY:
-			b.text = "Comprar · " + game.cost_text(n)
+			b.text = "Comprar\n" + game.cost_text(n)
 			b.pressed.connect(func(): buy_requested.emit(int(n["id"])))
 		POOR:
-			b.text = game.cost_text(n)
+			b.text = "Faltan\n" + game.cost_text(n)
 			b.disabled = true
 		REQ:
-			b.text = "Requiere: " + str(n["requiere"])
+			b.text = "Antes: " + str(n["requiere"])
 			b.disabled = true
-			b.clip_text = true
 		ZONE:
-			b.text = "Se abre en la Zona %d" % int(n["zona"])
+			b.text = "Llega en la\nentrega %d" % int(n["zona"])
 			b.disabled = true
 		GOAL:
-			b.text = "Termina las zonas 1–5"
+			b.text = "Termina las\nentregas 1–5"
 			b.disabled = true
+	b.custom_minimum_size.x = 150
+	b.clip_text = st == REQ
 	h.add_child(b)
 	return p
-
-
-func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font = UI.body()
-	t.default_font_size = 18
-	t.set_font("font", "Button", UI.display())
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.55, 0.33, 0.17)
-	normal.border_color = Color(0.14, 0.08, 0.12)
-	normal.set_border_width_all(3)
-	normal.set_corner_radius_all(10)
-	normal.content_margin_left = 12
-	normal.content_margin_right = 12
-	normal.content_margin_top = 6
-	normal.content_margin_bottom = 6
-	var hover := normal.duplicate()
-	hover.bg_color = Color(0.95, 0.68, 0.22)
-	var pressed := normal.duplicate()
-	pressed.bg_color = Color(0.98, 0.78, 0.3)
-	var disabled := normal.duplicate()
-	disabled.bg_color = Color(0.25, 0.2, 0.24)
-	disabled.border_color = Color(0.18, 0.14, 0.2)
-	t.set_stylebox("normal", "Button", normal)
-	t.set_stylebox("hover", "Button", hover)
-	t.set_stylebox("pressed", "Button", pressed)
-	t.set_stylebox("hover_pressed", "Button", pressed)
-	t.set_stylebox("disabled", "Button", disabled)
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_color("font_color", "Button", Color(1, 0.95, 0.85))
-	t.set_color("font_hover_color", "Button", Color(0.14, 0.08, 0.12))
-	t.set_color("font_pressed_color", "Button", Color(0.14, 0.08, 0.12))
-	t.set_color("font_hover_pressed_color", "Button", Color(0.14, 0.08, 0.12))
-	t.set_color("font_disabled_color", "Button", Color(1, 1, 1, 0.45))
-	return t

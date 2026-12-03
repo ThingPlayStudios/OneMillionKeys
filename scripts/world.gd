@@ -24,6 +24,7 @@ var lamps: Array = []              # {light, mat, energy, emission, pos, zone}
 var _mats: Dictionary = {}
 var _target: Node3D = self      # dónde se agregan las piezas (la nave que se está armando)
 var stage := 0
+var radio_pos := Vector3(8, 1, 12)   # dónde suena la radio de Mateo
 
 
 static func wall_h(w: float) -> float:
@@ -683,6 +684,7 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	model("kaykit/table_low.gltf", Vector3(tx, 0, tz), 0.0, 0.8)
 	var th := model_size("kaykit/table_low.gltf", 0.8).y
 	model("furniture/radio.obj", Vector3(tx + 0.25, th, tz), 0.3, 0.55, false)
+	radio_pos = Vector3(tx + 0.25, th + 0.15, tz)
 	_mesh(_cyl_mesh(0.045, 0.04, 0.09, 12), Vector3(tx - 0.3, th + 0.045, tz + 0.15), mat(Color(0.95, 0.95, 0.92), 0.4))
 	_mesh(_cyl_mesh(0.04, 0.04, 0.005, 12), Vector3(tx - 0.3, th + 0.088, tz + 0.15), mat(Color(0.25, 0.14, 0.07), 0.2))
 	# tele vieja sobre un mueble, mirando al sillón

@@ -16,6 +16,7 @@ const UpgradePanel = preload("res://scripts/upgrade_panel.gd")
 const World = preload("res://scripts/world.gd")
 const UI = preload("res://scripts/ui.gd")
 const Machines = preload("res://scripts/machines.gd")
+const Ambience = preload("res://scripts/ambience.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -253,6 +254,7 @@ func _build_world() -> void:
 			b.filled.connect(_on_board_filled)
 			boards[t] = b
 	_place_boards()
+	_setup_ambience()
 	# La lámpara de cada tablero se prende con las demás en la intro
 	for b in stage_boards():
 		var bl: Dictionary = (b as Board).lamp_info()
@@ -262,6 +264,31 @@ func _build_world() -> void:
 		machines = Machines.new()
 		add_child(machines)
 	machines.setup([pile], [stage_boards()], world, stage())
+
+
+var _rain: AudioStreamPlayer
+var _radio: AudioStreamPlayer3D
+
+
+## Lluvia sobre el techo (en todo el cuarto) y la radio de Mateo (suena desde su rincón).
+func _setup_ambience() -> void:
+	if selftest or DisplayServer.get_name() == "headless":
+		return
+	if _rain == null:
+		_rain = AudioStreamPlayer.new()
+		_rain.stream = Ambience.rain()
+		_rain.volume_db = -17.0
+		add_child(_rain)
+		_rain.play()
+		_radio = AudioStreamPlayer3D.new()
+		_radio.stream = Ambience.radio()
+		_radio.volume_db = -4.0
+		_radio.unit_size = 4.0
+		_radio.max_distance = 45.0
+		_radio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		add_child(_radio)
+		_radio.play()
+	_radio.global_position = world.radio_pos
 
 
 ## Tableros a los costados de la montaña, mirando hacia ella. Los tipos que todavía
@@ -658,7 +685,10 @@ func _show_intro() -> void:
 func _show_pause() -> void:
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_overlay("PAUSA", "Tu partida se guarda sola cada 10 segundos.", "CLICK PARA SEGUIR  ·  M: MENÚ")
+	var done := gs.total_sorted()
+	var body := "Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos." % [
+		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
+	_overlay("PAUSA", body, "CLICK PARA SEGUIR  ·  M: MENÚ")
 
 
 func _finish_game() -> void:
@@ -1413,7 +1443,10 @@ func _handle_cmdline() -> void:
 		KF.card_material()
 		for z in 6:
 			KF.key_collage(Zones.types(z))
-		print("texturas generadas")
+		var t0 := Time.get_ticks_msec()
+		Ambience.rain()
+		Ambience.radio()
+		print("texturas y sonidos generados (sonido: %d ms)" % (Time.get_ticks_msec() - t0))
 		get_tree().quit()
 		return
 	if selftest:
