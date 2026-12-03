@@ -62,6 +62,15 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ---
 
+## Cambios del 3 de diciembre
+- Modelos 3D de verdad (CC0, ver `assets/models/CREDITS.md`): KayKit Furniture Bits, Kenney Furniture Kit y Factory Kit.
+- Rincón de Mateo convertido en sala: sofá, sillón, alfombra, mesa de centro con radio, tele vieja, plantas, lámpara de pie.
+- Paredes llenas de punta a punta: libreros con libros y cajitas, pilas de cajas, barriles; libreros en la pared del frente.
+- Historia: estantería del 68 y cajas de mudanza con modelos reales.
+- Máquinas: tolvas y clasificadora con modelos del Factory Kit.
+- Luz: ambiente frío y bajo + lámparas cálidas (charcos de luz), tonemap ACES, más contraste.
+- Capturas: `--cam=x,z,giro,inclinación` y `--nohud` para revisar cualquier rincón.
+
 ## Cambios del 2 de diciembre (tarde)
 - Un solo cuarto con una sola montaña; 6 entregas en lugar de 6 naves.
 - Montaña: llaves con relieve metálico (mapa de normales) y núcleo hecho de llaves (sin círculo negro).

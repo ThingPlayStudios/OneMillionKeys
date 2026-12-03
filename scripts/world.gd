@@ -11,7 +11,7 @@ const KF = preload("res://scripts/key_factory.gd")
 
 const FRONT := 16.0
 const SHOP_DEPTH := 7.0
-const AMBIENT_ON := 0.5
+const AMBIENT_ON := 0.38
 const AMBIENT_OFF := 0.015
 
 var zone_front: Array[float] = []
@@ -44,16 +44,21 @@ func build(p_stage: int) -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.03, 0.025, 0.035)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.85, 0.68, 0.55)
+	# Ambiente frío y bajo para que las lámparas cálidas hagan charcos de luz
+	env.ambient_light_color = Color(0.62, 0.6, 0.68)
 	env.ambient_light_energy = AMBIENT_ON
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.15
+	env.tonemap_white = 6.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.28, 0.21, 0.17)
-	env.fog_density = 0.012
+	env.fog_light_color = Color(0.16, 0.13, 0.13)
+	env.fog_density = 0.014
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.05
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.08
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_target.add_child(we)
@@ -214,7 +219,7 @@ func _build_segment(i: int) -> void:
 		planks.append(Transform3D(Basis.IDENTITY, Vector3(-half + 0.02, hw / 2.0, zz)))
 		planks.append(Transform3D(Basis.IDENTITY, Vector3(half - 0.02, hw / 2.0, zz)))
 		zz -= 0.32
-	mm_boxes(Vector3(0.05, hw, 0.3), planks, _wood_tones(rng, 9, Color(0.62, 0.42, 0.26)))
+	mm_boxes(Vector3(0.05, hw, 0.3), planks, _wood_tones(rng, 9, Color(0.52, 0.37, 0.25)))
 	var beams := []
 	var posts := []
 	for side in [-1.0, 1.0]:
@@ -294,24 +299,25 @@ func _build_segment(i: int) -> void:
 			_lamp(0, Vector3(lx, hw - 0.9, lz), pk - rise * absf(lx) / half, 1.7)
 		if absf(lz - pz) > pdim.x + 2.0:
 			_lamp(0, Vector3(0, hw - 0.6, lz), pk, 1.5)
-	_lamp(i, Vector3(0, minf(pk - 1.2, pdim.y + 2.6), pz), pk, 3.2, true)
+	_lamp(i, Vector3(0, minf(pk - 1.2, pdim.y + 2.6), pz), pk, 4.2, true)
 
 	# Estanterías, cajas y barriles contra las paredes (lejos de los tableros)
-	for k in 4 + i:
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var front := k % 4 < 2
-		var sz := rng.randf_range(zf - 3.0, pz + pdim.x * 0.6 + 2.5) if front else rng.randf_range(pz - pdim.x * 0.6 - 2.5, zb + 2.0)
-		if front and side < 0:
-			continue  # ahí va el banco de trabajo
-		if rng.randf() < 0.55:
-			_shelf(Vector3(side * (half - 0.7), 0, sz), side, rng)
-		else:
-			_crates(Vector3(side * (half - 1.2), 0, sz), rng)
-	for k in 2 + i:
-		var bx := rng.randf_range(-half + 1.2, half - 1.2)
-		if absf(bx) < pdim.x + 6.5:
-			bx = signf(bx + 0.01) * (half - 1.0)
-		_barrel(Vector3(bx, 0, rng.randf_range(zb + 2.0, zf - 3.0)), rng)
+	# Las paredes llenas de cosas de punta a punta (deja libre el banco y el rincón de Mateo)
+	for side: float in [-1.0, 1.0]:
+		var sz := zf - (7.5 if side < 0 else 6.8)
+		while sz > zb + 2.0:
+			var r := rng.randf()
+			if r < 0.45:
+				_shelf(Vector3(side * (half - 0.7), 0, sz - 1.3), side, rng)
+				sz -= 3.3
+			elif r < 0.75:
+				_crates(Vector3(side * (half - 1.0), 0, sz - 0.8), rng)
+				sz -= 2.2
+			else:
+				for b in rng.randi_range(1, 3):
+					_barrel(Vector3(side * (half - 0.7 - (b % 2) * 0.5), 0, sz - 0.5 - b * 0.95), rng)
+				sz -= 3.4
+			sz -= rng.randf_range(0.2, 0.8)
 
 	# Cartel de la zona colgado de la cercha
 	var sy := minf(hw - 1.2, 4.4)
@@ -353,6 +359,127 @@ func _glow_mat(c: Color, e := 3.0) -> StandardMaterial3D:
 	m.emission = c
 	m.emission_energy_multiplier = e
 	return m
+
+
+# ------------------------------------------------------------------ modelos (CC0: Kenney, KayKit)
+
+## Escala de cada paquete para que queden a tamaño real.
+const MODEL_SCALE := {"kaykit": 0.7, "furniture": 0.22, "factory": 1.0}
+static var _model_cache := {}   # ruta → {res, off, size}
+
+
+static func _model_info(path: String) -> Dictionary:
+	if _model_cache.has(path):
+		return _model_cache[path]
+	var res = load("res://assets/models/" + path)
+	var info := {}
+	if res != null:
+		var n := _instance(res)
+		var acc: Array = [null]
+		_acc_aabb(n, Transform3D.IDENTITY, acc)
+		var a: AABB = acc[0] if acc[0] != null else AABB()
+		n.free()
+		# punto de apoyo: centro de la base
+		info = {"res": res, "off": Vector3(a.get_center().x, a.position.y, a.get_center().z), "size": a.size}
+	_model_cache[path] = info
+	return info
+
+
+static func _instance(res) -> Node3D:
+	if res is PackedScene:
+		return (res as PackedScene).instantiate()
+	var mi := MeshInstance3D.new()
+	mi.mesh = res
+	return mi
+
+
+static func _acc_aabb(n: Node, xf: Transform3D, acc: Array) -> void:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var a: AABB = t * (n as MeshInstance3D).mesh.get_aabb()
+		acc[0] = a if acc[0] == null else (acc[0] as AABB).merge(a)
+	for c in n.get_children():
+		_acc_aabb(c, t, acc)
+
+
+## Altura de cada repisa (unidades del .obj) para llenar los libreros.
+const SHELF_LEVELS := {
+	"furniture/bookcaseClosedWide.obj": [0.7, 3.1, 5.5],
+	"furniture/bookcaseOpen.obj": [1.3, 3.7, 6.1],
+}
+
+
+## Un librero de Kenney con sus repisas llenas de cajitas y libros.
+func shelf_unit(path: String, pos: Vector3, rot: float, s: float, rng: RandomNumberGenerator, parent: Node = null) -> Node3D:
+	var n := model(path, pos, rot, s, true, parent)
+	var sc := 0.22 * s
+	var w := model_size(path, s).x
+	var gap := 2.4 * sc * 0.92
+	for raw in SHELF_LEVELS.get(path, []):
+		var y: float = raw * sc
+		var x := -w / 2.0 + 0.1
+		while x < w / 2.0 - 0.2:
+			var r := rng.randf()
+			var item := ""
+			var isc := 1.0
+			if r < 0.4:
+				item = "furniture/cardboardBoxClosed.obj"
+				isc = rng.randf_range(0.42, 0.55)
+			elif r < 0.75:
+				item = "kaykit/book_set.gltf"
+				isc = 1.0
+			elif r < 0.85:
+				item = "kaykit/book_single.gltf"
+				isc = 1.0
+			else:
+				x += rng.randf_range(0.15, 0.4)
+				continue
+			var sz := model_size(item, isc)
+			if sz.y > gap:
+				isc *= gap / sz.y
+				sz = model_size(item, isc)
+			if x + sz.x > w / 2.0 - 0.08:
+				break
+			var face := PI if item.begins_with("kaykit") else 0.0
+			model(item, Vector3(x + sz.x / 2.0, y, 0), face + rng.randf_range(-0.15, 0.15), isc, false, n)
+			x += sz.x + rng.randf_range(0.03, 0.12)
+	return n
+
+
+## Tamaño real (ya escalado) de un modelo.
+func model_size(path: String, s := 1.0) -> Vector3:
+	var info := _model_info(path)
+	if info.is_empty():
+		return Vector3.ONE
+	return (info["size"] as Vector3) * float(MODEL_SCALE.get(path.get_slice("/", 0), 1.0)) * s
+
+
+## Pone un modelo con la base centrada en `pos`. Con `collide` lleva una caja de colisión.
+func model(path: String, pos: Vector3, rot_y := 0.0, s := 1.0, collide := true, parent: Node = null) -> Node3D:
+	var info := _model_info(path)
+	if info.is_empty():
+		push_warning("modelo no encontrado: " + path)
+		return null
+	var sc := float(MODEL_SCALE.get(path.get_slice("/", 0), 1.0)) * s
+	var root: Node3D = StaticBody3D.new() if collide else Node3D.new()
+	root.position = pos
+	root.rotation.y = rot_y
+	var inst := _instance(info["res"])
+	inst.scale = Vector3.ONE * sc
+	inst.position = -(info["off"] as Vector3) * sc
+	root.add_child(inst)
+	if collide:
+		var size: Vector3 = (info["size"] as Vector3) * sc
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		cs.position.y = size.y / 2.0
+		root.add_child(cs)
+	(parent if parent != null else _target).add_child(root)
+	return root
 
 
 ## Un cuarto con vida: guirnalda de focos, polvo en el aire, el rincón de Mateo,
@@ -485,52 +612,49 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 		_target.add_child(kmi)
 
 	# --- El rincón de Mateo (adelante a la derecha): sillón, mesita, radio, alfombra, lámpara de pie
-	var cx := half - 2.6
-	var cz := zf - 3.2
-	_mesh(_cyl_mesh(1.5, 1.5, 0.02, 24), Vector3(cx - 0.4, 0.012, cz), mat(Color(0.55, 0.18, 0.15), 0.95), Vector3.ZERO).scale = Vector3(1, 1, 0.7)
-	_mesh(_cyl_mesh(1.25, 1.25, 0.022, 24), Vector3(cx - 0.4, 0.014, cz), mat(Color(0.85, 0.68, 0.35), 0.95)).scale = Vector3(1, 1, 0.7)
-	var chair := Node3D.new()
-	chair.position = Vector3(cx + 0.3, 0, cz)
-	chair.rotation.y = -PI / 2.0 - 0.5
-	_target.add_child(chair)
-	var cloth := mat(Color(0.32, 0.45, 0.38), 0.9)
-	box(Vector3(1.0, 0.45, 0.9), Vector3(0, 0.3, 0), cloth, Vector3.ZERO, chair)
-	deco(Vector3(1.0, 0.9, 0.22), Vector3(0, 0.85, 0.42), cloth, Vector3(-0.15, 0, 0), chair)
-	for sx in [-0.55, 0.55]:
-		deco(Vector3(0.2, 0.62, 0.9), Vector3(sx, 0.42, 0), cloth, Vector3.ZERO, chair)
-	deco(Vector3(0.85, 0.12, 0.7), Vector3(0, 0.58, -0.05), mat(Color(0.4, 0.55, 0.47), 0.9), Vector3.ZERO, chair)
-	# mesita con radio y taza
-	var tx := cx - 1.0
-	var tz := cz - 0.9
-	_mesh(_cyl_mesh(0.38, 0.38, 0.05, 16), Vector3(tx, 0.62, tz), wood)
-	_mesh(_cyl_mesh(0.04, 0.06, 0.6, 8), Vector3(tx, 0.3, tz), dark)
-	var radio := deco(Vector3(0.42, 0.26, 0.2), Vector3(tx + 0.05, 0.78, tz), mat(Color(0.55, 0.3, 0.16), 0.5), Vector3(0, 0.4, 0))
-	deco(Vector3(0.2, 0.16, 0.02), Vector3(-0.08, 0, 0.101), mat(Color(0.85, 0.78, 0.6)), Vector3.ZERO, radio)
-	_mesh(_cyl_mesh(0.035, 0.035, 0.03, 10), Vector3(0.12, 0.03, 0.105), mat(Color(0.15, 0.1, 0.08)), Vector3(PI / 2.0, 0, 0), radio)
-	_mesh(_cyl_mesh(0.045, 0.04, 0.09, 12), Vector3(tx - 0.2, 0.69, tz + 0.12), mat(Color(0.95, 0.95, 0.92), 0.4))
-	_mesh(_cyl_mesh(0.04, 0.04, 0.005, 12), Vector3(tx - 0.2, 0.735, tz + 0.12), mat(Color(0.25, 0.14, 0.07), 0.2))
+	var cx := half - 4.0
+	var cz := zf - 3.6
+	model("kaykit/rug_rectangle_stripes_A.gltf", Vector3(cx, 0.004, cz), 0.0, 1.45, false)
+	model("kaykit/couch_pillows.gltf", Vector3(cx, 0, zf - 1.0), PI)
+	model("kaykit/armchair_pillows.gltf", Vector3(cx + 2.1, 0, cz - 0.1), -PI / 2.0 - 0.35)
+	model("furniture/pottedPlant.obj", Vector3(half - 0.7, 0, cz - 2.2), 0.3)
+	model("furniture/pottedPlant.obj", Vector3(cx - 2.2, 0, zf - 0.6), 1.3, 0.8)
+	# mesa de centro con radio y taza
+	var tx := cx
+	var tz := cz
+	model("kaykit/table_low.gltf", Vector3(tx, 0, tz), 0.0, 0.8)
+	var th := model_size("kaykit/table_low.gltf", 0.8).y
+	model("furniture/radio.obj", Vector3(tx + 0.25, th, tz), 0.3, 0.55, false)
+	_mesh(_cyl_mesh(0.045, 0.04, 0.09, 12), Vector3(tx - 0.3, th + 0.045, tz + 0.15), mat(Color(0.95, 0.95, 0.92), 0.4))
+	_mesh(_cyl_mesh(0.04, 0.04, 0.005, 12), Vector3(tx - 0.3, th + 0.088, tz + 0.15), mat(Color(0.25, 0.14, 0.07), 0.2))
+	# tele vieja sobre un mueble, mirando al sillón
+	var cab := "kaykit/cabinet_medium_decorated.gltf"
+	model(cab, Vector3(cx, 0, cz - 2.4), 0.0, 0.9)
+	model("furniture/televisionVintage.obj", Vector3(cx + 0.15, model_size(cab, 0.9).y, cz - 2.4), PI + 0.1, 0.6, false)
 	# lámpara de pie con luz cálida
-	var lx := cx + 0.9
-	var lz := cz - 1.0
-	_mesh(_cyl_mesh(0.2, 0.22, 0.04, 14), Vector3(lx, 0.02, lz), dark)
-	_mesh(_cyl_mesh(0.02, 0.02, 1.6, 6), Vector3(lx, 0.8, lz), metal)
-	var shade := _mesh(_cyl_mesh(0.17, 0.3, 0.35, 16), Vector3(lx, 1.68, lz), _glow_mat(Color(1.0, 0.82, 0.55), 0.8))
+	var lx := cx - 1.7
+	var lz := zf - 1.0
+	var lamp_path := "kaykit/lamp_standing.gltf"
+	model(lamp_path, Vector3(lx, 0, lz), 0.0, 0.9, false)
+	var lh := model_size(lamp_path, 0.9).y
+	var shade := _mesh(SphereMesh.new(), Vector3(lx, lh - 0.32, lz), _glow_mat(Color(1.0, 0.82, 0.55), 0.8))
+	shade.scale = Vector3.ONE * 0.18
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var fl := OmniLight3D.new()
-	fl.position = Vector3(lx, 1.5, lz)
+	fl.position = Vector3(lx, lh - 0.45, lz)
 	fl.light_color = Color(1.0, 0.75, 0.45)
-	fl.light_energy = 1.2
-	fl.omni_range = 5.0
+	fl.light_energy = 2.2
+	fl.omni_range = 7.0
 	_target.add_child(fl)
-	lamps.append({"light": fl, "mat": shade.material_override, "energy": 1.2, "emission": 0.8, "pos": fl.position, "zone": i})
+	lamps.append({"light": fl, "mat": shade.material_override, "energy": 2.2, "emission": 0.8, "pos": fl.position, "zone": i})
 	# perchero con el sombrero y una bufanda
 	var hx := half - 0.6
 	var hz := cz + 1.6
-	_mesh(_cyl_mesh(0.03, 0.03, 1.8, 6), Vector3(hx, 0.9, hz), dark)
-	_mesh(_cyl_mesh(0.25, 0.25, 0.03, 12), Vector3(hx, 0.02, hz), dark)
-	_mesh(_cyl_mesh(0.13, 0.15, 0.12, 14), Vector3(hx, 1.86, hz), mat(Color(0.25, 0.2, 0.18)))
-	_mesh(_cyl_mesh(0.24, 0.24, 0.015, 16), Vector3(hx, 1.8, hz), mat(Color(0.25, 0.2, 0.18)))
-	deco(Vector3(0.08, 0.7, 0.18), Vector3(hx - 0.06, 1.35, hz), mat(Color(0.7, 0.2, 0.18), 0.95), Vector3(0, 0, 0.1))
+	model("furniture/coatRackStanding.obj", Vector3(hx, 0, hz), 0.0, 1.0, false)
+	var ch := model_size("furniture/coatRackStanding.obj").y
+	_mesh(_cyl_mesh(0.13, 0.15, 0.12, 14), Vector3(hx, ch + 0.02, hz), mat(Color(0.25, 0.2, 0.18)))
+	_mesh(_cyl_mesh(0.24, 0.24, 0.015, 16), Vector3(hx, ch - 0.04, hz), mat(Color(0.25, 0.2, 0.18)))
+	deco(Vector3(0.08, 0.7, 0.18), Vector3(hx - 0.12, ch - 0.45, hz), mat(Color(0.7, 0.2, 0.18), 0.95), Vector3(0, 0, 0.1))
 	# calendario de 1974 y la foto de Mateo con Elena en la pared del frente
 	var cal := deco(Vector3(0.6, 0.85, 0.03), Vector3(half - 1.6, 2.0, zf - 0.05), paper)
 	deco(Vector3(0.6, 0.3, 0.035), Vector3(0, 0.27, 0), mat(Color(0.7, 0.2, 0.15)), Vector3.ZERO, cal)
@@ -541,6 +665,18 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	for px in [-0.08, 0.08]:
 		deco(Vector3(0.08, 0.18, 0.01), Vector3(px, -0.03, -0.03), mat(Color(0.35, 0.28, 0.22)), Vector3.ZERO, photo)
 		_mesh(_cyl_mesh(0.035, 0.035, 0.01, 10), Vector3(px, 0.09, -0.03), mat(Color(0.35, 0.28, 0.22)), Vector3(PI / 2.0, 0, 0), photo)
+
+	# --- Libreros contra la pared del frente, a los dos lados de la puerta
+	var wide := "furniture/bookcaseClosedWide.obj"
+	var wsz := model_size(wide, 1.25)
+	for side: float in [-1.0, 1.0]:
+		var fx := 2.0 + wsz.x / 2.0
+		var lim := (half - 2.4) if side < 0 else (cx - 2.8)
+		while fx + wsz.x / 2.0 < lim:
+			shelf_unit(wide, Vector3(side * fx, 0, zf - 0.4), 0.0, 1.25, rng)
+			if rng.randf() < 0.6:
+				model("furniture/cardboardBoxClosed.obj", Vector3(side * fx + rng.randf_range(-0.4, 0.4), wsz.y, zf - 0.45), rng.randf_range(-0.3, 0.3), 0.8, false)
+			fx += wsz.x + 0.05
 
 	# --- Escalera apoyada, escoba y balde junto a la pared izquierda (atrás)
 	var lad := Node3D.new()
@@ -554,6 +690,10 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	_mesh(_cyl_mesh(0.02, 0.02, 1.4, 6), Vector3(-half + 0.3, 0.75, pz - R * 0.2 + 1.2), wood, Vector3(0, 0, 0.12))
 	deco(Vector3(0.3, 0.25, 0.08), Vector3(-half + 0.38, 0.12, pz - R * 0.2 + 1.2), mat(Color(0.8, 0.65, 0.3)), Vector3(0, 0, 0.12))
 	_mesh(_cyl_mesh(0.2, 0.16, 0.3, 14), Vector3(-half + 0.5, 0.15, pz - R * 0.2 + 1.8), mat(Color(0.35, 0.5, 0.65), 0.5, 0.5))
+	# bote de basura y cafetera junto al banco de trabajo
+	model("furniture/trashcan.obj", Vector3(-half + 1.9, 0, zf - 2.2), 0.4, 0.8)
+	model("furniture/kitchenCoffeeMachine.obj", Vector3(-half + 0.9, 1.01, zf - 6.0), -PI / 2.0, 0.8, false)
+	model("furniture/plantSmall1.obj", Vector3(-half + 0.85, 1.01, zf - 2.95), 0.0, 1.2, false)
 
 	# --- Máquina de copiar llaves sobre el banco de trabajo
 	var bx := -half + 1.0
@@ -596,44 +736,37 @@ func _story_shelf(p: Vector3, rng: RandomNumberGenerator) -> void:
 	var root := Node3D.new()
 	root.position = p
 	_target.add_child(root)
-	var wm := mat(Color(0.55, 0.36, 0.2))
-	box(Vector3(4.2, 3.4, 0.9), Vector3(0, 1.7, 0), wm, Vector3.ZERO, root).visible = false
-	for sx in [-2.05, 2.05]:
-		deco(Vector3(0.1, 3.4, 0.9), Vector3(sx, 1.7, 0), wm, Vector3.ZERO, root)
-	for k in 5:
-		var y := 0.1 + k * 0.78
-		deco(Vector3(4.2, 0.06, 0.9), Vector3(0, y, 0), wm, Vector3.ZERO, root)
-		if k < 4:
-			var x := -1.9
-			while x < 1.7:
-				var w := rng.randf_range(0.45, 0.7)
-				var h := rng.randf_range(0.35, 0.6)
-				var c := Color(0.68, 0.5, 0.3).darkened(rng.randf_range(0.0, 0.3))
-				deco(Vector3(w, h, 0.6), Vector3(x + w / 2.0, y + h / 2.0 + 0.03, 0), mat(c), Vector3.ZERO, root)
-				x += w + 0.06
-	var l := sign_label("ESCUELA · 1968", Vector3(0, 3.65, 0.1), 70, UI.CREAM)
+	var wide := "furniture/bookcaseClosedWide.obj"
+	var ws := model_size(wide, 1.3)
+	for sx in [-ws.x / 2.0, ws.x / 2.0]:
+		shelf_unit(wide, Vector3(sx, 0, 0), PI, 1.3, rng, root)
+		for k in 3:
+			var path := "furniture/cardboardBoxClosed.obj"
+			var bs := rng.randf_range(0.65, 0.85)
+			model(path, Vector3(sx + (k - 1) * 0.5, ws.y, rng.randf_range(-0.05, 0.05)), rng.randf_range(-0.2, 0.2), bs, false, root)
+	var l := sign_label("ESCUELA · 1968", Vector3(0, ws.y + 1.1, 0.1), 70, UI.CREAM)
 	l.reparent(root, false)
 
 
 ## Cajas de mudanza con etiquetas de Elena.
 func _moving_boxes(p: Vector3, rng: RandomNumberGenerator) -> void:
 	var labels := ["COCINA", "FOTOS", "ELENA", "LIBROS", "LLAVES (?)", "NAVIDAD", "TALLER"]
-	var card := Color(0.72, 0.55, 0.34)
+	var path := "furniture/cardboardBoxClosed.obj"
+	var bsz := model_size(path, 1.5)
 	for k in 9:
-		var s := Vector3(rng.randf_range(0.7, 1.0), rng.randf_range(0.5, 0.7), rng.randf_range(0.6, 0.8))
 		var col := k % 3
 		var row := k / 3
-		var pos := p + Vector3((col - 1) * 1.05 + rng.randf_range(-0.1, 0.1), s.y / 2.0 + row * 0.62, rng.randf_range(-0.15, 0.15))
-		var b := box(s, pos, mat(card.darkened(rng.randf_range(0.0, 0.2))), Vector3(0, rng.randf_range(-0.2, 0.2), 0))
-		deco(Vector3(s.x + 0.01, 0.06, 0.12), Vector3(0, s.y / 2.0, 0), mat(Color(0.8, 0.7, 0.45), 0.5), Vector3.ZERO, b)
+		var pos := p + Vector3((col - 1) * (bsz.x + 0.08) + rng.randf_range(-0.08, 0.08), row * bsz.y, rng.randf_range(-0.12, 0.12))
+		var b := model(path, pos, rng.randf_range(-0.2, 0.2), 1.5)
+		var s := Vector3(bsz.x, 0, bsz.z)
 		var lbl := Label3D.new()
 		lbl.text = labels[k % labels.size()]
 		lbl.font = UI.display()
 		lbl.font_size = 48
-		lbl.pixel_size = 0.004
+		lbl.pixel_size = 0.0022
 		lbl.modulate = Color(0.12, 0.1, 0.1)
 		lbl.outline_size = 0
-		lbl.position = Vector3(0, 0, s.z / 2.0 + 0.01)
+		lbl.position = Vector3(0, bsz.y * 0.5, s.z / 2.0 + 0.01)
 		b.add_child(lbl)
 
 
@@ -722,39 +855,39 @@ func _lamp(zone: int, pos: Vector3, ceiling: float, energy: float, big := false)
 	lamps.append({"light": light, "mat": bm, "energy": energy, "emission": 4.0, "pos": pos, "zone": zone})
 
 
+## Libreros contra la pared con cajas encima (miran hacia el centro del cuarto).
 func _shelf(p: Vector3, side: float, rng: RandomNumberGenerator) -> void:
-	var wm := mat(Color(0.45, 0.3, 0.18))
-	var h := 2.6
-	var w := 3.2
-	var root := Node3D.new()
-	root.position = p
-	_target.add_child(root)
-	box(Vector3(0.9, h, w), Vector3(0, h / 2.0, 0), mat(Color(0.2, 0.13, 0.08)), Vector3.ZERO, root).visible = false
-	for zs in [-w / 2.0, w / 2.0]:
-		deco(Vector3(0.9, h, 0.08), Vector3(0, h / 2.0, zs), wm, Vector3.ZERO, root)
-	for k in 4:
-		var y := 0.15 + k * 0.78
-		deco(Vector3(0.9, 0.06, w), Vector3(0, y, 0), wm, Vector3.ZERO, root)
-		var zc := -w / 2.0 + 0.3
-		while zc < w / 2.0 - 0.3:
-			var s := Vector3(rng.randf_range(0.4, 0.7), rng.randf_range(0.25, 0.55), rng.randf_range(0.3, 0.6))
-			if rng.randf() < 0.8:
-				var c := Color(0.62, 0.45, 0.28).darkened(rng.randf_range(0.0, 0.35))
-				if rng.randf() < 0.2:
-					c = KF.type_color(rng.randi() % 5).darkened(0.2)
-				deco(s, Vector3(side * 0.05, y + s.y / 2.0 + 0.03, zc + s.z / 2.0), mat(c), Vector3(0, rng.randf_range(-0.2, 0.2), 0), root)
-			zc += s.z + rng.randf_range(0.05, 0.25)
+	var rot := side * PI / 2.0  # los muebles de Kenney miran hacia -z
+	var wide := "furniture/bookcaseClosedWide.obj"
+	var open := "furniture/bookcaseOpen.obj"
+	var s := 1.25
+	var ws := model_size(wide, s)
+	var os := model_size(open, s)
+	var x := side * (absf(p.x) + 0.7 - ws.z / 2.0 - 0.08)
+	var z0 := p.z - (ws.x + os.x) / 2.0
+	shelf_unit(wide, Vector3(x, 0, z0 + ws.x / 2.0), rot, s, rng)
+	shelf_unit(open, Vector3(x, 0, z0 + ws.x + os.x / 2.0), rot, s, rng)
+	# cajas de cartón y libros arriba
+	var zc := z0 + 0.3
+	while zc < z0 + ws.x - 0.3:
+		var bs := rng.randf_range(0.6, 0.9)
+		var path := "furniture/cardboardBoxClosed.obj" if rng.randf() < 0.7 else "furniture/cardboardBoxOpen.obj"
+		model(path, Vector3(x, ws.y, zc), rot + rng.randf_range(-0.3, 0.3), bs, false)
+		zc += model_size(path, bs).x + 0.05
+	model("kaykit/book_set.gltf", Vector3(x, os.y, z0 + ws.x + os.x / 2.0), rot, 1.1, false)
 
 
+## Pilas de cajas: huacales naranjas de la fábrica y cajas de cartón.
 func _crates(p: Vector3, rng: RandomNumberGenerator) -> void:
 	var y := 0.0
+	var pool := ["factory/box-large.glb", "factory/box-wide.glb", "furniture/cardboardBoxClosed.obj", "factory/box-long.glb"]
 	for k in rng.randi_range(1, 3):
-		var s := Vector3(rng.randf_range(1.0, 1.5), rng.randf_range(0.7, 1.0), rng.randf_range(1.0, 1.5))
-		var c := Color(0.55, 0.38, 0.22).darkened(rng.randf_range(0.0, 0.3))
-		var b := box(s, p + Vector3(rng.randf_range(-0.2, 0.2), y + s.y / 2.0, rng.randf_range(-0.2, 0.2)), mat(c), Vector3(0, rng.randf_range(-0.3, 0.3), 0))
-		deco(Vector3(s.x + 0.02, 0.1, s.z + 0.02), Vector3(0, s.y / 2.0 - 0.1, 0), mat(c.darkened(0.3)), Vector3.ZERO, b)
-		deco(Vector3(s.x + 0.02, 0.1, s.z + 0.02), Vector3(0, -s.y / 2.0 + 0.1, 0), mat(c.darkened(0.3)), Vector3.ZERO, b)
-		y += s.y
+		var path: String = pool[rng.randi() % pool.size()]
+		var s := rng.randf_range(0.9, 1.25) * (2.4 if path.begins_with("furniture") else 1.0)
+		model(path, p + Vector3(rng.randf_range(-0.15, 0.15), y, rng.randf_range(-0.15, 0.15)), rng.randf_range(-0.4, 0.4), s)
+		y += model_size(path, s).y
+	if rng.randf() < 0.5:
+		model("furniture/cardboardBoxOpen.obj", p + Vector3(0.9, 0, 0.6), rng.randf_range(0, TAU), 2.0)
 
 
 func _barrel(p: Vector3, rng: RandomNumberGenerator) -> void:
@@ -830,7 +963,7 @@ func _build_front_and_shop() -> void:
 		if absf(x) > dw / 2.0 + 0.1:
 			planks.append(Transform3D(Basis.IDENTITY, Vector3(x, pk / 2.0, zf - 0.02)))
 		x += 0.32
-	mm_boxes(Vector3(0.3, pk, 0.05), planks, _wood_tones(rng, 9, Color(0.62, 0.42, 0.26)))
+	mm_boxes(Vector3(0.3, pk, 0.05), planks, _wood_tones(rng, 9, Color(0.52, 0.37, 0.25)))
 	var frame := mat(Color(0.22, 0.13, 0.08))
 	deco(Vector3(0.14, dh, 0.42), Vector3(-dw / 2.0 - 0.07, dh / 2.0, zf + 0.15), frame)
 	deco(Vector3(0.14, dh, 0.42), Vector3(dw / 2.0 + 0.07, dh / 2.0, zf + 0.15), frame)

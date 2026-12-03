@@ -425,18 +425,18 @@ func _build_statics(z: int, root: Node3D) -> void:
 			if sb.is_empty():
 				continue
 			var hop := Vector3(side * (R * 0.55 + 1.2), 0, pz + R * 0.78)
-			# tolva: un embudo al pie de la montaña
-			_add(root, _cyl(0.75, 0.28, 0.9, 14), Transform3D(Basis.IDENTITY, hop + Vector3(0, 1.0, 0)), steel)
-			_add(root, _cyl(0.2, 0.2, 0.55, 8), Transform3D(Basis.IDENTITY, hop + Vector3(0, 0.28, 0)), dark)
+			# tolva al pie de la montaña (modelo de Kenney Factory Kit)
+			world.model("factory/hopper-high-round.glb", hop, 0.0, 1.0, true, root)
+			var hop_h := world.model_size("factory/hopper-high-round.glb").y
 			var top := wall_h - 1.0
 			var x_line := side * (R + 4.5)
 			var zs: Array[float] = []
 			for b in sb:
 				zs.append((b as Node3D).global_position.z)
 			var z_far: float = zs.min()
-			
+
 			var pts: Array[Vector3] = [
-				hop + Vector3(0, 1.45, 0),
+				hop + Vector3(0, hop_h, 0),
 				Vector3(hop.x, top, hop.z),
 				Vector3(x_line, top, hop.z),
 				Vector3(x_line, top, z_far),
@@ -501,13 +501,13 @@ func _build_statics(z: int, root: Node3D) -> void:
 			# clasificadora al final de la cinta
 			if clas > 0:
 				var mp := Vector3(x1 + side * 0.9, 0, cz)
-				var teal := _mat("teal", Color(0.2, 0.55, 0.55), 0.5, 0.3)
-				_add(root, _box(Vector3(1.6, 2.0, 1.6)), Transform3D(Basis.IDENTITY, mp + Vector3(0, 1.0, 0)), teal, true)
-				_add(root, _box(Vector3(1.7, 0.12, 1.7)), Transform3D(Basis.IDENTITY, mp + Vector3(0, 2.05, 0)), brass)
-				_add(root, _cyl(0.5, 0.18, 0.6, 12), Transform3D(Basis.IDENTITY, mp + Vector3(0, 2.4, 0)), steel)
+				var mpath := "factory/machine-window.glb"
+				world.model(mpath, mp, -side * PI / 2.0, 1.35, true, root)
+				var mh := world.model_size(mpath, 1.35).y
+				world.model("factory/hopper-round.glb", mp + Vector3(0, mh, 0), 0.0, 0.8, false, root)
 				var bulb := _mat("bulb", Color(1.0, 0.3, 0.2), 0.3, 0.0,
 					{"emission_enabled": true, "emission": Color(1.0, 0.25, 0.15), "emission_energy_multiplier": 2.5})
-				var lamp := _add(root, _sphere(0.11, 8), Transform3D(Basis.IDENTITY, mp + Vector3(0.55, 2.22, 0.55)), bulb)
+				var lamp := _add(root, _sphere(0.11, 8), Transform3D(Basis.IDENTITY, mp + Vector3(0.55, mh + 0.1, 0.55)), bulb)
 				_gears.append({"node": lamp, "speed": 0.0, "zone": z, "blink": true})
 				for gz in [-0.45, 0.4]:
 					var g := _gear(root, mp + Vector3(0, 1.25 + gz * 0.6, 0.83 * signf(gz)), 0.42 if gz < 0 else 0.32, brass)

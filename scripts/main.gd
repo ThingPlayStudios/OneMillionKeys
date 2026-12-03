@@ -1487,6 +1487,14 @@ func _handle_cmdline() -> void:
 			else:
 				player.teleport(Vector3(pm.radius + 2.5, 0.1, pm.position.z + 6.0))
 				player.set_look(Vector2(0.5, 0.05))
+	# --cam=x,z,giro,inclinación pone la cámara donde sea (para revisar rincones)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cam="):
+			var c := a.substr(6).split_floats(",")
+			player.teleport(Vector3(c[0], 0.1, c[1]))
+			player.set_look(Vector2(c[2], c[3]))
+		elif a == "--nohud":
+			hud.visible = false
 	_update_hud()
 	if wait > 0.0 and pose != "intro":
 		await get_tree().create_timer(wait).timeout
