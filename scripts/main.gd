@@ -924,7 +924,11 @@ func _update_hud() -> void:
 		next = T.t("   ·   próxima entrega en %s") % fmt(need) if need > 0 else ""
 	zone_bar.value = pct
 	zone_label.text = T.t("Entrega %d · %s%s") % [z + 1, T.t(Zones.zone_name(z)), next]
-	_set_pill(money_pill, "$ " + fmt(int(gs.money)))
+	var mtxt := "$ " + fmt(int(gs.money))
+	var ar := auto_rate()
+	if ar > 0.0:
+		mtxt += "   +$%s/min" % fmt(int(ar * (1.0 + float(st["pay"])) * rare_ev()))
+	_set_pill(money_pill, mtxt)
 	_set_pill(rec_pill, "◆ %d " % gs.recuerdos + T.t("RECUERDO" if gs.recuerdos == 1 else "RECUERDOS"))
 	var cm := combo_mult()
 	_set_pill(combo_pill, (T.t("RACHA x%d  +%d %%") % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else "")
