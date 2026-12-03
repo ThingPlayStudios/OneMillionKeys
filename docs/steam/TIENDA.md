@@ -25,7 +25,8 @@ Pero entre tanta llave hay cosas que Mateo no quiso tirar. Llaves misteriosas qu
 - **Pedidos de los vecinos**: suena la campanita y alguien necesita sus llaves ya.
 - **Candado, el gato de Mateo**: acarícialo. A veces te trae regalos.
 - **Lluvia en el techo, tormentas y la radio de Mateo** con tres estaciones.
-- **30 logros**, estadísticas, soporte de control, español e inglés.
+- **Modo foto** (tecla P) para guardar la trastienda sin interfaz.
+- **31 logros**, estadísticas, soporte de control, español e inglés.
 
 **Etiquetas sugeridas:** Incremental, Clicker, Relajante, Acogedor, Primera persona, Gestión, Automatización, Buena historia, Juego casual, Un jugador
 
@@ -52,7 +53,8 @@ But among all those keys are things Mateo couldn't throw away. Mystery keys that
 - **Neighbor orders**: the bell rings and someone needs their keys right now.
 - **Candado, Mateo's cat**: pet him. Sometimes he brings you gifts.
 - **Rain on the roof, thunderstorms and Mateo's radio** with three stations.
-- **30 achievements**, stats, controller support, English and Spanish.
+- **Photo mode** (P key) to save the back room without the interface.
+- **31 achievements**, stats, controller support, English and Spanish.
 
 **Suggested tags:** Incremental, Clicker, Relaxing, Cozy, First-Person, Management, Automation, Story Rich, Casual, Singleplayer
 

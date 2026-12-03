@@ -814,7 +814,7 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	body += "\n\n" + T.t("WASD o flechas: moverse  ·  Click: agarrar / colgar / usar  ·  Tab: libreta")
+	body += "\n\n" + T.t("WASD o flechas: moverse  ·  Click: agarrar / colgar / usar  ·  Tab: libreta  ·  P: foto")
 	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
 	pause_row.visible = true
 
@@ -1331,9 +1331,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_M:
 			if paused or ending:
 				_back_to_menu()
+		KEY_P:
+			if started and not paused and not panel.visible and not in_intro:
+				_photo()
 		KEY_F9 when OS.is_debug_build():
 			gs.money += 500.0 + gs.money
 			_toast("(debug) dinero x2 +$500")
+
+
+## Foto sin interfaz (tecla P): se guarda en la carpeta de datos del juego, en "fotos".
+func _photo() -> void:
+	var was := hud.visible
+	hud.visible = false
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	hud.visible = was
+	DirAccess.make_dir_recursive_absolute("user://fotos")
+	var name := "trastienda_%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	if img.save_png("user://fotos/" + name) == OK:
+		sfx.play("switch", 0.8, -4.0)
+		_toast(T.t("Foto guardada en la carpeta «fotos» del juego"), 2.5)
+		gs.stat_add("photos")
 
 
 ## Clic principal (mouse, botón A o gatillo): empezar/seguir, o usar lo que miras.
@@ -2190,6 +2208,8 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(c[2], c[3]))
 		elif a == "--nohud":
 			hud.visible = false
+		elif a == "--photo":
+			get_tree().create_timer(1.5).timeout.connect(_photo)
 		elif a == "--noach":
 			_ach_showing = true  # capturas para la tienda: sin avisos de logro
 	_update_hud()
