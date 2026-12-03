@@ -20,6 +20,8 @@ var locked := false:
 var frame := "disc"
 ## Si tiene alfa, pinta el dibujo de este color en vez de dorado (sellos de la libreta).
 var tint := Color(0, 0, 0, 0)
+## Texto para los dibujos que lo llevan (el número del camión de "camion").
+var text := ""
 
 var _s := 1.0
 var _ink := UI.INK
@@ -280,6 +282,11 @@ func _g_entrega2() -> void:
 
 func _g_entrega4() -> void:
 	_truck("4")
+
+
+## Camión de entrega con cualquier número (tarjeta de "Llegó otra entrega").
+func _g_camion() -> void:
+	_truck(text)
 
 
 func _g_entrega6() -> void:

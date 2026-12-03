@@ -481,7 +481,16 @@ func _new_delivery(animate: bool) -> void:
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.add_child(cc)
 	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
 	cc.add_child(v)
+	# camioncito dibujado con el número de la entrega, que entra rodando
+	var truck := AchIcon.make("camion", 150, false, "disc")
+	truck.set("text", str(stage() + 1))
+	truck.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(truck)
+	var t0 := UI.label(T.t("ENTREGA %d DE 6") % (stage() + 1), 16, Color(1, 0.8, 0.4), UI.display(), 4)
+	t0.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t0)
 	var t1 := UI.label(T.t("LLEGÓ OTRA ENTREGA"), 26, UI.CREAM, UI.display(), 6)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t1)
@@ -494,6 +503,13 @@ func _new_delivery(animate: bool) -> void:
 	v.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.6)
+	tw.tween_callback(func():
+		truck.pivot_offset = truck.size * 0.5
+		truck.rotation = deg_to_rad(-8.0)
+		var tt := create_tween()
+		tt.tween_property(truck, "rotation", deg_to_rad(3.0), 0.25).set_trans(Tween.TRANS_SINE)
+		tt.tween_property(truck, "rotation", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		sfx.play("door", 1.3, -6.0))
 	tw.tween_property(v, "modulate:a", 1.0, 0.3)
 	var target := clampf(float(remaining_total()) / Zones.size(stage()), 0.0, 1.0)
 	tw.tween_callback(func():
