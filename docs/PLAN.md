@@ -79,6 +79,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Idioma la primera vez: español si el sistema está en español, si no inglés (después manda lo que elijas en Opciones).
 - Pausa rediseñada: barra de avance hacia el millón, fichas (entrega, recuerdos, tiempo, dinero), el consejo en un recuadro y los controles en letra chica.
 - Bienvenida y pausa: los controles se muestran como teclas dibujadas ([WASD] moverse, [Click] agarrar…; con control, los botones).
+- La mira crece suave al apuntar a algo usable (montaña, tablero, gato, radio, puerta).
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

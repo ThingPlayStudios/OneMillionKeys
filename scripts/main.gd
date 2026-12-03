@@ -1420,6 +1420,7 @@ func _process(delta: float) -> void:
 		_set_hint("")
 		return
 	var t := _target()
+	_aim_cross(delta, not t.is_empty())
 	if t.is_empty():
 		_set_hint("")
 	elif t["kind"] == "pile":
@@ -1451,6 +1452,15 @@ func _process(delta: float) -> void:
 			_set_hint(T.t("CLICK · COLGAR %d EN %s") % [n, T.t(KF.type_name(b.type_idx)).to_upper()], col)
 		else:
 			_set_hint(T.t("No tienes llaves %s") % T.t(KF.type_name(b.type_idx)), Color(1, 0.5, 0.4))
+
+
+## La mira crece un poco cuando apuntas a algo que se puede usar (el color lo pone _set_hint).
+func _aim_cross(delta: float, on: bool) -> void:
+	if cross == null:
+		return
+	cross.pivot_offset = cross.size * 0.5
+	var want := 1.45 if on else 1.0
+	cross.scale = cross.scale.lerp(Vector2(want, want), 1.0 - exp(-delta * 14.0))
 
 
 func _count_for(t: int) -> int:
