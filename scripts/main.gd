@@ -1782,7 +1782,24 @@ func _order_progress() -> void:
 	sfx.play("buy", 1.0, 0.0)
 	sfx.play("bell", 1.3, -4.0)
 	_toast(T.t("¡%s quedó feliz! +$%s") % [T.t(String(order["who"])), _fmt_f(r)])
-	_close_order()
+	# sello rojo sobre el papelito
+	var stamp := UI.label(T.t("¡ENTREGADO!"), 30, Color(0.78, 0.12, 0.1), UI.display(), 0)
+	stamp.position = order_card.global_position + Vector2(50, 34)
+	stamp.rotation = deg_to_rad(-12.0)
+	stamp.pivot_offset = Vector2(90, 20)
+	stamp.scale = Vector2(2.2, 2.2)
+	stamp.modulate.a = 0.0
+	order_card.get_parent().add_child(stamp)
+	var st := create_tween().set_parallel()
+	st.tween_property(stamp, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	st.tween_property(stamp, "modulate:a", 0.9, 0.18)
+	var sf := create_tween()
+	sf.tween_interval(1.1)
+	sf.tween_property(stamp, "modulate:a", 0.0, 0.4)
+	sf.tween_callback(stamp.queue_free)
+	order = {}
+	_order_t = 999.0  # _close_order pone la espera de verdad
+	get_tree().create_timer(1.1).timeout.connect(_close_order)
 
 
 func _close_order() -> void:
@@ -2018,7 +2035,7 @@ func _handle_cmdline() -> void:
 		"order":
 			player.set_look(Vector2(0.4, -0.1))
 			_new_order()
-			for i in 5:
+			for i in (int(order["need"]) if "--done" in OS.get_cmdline_user_args() else 5):
 				_order_progress()
 		"storm":
 			player.set_look(Vector2(1.2, 0.25))
