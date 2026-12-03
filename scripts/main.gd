@@ -717,7 +717,7 @@ func _show_intro() -> void:
 		if not offline_info.is_empty():
 			body = "Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n" % [
 				_fmt_time(offline_info["away"]), fmt(offline_info["keys"]), fmt(int(offline_info["money"]))] + body
-	body += "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · Esc pausa"
+	body += "WASD moverse · Mouse mirar · Click agarrar / colgar (mantén para seguir agarrando)\nTab libreta de mejoras · Esc pausa y opciones"
 	_overlay("LA TRASTIENDA", body, "HAZ CLICK PARA EMPEZAR")
 
 
@@ -1070,6 +1070,13 @@ func _process(delta: float) -> void:
 		_tick_auto(delta)
 		_tick_storm(delta)
 		_tick_cat_gift(delta)
+		# mantener el clic sobre la montaña sigue agarrando (sin martillar el mouse)
+		if grab_cd <= 0.0 and started and not panel.visible and not overlay.visible \
+				and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+				and hand.size() < hand_cap():
+			var ht := _target()
+			if not ht.is_empty() and ht["kind"] == "pile":
+				_grab(ht["node"].get_meta("pile"))
 		if combo > 0 and now - last_hang > COMBO_TIMEOUT:
 			combo = 0
 		_ach_t += delta
