@@ -10,6 +10,8 @@ const Zones = preload("res://scripts/zones.gd")
 static var start_new := false
 ## Sensibilidad del mouse (la pone el menú de opciones).
 static var mouse_sens := 0.0025
+## Campo de visión de la cámara (opciones).
+static var fov := 75.0
 
 var money := 0.0
 var recuerdos := 0

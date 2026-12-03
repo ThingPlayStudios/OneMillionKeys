@@ -4,7 +4,7 @@ extends Control
 const GameState = preload("res://scripts/game_state.gd")
 const UI = preload("res://scripts/ui.gd")
 const Sfx = preload("res://scripts/sfx.gd")
-const OPTIONS_PATH := "user://opciones.json"
+const OptionsPanel = preload("res://scripts/options_panel.gd")
 
 var sfx: Sfx
 var _buttons: VBoxContainer
@@ -12,10 +12,6 @@ var _new_btn: Button
 var _confirm_new := false
 var _options: PanelContainer
 var _credits: PanelContainer
-var _vol: HSlider
-var _amb: HSlider
-var _sens: HSlider
-var _full: CheckButton
 
 
 func _ready() -> void:
@@ -203,88 +199,23 @@ func _on_quit() -> void:
 # ---------------------------------------------------------------- opciones
 
 func _build_options() -> void:
-	_options = _paper_panel()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_options.add_child(v)
-	var title := Label.new()
-	title.text = "OPCIONES"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_font_override("font", UI.display())
-	title.add_theme_color_override("font_color", Color(0.14, 0.09, 0.2))
-	v.add_child(title)
-	_vol = _slider(v, "Volumen general", 0.0, 1.0, _opt_get("volume", 0.8))
-	_amb = _slider(v, "Lluvia y radio", 0.0, 1.0, _opt_get("ambience", 0.8))
-	_sens = _slider(v, "Sensibilidad del mouse", 0.0008, 0.006, _opt_get("sens", 0.0025))
-	_full = CheckButton.new()
-	_full.text = "Pantalla completa"
-	_full.add_theme_color_override("font_color", Color(0.14, 0.09, 0.2))
-	_full.add_theme_color_override("font_hover_color", Color(0.14, 0.09, 0.2))
-	_full.button_pressed = bool(_opt_get("fullscreen", false))
-	v.add_child(_full)
-	_vol.value_changed.connect(func(_x): _save_options())
-	_amb.value_changed.connect(func(_x): _save_options())
-	_sens.value_changed.connect(func(_x): _save_options())
-	_full.toggled.connect(func(_x): _save_options())
-
-
-func _slider(parent: Node, label: String, lo: float, hi: float, val: float) -> HSlider:
-	var l := Label.new()
-	l.text = label
-	l.add_theme_color_override("font_color", Color(0.14, 0.09, 0.2))
-	parent.add_child(l)
-	var s := HSlider.new()
-	s.min_value = lo
-	s.max_value = hi
-	s.step = (hi - lo) / 100.0
-	s.value = val
-	s.custom_minimum_size.x = 300
-	parent.add_child(s)
-	return s
-
-
-var _opts: Dictionary = {}
-
-
-func _opt_get(k: String, def):
-	return _opts.get(k, def)
+	_options = OptionsPanel.new()
+	_options.position = Vector2(520, 300)
+	_options.rotation = deg_to_rad(-0.6)
+	_options.visible = false
+	add_child(_options)
 
 
 func _load_options() -> void:
-	if FileAccess.file_exists(OPTIONS_PATH):
-		var d = JSON.parse_string(FileAccess.open(OPTIONS_PATH, FileAccess.READ).get_as_text())
-		if typeof(d) == TYPE_DICTIONARY:
-			_opts = d
-	apply_options(_opts)
+	OptionsPanel.apply(OptionsPanel.load_opts())
 
 
-func _save_options() -> void:
-	_opts = {"volume": _vol.value, "ambience": _amb.value, "sens": _sens.value, "fullscreen": _full.button_pressed}
-	var f := FileAccess.open(OPTIONS_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify(_opts))
-	apply_options(_opts)
-
-
-## Bus de audio para la lluvia y la radio (se crea si no existe).
 static func ambience_bus() -> int:
-	var i := AudioServer.get_bus_index("Ambiente")
-	if i == -1:
-		AudioServer.add_bus()
-		i = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, "Ambiente")
-		AudioServer.set_bus_send(i, "Master")
-	return i
+	return OptionsPanel.ambience_bus()
 
 
 static func apply_options(o: Dictionary) -> void:
-	var vol := float(o.get("volume", 0.8))
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
-	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
-	GameState.mouse_sens = float(o.get("sens", 0.0025))
-	if DisplayServer.get_name() != "headless":
-		var fs := bool(o.get("fullscreen", false))
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
-
+	OptionsPanel.apply(o)
 
 # ---------------------------------------------------------------- tema
 

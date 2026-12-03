@@ -2,7 +2,7 @@ extends CharacterBody3D
 ## Jugador en primera persona: WASD + mouse.
 
 var speed := 4.2
-var sensitivity := 0.0025
+const GameState = preload("res://scripts/game_state.gd")
 var cam: Camera3D
 var ray: RayCast3D
 var hand: Node3D
@@ -10,7 +10,6 @@ var _pitch := 0.0
 
 
 func _ready() -> void:
-	sensitivity = load("res://scripts/game_state.gd").mouse_sens
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -21,7 +20,7 @@ func _ready() -> void:
 
 	cam = Camera3D.new()
 	cam.position.y = 1.6
-	cam.fov = 75.0
+	cam.fov = GameState.fov
 	add_child(cam)
 	cam.current = true
 
@@ -67,8 +66,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var mm := event as InputEventMouseMotion
 	if mm != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-mm.relative.x * sensitivity)
-		_pitch = clampf(_pitch - mm.relative.y * sensitivity, -1.4, 1.4)
+		rotate_y(-mm.relative.x * GameState.mouse_sens)
+		_pitch = clampf(_pitch - mm.relative.y * GameState.mouse_sens, -1.4, 1.4)
 		cam.rotation.x = _pitch
 
 
@@ -137,7 +136,7 @@ func _process(delta: float) -> void:
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.6
 	cam.position = Vector3(bob_x, 1.6 + bob_y, 0) + sh
 	_fov_kick = lerpf(_fov_kick, 0.0, minf(1.0, delta * 8.0))
-	cam.fov = 75.0 + _fov_kick
+	cam.fov = GameState.fov + _fov_kick
 	# La mano se balancea al caminar y "golpea" al agarrar
 	_hand_punch = lerpf(_hand_punch, 0.0, minf(1.0, delta * 10.0))
 	hand.position = Vector3(0.36 + bob_x * 0.8, -0.3 + bob_y * 0.6 - _hand_punch * 0.06, -0.6 + _hand_punch * 0.1)

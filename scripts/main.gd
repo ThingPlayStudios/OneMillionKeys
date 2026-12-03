@@ -18,6 +18,7 @@ const UI = preload("res://scripts/ui.gd")
 const Machines = preload("res://scripts/machines.gd")
 const Ambience = preload("res://scripts/ambience.gd")
 const MenuScript = preload("res://scripts/menu.gd")
+const OptionsPanel = preload("res://scripts/options_panel.gd")
 const Achievements = preload("res://scripts/achievements.gd")
 
 const COMBO_TIMEOUT := 6.0
@@ -47,6 +48,8 @@ var grab_cd := 0.0
 var grab_frac := 0.0
 var auto_frac := 0.0
 var offline_info := {}
+var opts_panel: Control
+var overlay_card: Control
 var cosmetic := 0
 var cosmetic_t := 0.0
 var save_t := 0.0
@@ -675,6 +678,11 @@ func _build_hud() -> void:
 	overlay_hint = UI.label("", 20, Color(0.75, 0.38, 0.12), UI.display())
 	overlay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(overlay_hint)
+	overlay_card = card
+	opts_panel = OptionsPanel.new()
+	opts_panel.footer = "O o ESC: VOLVER A LA PAUSA"
+	opts_panel.visible = false
+	root.add_child(opts_panel)
 
 
 func _overlay(title: String, body: String, hint: String) -> void:
@@ -704,7 +712,7 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := "Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos." % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	_overlay("PAUSA", body, "CLICK PARA SEGUIR  ·  M: MENÚ")
+	_overlay("PAUSA", body, "CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ")
 
 
 func _finish_game() -> void:
@@ -1119,6 +1127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			overlay.visible = false
+			opts_panel.visible = false
+			overlay_card.visible = true
 			paused = false
 			started = true
 			return
@@ -1129,19 +1139,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match k.physical_keycode:
 		KEY_ESCAPE:
-			if panel.visible:
+			if opts_panel.visible:
+				_toggle_options()
+			elif panel.visible:
 				_toggle_panel()
 			elif not ending:
 				_show_pause()
 		KEY_TAB:
 			if not ending and (started or panel.visible):
 				_toggle_panel()
+		KEY_O:
+			if paused and not ending:
+				_toggle_options()
 		KEY_M:
 			if paused or ending:
 				_back_to_menu()
 		KEY_F9 when OS.is_debug_build():
 			gs.money += 500.0 + gs.money
 			_toast("(debug) dinero x2 +$500")
+
+
+func _toggle_options() -> void:
+	opts_panel.visible = not opts_panel.visible
+	if opts_panel.visible:
+		var vs := get_viewport().get_visible_rect().size
+		opts_panel.reset_size()
+		opts_panel.position = (vs - opts_panel.size) / 2.0
+		overlay_card.visible = false
+	else:
+		overlay_card.visible = true
 
 
 func _toggle_panel() -> void:
@@ -1636,7 +1662,7 @@ func _handle_cmdline() -> void:
 			wait = float(a.substr(7))
 	if shot == "":
 		return
-	if pose != "welcome":
+	if pose != "welcome" and pose != "options":
 		overlay.visible = false
 		started = true
 	instant_delivery = true
@@ -1660,6 +1686,9 @@ func _handle_cmdline() -> void:
 		"far":
 			player.teleport(_spawn_point(0) + Vector3(0, 0, 1.5))
 			player.set_look(Vector2(0, 0.12))
+		"options":
+			_show_pause()
+			_toggle_options()
 		"menu":
 			# Fondo del menú principal: la montaña a la derecha, sin HUD.
 			hud.visible = false

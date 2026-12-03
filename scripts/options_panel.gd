@@ -1,0 +1,131 @@
+extends PanelContainer
+## Hoja de opciones en papel. La usan el menú principal y la pausa del juego.
+## Las opciones se guardan en user://opciones.json y se aplican al momento.
+
+const GameState = preload("res://scripts/game_state.gd")
+const UI = preload("res://scripts/ui.gd")
+const PATH := "user://opciones.json"
+const INK := Color(0.14, 0.09, 0.2)
+const DEFAULTS := {
+	"volume": 0.8, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
+	"fullscreen": false, "vsync": true,
+}
+
+var _opts: Dictionary = {}
+var _ctl: Dictionary = {}
+## Texto chico al pie (por ejemplo, cómo volver a la pausa).
+var footer := ""
+
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), INK, 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
+	_opts = load_opts()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	add_child(v)
+	var title := UI.label("OPCIONES", 26, INK, UI.display())
+	v.add_child(title)
+	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
+	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
+	_slider(v, "sens", "Sensibilidad del mouse", 0.0008, 0.006, func(x): return "%.1f" % (x * 1000.0))
+	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
+	_check(v, "fullscreen", "Pantalla completa")
+	_check(v, "vsync", "Sincronización vertical (VSync)")
+	if footer != "":
+		var ft := UI.label(footer, 15, Color(0.45, 0.3, 0.15), UI.display())
+		ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(ft)
+
+
+func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt: Callable) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var l := UI.label(label, 18, INK, UI.body())
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var val := UI.label("", 16, Color(0.62, 0.16, 0.12), UI.display())
+	row.add_child(val)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = (hi - lo) / 100.0
+	s.value = float(_opts[key])
+	s.custom_minimum_size.x = 340
+	s.focus_mode = Control.FOCUS_NONE
+	s.add_theme_stylebox_override("slider", UI.box(UI.WOOD_DARK, UI.INK, 2, 6, Vector2(0, 4)))
+	s.add_theme_stylebox_override("grabber_area", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2(0, 4)))
+	s.add_theme_stylebox_override("grabber_area_highlight", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2(0, 4)))
+	parent.add_child(s)
+	val.text = fmt.call(s.value)
+	s.value_changed.connect(func(x):
+		val.text = fmt.call(x)
+		_opts[key] = x
+		_store())
+	_ctl[key] = s
+
+
+func _check(parent: Node, key: String, label: String) -> void:
+	var c := CheckButton.new()
+	c.text = label
+	c.focus_mode = Control.FOCUS_NONE
+	c.add_theme_font_override("font", UI.body())
+	c.add_theme_font_size_override("font_size", 18)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		c.add_theme_color_override(k, INK)
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color(0, 0, 0, 0)
+	flat.content_margin_left = 2
+	var hov := flat.duplicate()
+	hov.bg_color = Color(0.98, 0.74, 0.25, 0.3)
+	for st in ["normal", "pressed", "focus"]:
+		c.add_theme_stylebox_override(st, flat)
+	for st in ["hover", "hover_pressed"]:
+		c.add_theme_stylebox_override(st, hov)
+	c.button_pressed = bool(_opts[key])
+	c.toggled.connect(func(on):
+		_opts[key] = on
+		_store())
+	parent.add_child(c)
+	_ctl[key] = c
+
+
+func _store() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_opts))
+	apply(_opts)
+
+
+static func load_opts() -> Dictionary:
+	var o := DEFAULTS.duplicate()
+	if FileAccess.file_exists(PATH):
+		var d = JSON.parse_string(FileAccess.open(PATH, FileAccess.READ).get_as_text())
+		if typeof(d) == TYPE_DICTIONARY:
+			for k in d:
+				o[k] = d[k]
+	return o
+
+
+## Bus de audio para la lluvia y la radio (se crea si no existe).
+static func ambience_bus() -> int:
+	var i := AudioServer.get_bus_index("Ambiente")
+	if i == -1:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "Ambiente")
+		AudioServer.set_bus_send(i, "Master")
+	return i
+
+
+static func apply(o: Dictionary) -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(o.get("volume", 0.8)), 0.0001)))
+	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
+	GameState.mouse_sens = float(o.get("sens", 0.0025))
+	GameState.fov = float(o.get("fov", 75.0))
+	if DisplayServer.get_name() == "headless":
+		return
+	var fs := bool(o.get("fullscreen", false))
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != want:
+		DisplayServer.window_set_mode(want)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(o.get("vsync", true)) else DisplayServer.VSYNC_DISABLED)
