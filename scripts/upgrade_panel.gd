@@ -87,6 +87,9 @@ func build(game_ref, up_ref) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
+	var tabs_hint := UI.label(T.t("Q / E  pestañas"), 15, INK_SOFT, UI.display())
+	tabs_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(tabs_hint)
 	var close := Button.new()
 	close.text = "✕  Tab"
 	close.pressed.connect(func(): game.call("_toggle_panel") if game.has_method("_toggle_panel") else hide())
