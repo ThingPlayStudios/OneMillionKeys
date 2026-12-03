@@ -1034,7 +1034,7 @@ func _finish_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
 	_overlay(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING) + T.t("\n\nTiempo de juego: %s  ·  Logros: %d/%d") % [
-		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()] + T.t("\nPedidos entregados: %d  ·  Regalos de Candado: %d  ·  Baúles abiertos: %d") % [
+		_clock(gs.play_time) if GameState.show_timer else _fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()] + T.t("\nPedidos entregados: %d  ·  Regalos de Candado: %d  ·  Baúles abiertos: %d") % [
 		gs.stat("orders"), gs.stat("gifts"), gs.chest_note_idx], T.t("A: SEGUIR EN LA TRASTIENDA  ·  SELECT: VOLVER AL MENÚ") if _pad() else "")
 	end_row.visible = true
 
