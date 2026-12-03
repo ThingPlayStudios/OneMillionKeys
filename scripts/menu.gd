@@ -42,6 +42,13 @@ func _ready() -> void:
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo.pivot_offset = logo.size / 2
 	add_child(logo)
+	if T.lang == "en":
+		# el logo está en español: debajo, el nombre en inglés
+		var en_name := UI.label("A MILLION KEYS", 24, Color(1, 0.93, 0.8), UI.display())
+		en_name.label_settings.outline_size = 8
+		en_name.label_settings.outline_color = Color(0.25, 0.12, 0.05)
+		en_name.position = Vector2(200, 252)
+		add_child(en_name)
 	var tw := create_tween().set_loops()
 	tw.tween_property(logo, "rotation", deg_to_rad(1.2), 2.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(logo, "rotation", deg_to_rad(-0.8), 2.4).set_trans(Tween.TRANS_SINE)
@@ -199,7 +206,7 @@ func _build_credits() -> void:
 		["Máquinas", "Factory Kit — Kenney (CC0)."],
 		["Música y ambiente", "La radio de Mateo y la lluvia se sintetizan dentro del juego."],
 		["Íconos", "Logros, libreta y cursor dibujados con código, a mano alzada de vectores."],
-		["Candado", "Interpretado por sí mismo. No aceptó otro pago que caricias."],
+		["Candado, el gato", "Interpretado por sí mismo. No aceptó otro pago que caricias."],
 	]
 	for r in rows:
 		var h := Label.new()
