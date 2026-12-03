@@ -114,7 +114,7 @@ func _small_btn(text: String, bg: Color) -> Button:
 
 ## Todo a los valores de fábrica, menos el idioma (y la pantalla completa, que depende del equipo).
 func _reset() -> void:
-	var keep_lang = _opts.get("lang", "es")
+	var keep_lang = _opts.get("lang", load_opts()["lang"])
 	var keep_fs = _opts.get("fullscreen", false)
 	_opts = DEFAULTS.duplicate()
 	_opts["lang"] = keep_lang
@@ -235,6 +235,8 @@ static func load_opts() -> Dictionary:
 	var o := DEFAULTS.duplicate()
 	# el juego exportado arranca en pantalla completa la primera vez (el editor y las pruebas, en ventana)
 	o["fullscreen"] = not OS.is_debug_build()
+	# la primera vez, el idioma del sistema: español si la computadora está en español, si no inglés
+	o["lang"] = "es" if OS.get_locale_language() == "es" else "en"
 	if FileAccess.file_exists(PATH):
 		var d = JSON.parse_string(FileAccess.open(PATH, FileAccess.READ).get_as_text())
 		if typeof(d) == TYPE_DICTIONARY:

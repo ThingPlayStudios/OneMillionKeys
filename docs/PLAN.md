@@ -76,6 +76,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Libreta: botón «Comprar lo que alcance (N)» por rama (lo más barato primero; no compra la Puerta del Fondo). Captura: `--pose=panel --fundamentos`.
 - Íconos de logros dibujados con vectores (`scripts/ach_icon.gd`): ya no usan emojis. Se ven en la tarjeta ¡LOGRO! y en la pestaña Logros (en gris si faltan); los PNG de Steam se rehicieron (`tools/make_ach_icons.gd`, `-- --sheet=hoja.png` para verlos todos).
 - Libreta: pestañas y sellos de las tarjetas con dibujitos propios por rama (martillo, mano, llavero, imán, tablero, llave con patas, rombo, estrella, sobre, lápiz) en vez de emojis/símbolos. Hoja de revisión: `make_ach_icons.gd -- --sheet=x.png --ramas`.
+- Idioma la primera vez: español si el sistema está en español, si no inglés (después manda lo que elijas en Opciones).
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)
