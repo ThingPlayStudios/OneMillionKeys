@@ -28,6 +28,15 @@ var _panel: Node3D
 var _fill: MeshInstance3D
 var _sign_mat: StandardMaterial3D
 var _highlight := false
+var _lamp: OmniLight3D
+var _lamp_mat: StandardMaterial3D
+
+
+## Para que la intro prenda esta lámpara junto con las del cobertizo.
+func lamp_info() -> Dictionary:
+	if _lamp == null:
+		return {}
+	return {"light": _lamp, "mat": _lamp_mat, "energy": 1.3, "emission": 3.0, "pos": global_position + Vector3(0, 3.3, 0), "zone": 0}
 var _t := 0.0
 
 
@@ -174,6 +183,61 @@ func _ready() -> void:
 	add_child(crate_mi)
 	_arch = _label3d("", 44, UI.CREAM, Vector3(W / 2.0 + 0.93, 0.2, 0.37), UI.display())
 	add_child(_arch)
+
+	# Piso pintado del color del tipo, frente al tablero (se ve desde lejos)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = col.lerp(Color(0.45, 0.43, 0.4), 0.35)
+	paint.roughness = 0.8
+	_add_box(Vector3(W + 0.5, 0.012, 1.7), Vector3(0, 0.008, 1.05), paint)
+	var stripe := StandardMaterial3D.new()
+	stripe.albedo_color = Color(0.95, 0.92, 0.82)
+	stripe.roughness = 0.8
+	for sx in [-(W + 0.5) / 2.0, (W + 0.5) / 2.0]:
+		_add_box(Vector3(0.07, 0.014, 1.7), Vector3(sx, 0.009, 1.05), stripe)
+	_add_box(Vector3(W + 0.57, 0.014, 0.07), Vector3(0, 0.009, 1.9), stripe)
+	var floor_lbl := _label3d(KF.type_name(type_idx).to_upper(), 120, Color(0.95, 0.92, 0.82), Vector3(0, 0.02, 1.3), UI.display())
+	floor_lbl.rotation = Vector3(-PI / 2.0, 0, 0)
+	floor_lbl.outline_size = 0
+	floor_lbl.modulate.a = 0.75
+	add_child(floor_lbl)
+
+	# Lámpara de brazo sobre el tablero
+	var arm_m := StandardMaterial3D.new()
+	arm_m.albedo_color = Color(0.16, 0.32, 0.27)
+	arm_m.metallic = 0.5
+	arm_m.roughness = 0.4
+	_add_box(Vector3(0.05, 0.5, 0.05), Vector3(0, 3.5, -0.05), arm_m, _panel)
+	_add_box(Vector3(0.05, 0.05, 0.55), Vector3(0, 3.73, 0.22), arm_m, _panel)
+	var shade := MeshInstance3D.new()
+	var shm := CylinderMesh.new()
+	shm.top_radius = 0.08
+	shm.bottom_radius = 0.26
+	shm.height = 0.22
+	shm.cap_bottom = false
+	shade.mesh = shm
+	shade.material_override = arm_m
+	shade.position = Vector3(0, 3.62, 0.5)
+	shade.rotation.x = 0.5
+	_panel.add_child(shade)
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(1, 0.92, 0.7)
+	_lamp_mat.emission_enabled = true
+	_lamp_mat.emission = Color(1, 0.82, 0.5)
+	_lamp_mat.emission_energy_multiplier = 3.0
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.07
+	sm.height = 0.14
+	bulb.mesh = sm
+	bulb.material_override = _lamp_mat
+	bulb.position = Vector3(0, 3.55, 0.53)
+	_panel.add_child(bulb)
+	_lamp = OmniLight3D.new()
+	_lamp.position = Vector3(0, 3.3, 0.9)
+	_lamp.light_color = Color(1.0, 0.82, 0.55)
+	_lamp.light_energy = 1.3
+	_lamp.omni_range = 4.2
+	_panel.add_child(_lamp)
 
 	var body := StaticBody3D.new()
 	body.set_meta("kind", "board")

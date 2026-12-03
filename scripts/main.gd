@@ -253,6 +253,11 @@ func _build_world() -> void:
 			b.filled.connect(_on_board_filled)
 			boards[t] = b
 	_place_boards()
+	# La lámpara de cada tablero se prende con las demás en la intro
+	for b in stage_boards():
+		var bl: Dictionary = (b as Board).lamp_info()
+		if not bl.is_empty():
+			world.lamps.append(bl)
 	if machines == null:
 		machines = Machines.new()
 		add_child(machines)
@@ -1357,14 +1362,38 @@ func _check_unlock() -> void:
 func _refresh_hand() -> void:
 	for c in player.hand.get_children():
 		c.queue_free()
-	var shown := mini(hand.size(), 10)
+	# El llavero de hierro de Mateo: las llaves cuelgan alrededor del aro
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.05
+	tm.outer_radius = 0.06
+	tm.rings = 24
+	tm.ring_segments = 6
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.32, 0.3, 0.3)
+	rm.metallic = 0.6
+	rm.roughness = 0.35
+	rm.rim_enabled = true
+	rm.rim = 0.4
+	ring.material_override = rm
+	ring.rotation = Vector3(PI / 2.0, 0, 0)  # el aro de frente a la cámara
+	ring.position = Vector3(0.04, 0.16, 0)
+	player.hand.add_child(ring)
+	var shown := mini(hand.size(), 18)
+	var ring_r := 0.055
 	for i in shown:
+		# abanico por la parte de abajo del aro
+		var t := 0.5 if shown == 1 else float(i) / (shown - 1)
+		var spread := lerpf(0.5, 2.2, minf(1.0, shown / 10.0))
+		var ang := -PI / 2.0 + (t - 0.5) * spread
+		var d := Vector3(cos(ang), sin(ang), 0)
 		var mi := MeshInstance3D.new()
 		mi.mesh = KF.key_mesh()
 		mi.material_override = KF.solid_material(hand[i].x)
-		mi.basis = Basis(Vector3.RIGHT, 0.9) * Basis(Vector3.UP, PI / 2 + (i - shown / 2.0) * 0.18)
-		mi.position = Vector3(i * 0.012, i * 0.008, -i * 0.004)
-		mi.scale = Vector3.ONE * 0.55
+		var b := Basis(d, Vector3.BACK, d.cross(Vector3.BACK))
+		b = b * Basis(Vector3.RIGHT, (i % 3 - 1) * 0.25)
+		mi.transform = Transform3D(b.scaled(Vector3.ONE * 0.4), ring.position + d * ring_r + Vector3(0, 0, -0.004 * i))
 		player.hand.add_child(mi)
 	# Los tableros de lo que llevas en la mano brillan
 	var has := {}
