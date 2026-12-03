@@ -25,6 +25,7 @@ var play_time := 0.0
 var finished := false
 var achievements: Array = []      # ids de logros desbloqueados
 var stats: Dictionary = {}        # contadores para logros (caricias, tableros llenos...)
+var saved_at := 0                 # hora (unix) del último guardado, para el progreso fuera de línea
 
 
 func stat(k: String) -> int:
@@ -56,7 +57,7 @@ func to_dict() -> Dictionary:
 		"sorted_zone": sorted_zone, "board_counts": board_counts, "unlocked": unlocked,
 		"zones_done": zones_done, "chests_found": chests_found, "pending_mystery": pending_mystery,
 		"chest_note_idx": chest_note_idx, "play_time": play_time, "finished": finished,
-		"achievements": achievements, "stats": stats,
+		"achievements": achievements, "stats": stats, "saved_at": saved_at,
 	}
 
 
@@ -80,9 +81,11 @@ func from_dict(d: Dictionary) -> void:
 	achievements = (d.get("achievements", []) as Array).map(func(x): return str(x))
 	var sd = d.get("stats", {})
 	stats = sd if typeof(sd) == TYPE_DICTIONARY else {}
+	saved_at = int(d.get("saved_at", 0))
 
 
 func save() -> void:
+	saved_at = int(Time.get_unix_time_from_system())
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(to_dict()))

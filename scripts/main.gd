@@ -46,6 +46,7 @@ var last_hang := -99.0
 var grab_cd := 0.0
 var grab_frac := 0.0
 var auto_frac := 0.0
+var offline_info := {}
 var cosmetic := 0
 var cosmetic_t := 0.0
 var save_t := 0.0
@@ -63,6 +64,9 @@ func _ready() -> void:
 	no_save = selftest
 	if selftest:
 		GameState.save_path = "user://selftest.json"  # nunca toca tu partida
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--savefile=") and OS.is_debug_build():
+			GameState.save_path = a.substr(11)  # partida de prueba para capturas
 	up = Upgrades.new()
 	up.load_data()
 	var loaded = null
@@ -89,6 +93,8 @@ func _ready() -> void:
 
 	_recalc()
 	_sync_world()
+	if loaded != null:
+		_apply_offline()
 	var z0 := gs.unlocked - 1
 	player.teleport(_spawn_point(z0 if gs.total_sorted() > 0 else 0))
 	var cmd_shot := false
@@ -685,6 +691,9 @@ func _show_intro() -> void:
 		body = "«" + Zones.ZONE_NOTES[0] + "»\n—M.\n\n"
 	else:
 		body = "Bienvenido de vuelta. Quedan %s llaves.\n\n" % fmt(Zones.TOTAL - gs.total_sorted())
+		if not offline_info.is_empty():
+			body = "Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n" % [
+				_fmt_time(offline_info["away"]), fmt(offline_info["keys"]), fmt(int(offline_info["money"]))] + body
 	body += "WASD moverse · Mouse mirar · Click agarrar / colgar\nTab mejoras · Esc pausa"
 	_overlay("LA TRASTIENDA", body, "HAZ CLICK PARA EMPEZAR")
 
@@ -1405,9 +1414,15 @@ func _tick_auto(dt: float) -> void:
 	if n <= 0:
 		return
 	auto_frac -= n
+	_auto_sort(n, dt)
+
+
+## Reparte n llaves ordenadas por las máquinas. keep deja esa cantidad en cada montaña
+## (lo usa el progreso fuera de línea para que la entrega la termines tú).
+func _auto_sort(n: int, dt: float, keep := 0) -> int:
 	var left := n
 	for z in gs.unlocked:
-		var rem := pile_remaining(z)
+		var rem := pile_remaining(z) - keep
 		if rem <= 0:
 			continue
 		var k := mini(left, rem)
@@ -1426,6 +1441,27 @@ func _tick_auto(dt: float) -> void:
 		_spawn_cosmetic(z, dt)
 		if left <= 0:
 			break
+	return n - left
+
+
+## Mientras no estabas, las máquinas siguen (a media velocidad, hasta 8 horas).
+func _apply_offline() -> void:
+	if gs.saved_at <= 0 or auto_rate() <= 0.0 or gs.finished:
+		return
+	var away := clampf(Time.get_unix_time_from_system() - float(gs.saved_at), 0.0, 8.0 * 3600.0)
+	if away < 60.0:
+		return
+	var want := int(auto_rate() / 60.0 * away * 0.5)
+	# la siguiente entrega llega cuando estás tú: las máquinas paran justo antes
+	if gs.unlocked < 6:
+		want = mini(want, Zones.unlock_at(gs.unlocked) - gs.total_sorted() - 1)
+	if want <= 0:
+		return
+	var money0 := gs.money
+	var done := _auto_sort(want, 0.0, 1)
+	if done > 0:
+		offline_info = {"away": away, "keys": done, "money": gs.money - money0}
+		gs.stat_add("offline", done)
 
 
 ## Llaves que vuelan solas (solo decoración; el conteo ya se hizo).
@@ -1600,8 +1636,9 @@ func _handle_cmdline() -> void:
 			wait = float(a.substr(7))
 	if shot == "":
 		return
-	overlay.visible = false
-	started = true
+	if pose != "welcome":
+		overlay.visible = false
+		started = true
 	instant_delivery = true
 	match pose:
 		"intro":
@@ -1767,6 +1804,15 @@ func _selftest() -> void:
 	var g2 = GameState.load_saved()
 	if not (g2 != null and g2.total_sorted() == gs.total_sorted() and g2.recuerdos == gs.recuerdos): fails.append("guardar/cargar")
 	GameState.delete_save()
+	# fuera de línea: una hora fuera = media hora de máquinas, sin terminar la entrega
+	var b2 := gs.total_sorted()
+	gs.saved_at = int(Time.get_unix_time_from_system()) - 3600
+	_apply_offline()
+	var off := gs.total_sorted() - b2
+	var expect := mini(int(r * 30.0), Zones.size(gs.unlocked - 1))
+	if off <= 0 or off > int(r * 30.0) + 1: fails.append("fuera de línea (hizo %d, esperado ~%d)" % [off, expect])
+	for z in gs.unlocked:
+		if pile_remaining(z) < 1 and not gs.zones_done[z]: fails.append("fuera de línea vació la montaña %d" % z)
 	Achievements.check(self)
 	if not gs.achievements.has("mil") or not gs.achievements.has("entrega2"): fails.append("logros mil / entrega2")
 	print("SELFTEST ", "OK" if fails.is_empty() else "FALLO: " + ", ".join(fails), " · ordenadas=", gs.total_sorted(), " auto/min=", int(r), " zona=", gs.unlocked, " recuerdos=", gs.recuerdos)
