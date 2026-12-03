@@ -1274,6 +1274,10 @@ func _count_for(t: int) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if OptionsPanel.handle_fullscreen_key(event):
+		if opts_panel:
+			opts_panel.sync_from_disk()
+		return
 	if in_intro:
 		if (event is InputEventMouseButton or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed():
 			_end_intro()

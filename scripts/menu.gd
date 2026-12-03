@@ -133,6 +133,9 @@ func _on_credits() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if OptionsPanel.handle_fullscreen_key(e):
+		_options.sync_from_disk()
+		return
 	if e.is_action_pressed("ui_cancel") and (_options.visible or _credits.visible):
 		_options.visible = false
 		_credits.visible = false

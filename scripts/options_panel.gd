@@ -223,3 +223,26 @@ static func apply(o: Dictionary) -> void:
 	if DisplayServer.window_get_mode() != want:
 		DisplayServer.window_set_mode(want)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(o.get("vsync", true)) else DisplayServer.VSYNC_DISABLED)
+
+
+## Alt+Enter o F11: pantalla completa (y queda guardado en las opciones).
+static func handle_fullscreen_key(e: InputEvent) -> bool:
+	var k := e as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return false
+	if not (k.physical_keycode == KEY_F11 or (k.physical_keycode == KEY_ENTER and k.alt_pressed)):
+		return false
+	var o := load_opts()
+	o["fullscreen"] = not bool(o["fullscreen"])
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(o))
+	apply(o)
+	return true
+
+
+## Vuelve a leer las opciones guardadas (si algo las cambió por fuera, como Alt+Enter).
+func sync_from_disk() -> void:
+	_opts = load_opts()
+	if _ctl.has("fullscreen"):
+		(_ctl["fullscreen"] as CheckButton).set_pressed_no_signal(bool(_opts["fullscreen"]))
