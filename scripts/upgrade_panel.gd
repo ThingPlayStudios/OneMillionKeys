@@ -381,7 +381,7 @@ func _fill_memories() -> void:
 	_after.add_theme_constant_override("separation", 10)
 	_after.add_child(UI.label(T.t("NOTAS DE MATEO"), 20, Color(0.62, 0.16, 0.12), UI.display()))
 	for z in mini(gs.unlocked, Zones.ZONE_NOTES.size()):
-		_after.add_child(_memo(T.t(str(Zones.ZONES[z]["name"])).to_upper(), "«" + T.t(Zones.ZONE_NOTES[z]) + "»  —M.", z % 2 == 0))
+		_after.add_child(_memo(T.t(str(Zones.ZONES[z]["name"])).to_upper(), T.quote(T.t(Zones.ZONE_NOTES[z])) + "  —M.", z % 2 == 0))
 	if gs.finished:
 		_after.add_child(_memo(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING), true))
 	_after.add_child(UI.label(T.t("LO QUE HABÍA EN LOS BAÚLES"), 20, Color(0.62, 0.16, 0.12), UI.display()))

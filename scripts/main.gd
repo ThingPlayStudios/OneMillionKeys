@@ -981,7 +981,7 @@ func _overlay(title: String, body: String, hint: String) -> void:
 func _show_intro() -> void:
 	var body := ""
 	if gs.total_sorted() == 0:
-		body = "«" + T.t(Zones.ZONE_NOTES[0]) + "»\n—M.\n\n"
+		body = T.quote(T.t(Zones.ZONE_NOTES[0])) + "\n—M.\n\n"
 	else:
 		body = T.t("Bienvenido de vuelta. Quedan %s llaves.\n\n") % fmt(Zones.TOTAL - gs.total_sorted())
 		if not offline_info.is_empty():
@@ -1751,7 +1751,7 @@ func _interact() -> void:
 					_radio.stream_paused = true
 					gs.stat_add("radio_off")
 				gs.stat_add("radio_dial")
-				_toast(T.t("La radio de Mateo: %s") % (T.t("apagada") if _radio.stream_paused else "«%s»" % T.t(Ambience.STATIONS[_station])))
+				_toast(T.t("La radio de Mateo: %s") % (T.t("apagada") if _radio.stream_paused else T.quote(T.t(Ambience.STATIONS[_station]))))
 
 
 func _grab(p: Pile) -> void:

@@ -86,6 +86,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Créditos: fila «Íconos». Capturas de Steam rehechas: `00_menu.png` (nuevo Continuar) y `07_libreta.png` (íconos nuevos).
 - Correr con Shift (o L3 en el control): ×1.65 de velocidad y el campo de visión se abre un poco (no si apagaste el balanceo).
 - Tarjeta de «Llegó otra entrega»: camioncito dibujado con el número que se mece al entrar, y «Entrega N de 6».
+- Inglés: comillas tipográficas “así” en todas las notas y recuerdos (antes mezcladas con "rectas" y «españolas»); `T.quote()` pone «» en español y “” en inglés.
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

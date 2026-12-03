@@ -27,6 +27,11 @@ static func t(s: String) -> String:
 	return s
 
 
+## Entre comillas según el idioma: «así» en español, “like this” en inglés.
+static func quote(s: String) -> String:
+	return ("“" + s + "”") if lang == "en" else ("«" + s + "»")
+
+
 static func _is_roman(w: String) -> bool:
 	if w.is_empty():
 		return false
