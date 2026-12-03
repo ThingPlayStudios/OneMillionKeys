@@ -68,7 +68,8 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Verificar cada cambio con `--selftest` (debe decir `SELFTEST OK · ordenadas=16399 ...`), `tools/i18n_check.gd` (0 faltantes) y capturas (`--pose=...`). Rutas con espacios rompen `--shot`: capturar en una carpeta temporal y copiar.
 - Textos nuevos: escribir `T.t("español")` y agregar la traducción al principio de `data/en.json`.
 - Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes/emojis en Steam Deck/Linux; íconos de logros provisionales; los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
-- Últimos cambios: pausa con consejos al azar y controles cortos; aviso discreto «Partida guardada» al autoguardar.
+- Últimos cambios (4 dic, tarde): ver «Cambios del 4 de diciembre (tarde)»: íconos propios (logros, libreta, cursor), pausa rediseñada con teclas dibujadas, polaroid de la foto, Comprar lo que alcance, volumen de efectos, idioma automático.
+- Ideas que siguen: probar «Comprar lo que alcance» y la polaroid jugando de verdad; quedan símbolos sueltos (◆ ★ ✓ ✕ ♥) en textos que dependen de la fuente; vigilar el salto de capacidad de la mano (26 → 195) entre la entrega 2 y la 3 en las pruebas con gente.
 
 ## Cambios del 4 de diciembre (tarde)
 - Menú: el botón Continuar muestra entrega, llaves, tiempo jugado y una barrita de avance hacia el millón.
@@ -82,6 +83,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - La mira crece suave al apuntar a algo usable (montaña, tablero, gato, radio, puerta).
 - Foto (P): destello de cámara y una polaroid con la miniatura; botón FOTOS en la pausa (abre la carpeta) cuando ya sacaste alguna. Captura: `--pose=photo`.
 - Libreta: sonido de hoja (sintetizado, `page` en sfx.gd) al abrir/cerrar y al cambiar de pestaña; aparece subiendo un poquito.
+- Créditos: fila «Íconos». Capturas de Steam rehechas: `00_menu.png` (nuevo Continuar) y `07_libreta.png` (íconos nuevos).
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

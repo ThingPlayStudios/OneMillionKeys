@@ -197,6 +197,7 @@ func _build_credits() -> void:
 		["Muebles y estantes", "Furniture Kit — Kenney (CC0)."],
 		["Máquinas", "Factory Kit — Kenney (CC0)."],
 		["Música y ambiente", "La radio de Mateo y la lluvia se sintetizan dentro del juego."],
+		["Íconos", "Logros, libreta y cursor dibujados con código, a mano alzada de vectores."],
 		["Candado", "Interpretado por sí mismo. No aceptó otro pago que caricias."],
 	]
 	for r in rows:
