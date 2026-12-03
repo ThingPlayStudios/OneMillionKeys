@@ -1682,8 +1682,8 @@ func _refresh_help() -> void:
 		_help_lbl.text = T.t("Y libreta   ·   START pausa") if _pad() else T.t("TAB libreta   ·   ESC pausa")
 
 
-func _pad() -> bool:
-	return not Input.get_connected_joypads().is_empty()
+func _pad() -> bool:  # --pad: simula un control conectado (capturas)
+	return not Input.get_connected_joypads().is_empty() or OS.get_cmdline_user_args().has("--pad")
 
 
 func _on_cancel() -> void:

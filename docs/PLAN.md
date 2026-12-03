@@ -105,6 +105,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Probado a 1280×800 (Steam Deck, 16:10): el HUD se acomoda bien (stretch «expand»).
 - Libreta: Q/E en el teclado y LB/RB en el control pasan de pestaña (y un consejo lo dice). La tecla B (X en el control) hace «Comprar lo que alcance».
 - Aviso «ObjectDB instances leaked at exit»: son sonidos sintetizados (AudioStreamWAV) guardados en cachés estáticas; solo pasa al cerrar y no afecta al juego.
+- Capturas con `--pad`: simula un control conectado (para ver las ayudas con botones). Controles con mando: cruceta abajo = foto.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
