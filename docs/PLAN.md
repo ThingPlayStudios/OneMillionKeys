@@ -62,6 +62,21 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ---
 
+## Cambios del 4 de diciembre (madrugada)
+- Tormenta: de vez en cuando relampaguea por las ventanas y truena (logro "Tormenta").
+- La radio tiene 3 estaciones (bolero, vals, cumbia): click en la radio para cambiar (logro "Dial").
+- Candado a veces te trae una llave dorada en la boca y se sienta a esperarte: tómala y te da dinero (logro "Regalo").
+- Progreso sin conexión: al volver, las máquinas trabajaron a media velocidad (hasta 8 h) y te lo dice la bienvenida.
+- Guardado seguro: escribe a `.tmp`, guarda copia `.bak` y si el archivo se daña carga la copia.
+- Opciones también desde la pausa (O): volumen, ambiente, sensibilidad, campo de visión, pantalla completa, vsync, calidad gráfica.
+- Calidad gráfica baja/media/alta: menos llaves dibujadas y sin brillo en equipos modestos.
+- Idioma inglés completo (`data/en.json`), selector en Opciones del menú; `tools/i18n_check.gd` revisa que no falte nada.
+- Control (gamepad): palancas, A agarra, Y libreta, Start pausa, B atrás, X opciones. ⚠️ Sin probar con control físico.
+- Mantener click sigue agarrando; pasos al caminar; pestaña "Números" en la libreta con estadísticas.
+- Después del final se puede seguir jugando (C); la pausa se activa sola si cambias de ventana.
+- Ícono del juego (llave dorada) y pantalla de arranque.
+- Intro: la luz del local entra por la puerta y deja ver la montaña en la oscuridad antes de prender las luces.
+
 ## Cambios del 3 de diciembre (noche)
 - Libreta de Mateo: el panel de mejoras ahora es una libreta de papel con pestañas por rama y tarjetas.
 - Lluvia en el techo y la radio de Mateo con un bolero (todo sintetizado). La radio se apaga con E.
@@ -104,6 +119,6 @@ notas de Mateo, sonidos, guardado y menú principal. Prueba automática: OK.
 ## Cómo probar sin abrir el editor
 ```
 Godot --headless --path . main.tscn -- --selftest                  # prueba la lógica
-Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (intro|far|pile|boards|panel|zone3|machines|machines2)
+Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (intro|far|boards|grab|panel|zone3|machines|machines2|delivery|ending|gift|storm|options|welcome) [--lang=en] [--nohud]
 Godot --path . -- --shot=menu.png                                   # captura del menú
 ```
