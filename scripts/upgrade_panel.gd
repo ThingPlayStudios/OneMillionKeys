@@ -42,6 +42,7 @@ var _after: VBoxContainer
 var _stats: Label
 var _desc: Label
 var _tabs: HFlowContainer
+var _tabs_hint: Label
 var _scroll: ScrollContainer
 var _book: PanelContainer
 var _buy_all: Button
@@ -87,9 +88,9 @@ func build(game_ref, up_ref) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
-	var tabs_hint := UI.label(T.t("Q / E  pestañas"), 15, INK_SOFT, UI.display())
-	tabs_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(tabs_hint)
+	_tabs_hint = UI.label(T.t("Q / E  pestañas"), 15, INK_SOFT, UI.display())
+	_tabs_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_tabs_hint)
 	var close := Button.new()
 	close.text = "✕  Tab"
 	close.pressed.connect(func(): game.call("_toggle_panel") if game.has_method("_toggle_panel") else hide())
@@ -304,6 +305,11 @@ func _tab(b: String) -> Button:
 	bt.add_theme_font_size_override("font_size", 16)
 	bt.pressed.connect(_set_branch.bind(b))
 	return bt
+
+
+func _process(_dt: float) -> void:
+	if visible and _tabs_hint:
+		_tabs_hint.text = T.t("LB / RB  pestañas") if not Input.get_connected_joypads().is_empty() else T.t("Q / E  pestañas")
 
 
 ## LB/RB en el control (o Q/E en el teclado) pasan de pestaña.
