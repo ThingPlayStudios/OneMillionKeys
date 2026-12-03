@@ -64,6 +64,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ## Cambios del 4 de diciembre (mañana)
 - Simulador de partida: `Godot --headless --path . main.tscn -- --sim`. Jugador ideal (sin perder tiempo, compra lo más barato): entrega 2 a los 8 min, 3 a los 28, 4 a los 44, 5 a 1 h 02, 6 a 1 h 20, final a 1 h 49. Una persona real: ~2–3× (3–5 h). La mano salta de 26 a 195 entre la entrega 2 y la 3: vigilar en las pruebas con gente.
+- ⚠️ Pendiente IMPORTANTE para Steam: toda la interfaz usa fuentes del sistema (Segoe UI, Bahnschrift: vienen con Windows). En Steam Deck/Linux/Mac se vería con otra letra. Aplicar las fuentes ya descargadas (Luckiest Guy + Nunito, en `assets/fonts/`) cuando lo decidas.
 - ⚠️ Pendiente: la interfaz usa emojis (íconos de logros, pestañas de la libreta) que dependen de la fuente del sistema. En Steam Deck/Linux podrían verse como cuadritos: incluir una fuente de emojis libre (p. ej. Noto Color Emoji, OFL; necesita permiso para descargarla) o cambiarlos por íconos dibujados.
 - Pedidos de los vecinos: suena la campanita y alguien pide N llaves de un tipo en 2 minutos; si cumples, paga y se sella ¡ENTREGADO!
 - Pausa con botones (Seguir, Opciones, Menú principal, Salir del juego).
