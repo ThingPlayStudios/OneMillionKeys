@@ -70,6 +70,10 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes/emojis en Steam Deck/Linux; íconos de logros provisionales; los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
 - Últimos cambios: pausa con consejos al azar y controles cortos; aviso discreto «Partida guardada» al autoguardar.
 
+## Cambios del 4 de diciembre (tarde)
+- Menú: el botón Continuar muestra entrega, llaves, tiempo jugado y una barrita de avance hacia el millón.
+- Opciones: volumen de Efectos aparte (bus «Efectos») y botón Restablecer (deja el idioma y la pantalla completa).
+
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
 - Simulador de partida: `Godot --headless --path . main.tscn -- --sim`. Jugador ideal (sin perder tiempo, compra lo más barato): entrega 2 a los 8 min, 3 a los 28, 4 a los 44, 5 a 1 h 02, 6 a 1 h 20, final a 1 h 49. Una persona real: ~2–3× (3–5 h). La mano salta de 26 a 195 entre la entrega 2 y la 3: vigilar en las pruebas con gente.

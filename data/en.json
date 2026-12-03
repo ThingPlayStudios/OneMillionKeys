@@ -1,4 +1,8 @@
 {
+	"Efectos": "Sound effects",
+	"Restablecer": "Reset",
+	"Vuelve a los valores de fábrica (menos el idioma)": "Back to default settings (language stays)",
+	"Entrega %d · %s llaves · %s": "Delivery %d · %s keys · %s",
 	"Partida guardada": "Game saved",
 	"Consejo: ": "Tip: ",
 	"Cuelga llaves seguido, sin parar más de 6 segundos, y la racha sube lo que te pagan.": "Keep hanging keys without stopping for more than 6 seconds and your streak raises your pay.",

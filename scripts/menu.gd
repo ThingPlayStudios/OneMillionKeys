@@ -60,17 +60,38 @@ func _ready() -> void:
 
 	var has_save := GameState.has_save()
 	if has_save:
-		var cont := _tag(T.t("CONTINUAR") + "\n", _on_continue, -1.2)
-		var sub := Label.new()
-		sub.text = GameState.summary()
-		sub.add_theme_font_size_override("font_size", 15)
-		sub.add_theme_color_override("font_color", Color(1, 0.93, 0.75))
-		sub.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.16))
-		sub.add_theme_constant_override("outline_size", 5)
-		sub.position = Vector2(24, 50)
-		cont.add_child(sub)
-		cont.custom_minimum_size.y = 84
-		cont.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Continuar: título, resumen de la partida y una barrita con el avance hacia el millón.
+		var cont := _tag("", _on_continue, -1.2)
+		cont.custom_minimum_size.y = 92
+		var ink := Color(0.14, 0.08, 0.12)
+		var cream := Color(1, 0.95, 0.82)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		col.position = Vector2(22, 10)
+		col.size = Vector2(336, 72)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cont.add_child(col)
+		var head := UI.label(T.t("CONTINUAR"), 28, ink, UI.display())
+		col.add_child(head)
+		var sub := UI.label(GameState.summary(), 15, ink, UI.body())
+		col.add_child(sub)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(336, 8)
+		bar.max_value = 1.0
+		bar.step = 0.0
+		bar.value = maxf(GameState.progress(), 0.012)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.add_theme_stylebox_override("background", UI.box(Color(0, 0, 0, 0.25), Color(0, 0, 0, 0), 0, 4, Vector2.ZERO))
+		bar.add_theme_stylebox_override("fill", UI.box(Color(0.62, 0.16, 0.12), Color(0, 0, 0, 0), 0, 4, Vector2.ZERO))
+		col.add_child(bar)
+		var paint := func(on: bool):
+			head.label_settings.font_color = ink if on else cream
+			sub.label_settings.font_color = ink if on else Color(1, 0.88, 0.66)
+			(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.62, 0.16, 0.12) if on else UI.GOLD
+		cont.focus_entered.connect(paint.bind(true))
+		cont.focus_exited.connect(paint.bind(false))
+		paint.call(false)
 	_new_btn = _tag(T.t("NUEVA PARTIDA"), _on_new, 1.0)
 	_tag(T.t("OPCIONES"), _on_options, -0.8)
 	_tag(T.t("CRÉDITOS"), _on_credits, 0.6)

@@ -8,7 +8,7 @@ const T = preload("res://scripts/i18n.gd")
 const PATH := "user://opciones.json"
 const INK := Color(0.14, 0.09, 0.2)
 const DEFAULTS := {
-	"volume": 0.8, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
+	"volume": 0.8, "effects": 1.0, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
 	"fullscreen": false, "vsync": true, "lang": "es", "quality": 2, "motion": true, "invert_y": false,
 }
 
@@ -27,12 +27,29 @@ func _ready() -> void:
 	add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), INK, 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
 	_opts = load_opts()
 	visibility_changed.connect(_on_visible)
+	_build()
+
+
+## Arma (o vuelve a armar, al restablecer) todos los controles de la hoja.
+func _build() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_ctl.clear()
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 5)
 	add_child(v)
+	var top := HBoxContainer.new()
+	v.add_child(top)
 	var title := UI.label(T.t("OPCIONES"), 26, INK, UI.display())
-	v.add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var reset := _small_btn(T.t("Restablecer"), Color(0.9, 0.85, 0.72))
+	reset.tooltip_text = T.t("Vuelve a los valores de fábrica (menos el idioma)")
+	reset.pressed.connect(_reset)
+	top.add_child(reset)
 	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
+	_slider(v, "effects", "Efectos", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
 	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
 	_slider(v, "sens", "Sensibilidad del mouse", 0.0008, 0.006, func(x): return "%.1f" % (x * 1000.0))
 	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
@@ -74,6 +91,37 @@ func _ready() -> void:
 		var ft := UI.label(T.t(footer), 15, Color(0.45, 0.3, 0.15), UI.display())
 		ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(ft)
+
+
+func _small_btn(text: String, bg: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = _fm()
+	b.add_theme_font_override("font", UI.display())
+	b.add_theme_font_size_override("font_size", 14)
+	var sb := UI.box(bg, INK, 2, 8, Vector2(10, 3))
+	var hv := sb.duplicate()
+	hv.bg_color = UI.GOLD.lightened(0.2)
+	for st in ["normal", "focus"]:
+		b.add_theme_stylebox_override(st, sb)
+	for st in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, hv)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, INK)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+## Todo a los valores de fábrica, menos el idioma (y la pantalla completa, que depende del equipo).
+func _reset() -> void:
+	var keep_lang = _opts.get("lang", "es")
+	var keep_fs = _opts.get("fullscreen", false)
+	_opts = DEFAULTS.duplicate()
+	_opts["lang"] = keep_lang
+	_opts["fullscreen"] = keep_fs
+	_store()
+	_build()
+	_on_visible()
 
 
 ## Con control conectado los controles toman el foco (para moverse con la cruceta).
@@ -197,11 +245,20 @@ static func load_opts() -> Dictionary:
 
 ## Bus de audio para la lluvia y la radio (se crea si no existe).
 static func ambience_bus() -> int:
-	var i := AudioServer.get_bus_index("Ambiente")
+	return _bus("Ambiente")
+
+
+## Bus de audio para los efectos (clics, monedas, campanita...).
+static func effects_bus() -> int:
+	return _bus("Efectos")
+
+
+static func _bus(bus_name: String) -> int:
+	var i := AudioServer.get_bus_index(bus_name)
 	if i == -1:
 		AudioServer.add_bus()
 		i = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, "Ambiente")
+		AudioServer.set_bus_name(i, bus_name)
 		AudioServer.set_bus_send(i, "Master")
 	return i
 
@@ -209,6 +266,7 @@ static func ambience_bus() -> int:
 static func apply(o: Dictionary) -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(o.get("volume", 0.8)), 0.0001)))
 	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
+	AudioServer.set_bus_volume_db(effects_bus(), linear_to_db(maxf(float(o.get("effects", 1.0)), 0.0001)))
 	GameState.mouse_sens = float(o.get("sens", 0.0025))
 	GameState.fov = float(o.get("fov", 75.0))
 	GameState.quality = int(o.get("quality", 2))

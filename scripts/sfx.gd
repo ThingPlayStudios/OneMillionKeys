@@ -9,8 +9,10 @@ var _last_play: Dictionary = {}
 
 
 func _ready() -> void:
+	var bus := AudioServer.get_bus_name(load("res://scripts/options_panel.gd").effects_bus())
 	for i in 10:
 		var p := AudioStreamPlayer.new()
+		p.bus = bus
 		add_child(p)
 		_players.append(p)
 	_streams["clink"] = _tone([2400.0, 3610.0, 5230.0], [0.5, 0.3, 0.15], 0.16, 38.0)

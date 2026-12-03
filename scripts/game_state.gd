@@ -148,7 +148,15 @@ static func summary() -> String:
 		return ""
 	var z: int = gs.unlocked - 1
 	var n: int = gs.total_sorted()
-	return load("res://scripts/i18n.gd").t("Entrega %d · %s / 1,000,000 llaves") % [z + 1, _fmt(n)]
+	var m := int(gs.play_time / 60.0)
+	var t := "%d h %02d min" % [m / 60, m % 60] if m >= 60 else "%d min" % m
+	return load("res://scripts/i18n.gd").t("Entrega %d · %s llaves · %s") % [z + 1, _fmt(n), t]
+
+
+## Avance de la partida guardada (0 a 1), para la barrita del botón Continuar.
+static func progress() -> float:
+	var gs = load_saved()
+	return 0.0 if gs == null else clampf(float(gs.total_sorted()) / 1000000.0, 0.0, 1.0)
 
 
 static func _fmt(n: int) -> String:
