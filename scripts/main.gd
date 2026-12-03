@@ -2056,7 +2056,7 @@ func gift_value() -> float:
 
 # ================================================================ pedidos de los vecinos
 
-const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Elena", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4"]
+const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Carmen", "El cartero", "Lupita la de la tiendita", "El padre Tomás", "Don Ernesto el del taller", "La señora del 4"]
 
 ## Pedido activo: {who, type, need, got, time, total, reward}. No se guarda: es cosa del momento.
 var order: Dictionary = {}
