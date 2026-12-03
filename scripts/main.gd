@@ -39,6 +39,8 @@ const TIPS := [
 	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
 	"Mantén Shift para correr: con cada entrega la trastienda queda más grande.",
 	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.",
+	"Los pedidos urgentes dan solo un minuto, pero pagan casi el doble.",
+	"¿Speedrun? En Opciones puedes prender un cronómetro en pantalla.",
 ]
 const BASE_SPEED := 4.2
 const MAX_COSMETIC := 40
