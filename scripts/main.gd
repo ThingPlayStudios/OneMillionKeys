@@ -73,8 +73,8 @@ func _ready() -> void:
 	rng.randomize()
 	T.from_cmdline()
 	selftest = OS.get_cmdline_user_args().has("--selftest")
-	no_save = selftest
-	if selftest:
+	no_save = selftest or OS.get_cmdline_user_args().has("--sim")
+	if no_save:
 		GameState.save_path = "user://selftest.json"  # nunca toca tu partida
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--savefile=") and OS.is_debug_build():
@@ -2076,6 +2076,9 @@ func _handle_cmdline() -> void:
 	if selftest:
 		await _selftest()
 		return
+	if OS.get_cmdline_user_args().has("--sim"):
+		_simulate()
+		return
 	var shot := ""
 	var pose := ""
 	var wait := 0.0
@@ -2234,6 +2237,66 @@ func _handle_cmdline() -> void:
 	get_viewport().get_texture().get_image().save_png(shot)
 	get_tree().quit()
 
+
+var _sim_t := 0.0
+
+
+## Simulación de una partida (--sim): un jugador que va y viene de la montaña y compra
+## siempre la mejora más barata que puede. Sirve para revisar el ritmo de las entregas.
+func _simulate() -> void:
+	overlay.visible = false
+	started = true
+	instant_delivery = true
+	_sim_t = 0.0
+	var last_unlock := gs.unlocked
+	var log := PackedStringArray()
+	log.append("tiempo   entrega  mejoras  mano  /min auto   dinero")
+	var report := func(tag: String):
+		log.append("%7s  %-7s  %7d  %4d  %9s  %s" % [_fmt_time(_sim_t), tag, up.owned.size(), hand_cap(), fmt(int(auto_rate())), fmt(int(gs.money))])
+	while _sim_t < 40.0 * 3600.0 and not gs.finished:
+		# un viaje: agarrar hasta llenar la mano, caminar al tablero, colgar y volver
+		var z := gs.unlocked - 1
+		while z > 0 and pile_remaining(z) <= 0:
+			z -= 1
+		var k := mini(hand_cap(), maxi(0, pile_remaining(z)))
+		var clicks := ceili(float(hand_cap()) / maxf(kpc(), 0.01))
+		var trip := clicks * grab_cooldown() + 2.0 * 11.0 / maxf(player.speed, 0.1) + 1.2
+		if not gs.pending_mystery.is_empty():
+			_open_chest(gs.pending_mystery.pop_front(), true)
+		if k > 0:
+			combo = k
+			gs.sorted_zone[z] = int(gs.sorted_zone[z]) + k
+			gs.money += k * pay_base() * rare_ev()
+			combo = 0
+			_after_sorted(z)
+		_tick_auto(trip)
+		_sim_t += trip
+		gs.play_time = _sim_t
+		# comprar: primero lo que cuesta Recuerdos, luego lo más barato en dinero
+		var bought := true
+		while bought:
+			bought = false
+			var best = null
+			for n in up.nodes:
+				if node_state(n) != UpgradePanel.BUY:
+					continue
+				if n["moneda"] == "Recuerdos":
+					best = n
+					break
+				if best == null or float(n["costo"]) < float(best["costo"]):
+					best = n
+			if best != null:
+				try_buy(int(best["id"]))
+				bought = true
+		if gs.unlocked != last_unlock:
+			last_unlock = gs.unlocked
+			report.call("#%d" % gs.unlocked)
+		if k == 0 and auto_rate() <= 0.0 and gs.pending_mystery.is_empty():
+			log.append("ATASCADO en la entrega %d" % gs.unlocked)
+			break
+	report.call("FIN" if gs.finished else "corte")
+	print("\n".join(log))
+	get_tree().quit()
 
 func _selftest() -> void:
 	overlay.visible = false
