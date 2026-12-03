@@ -1,0 +1,30 @@
+# Qué probar jugando
+
+Cosas hechas sin poder probarlas a mano (las pruebas automáticas pasan, pero falta sentirlas).
+
+## Con teclado y mouse
+- [ ] Correr con Shift: ¿se siente bien la velocidad (×1.65)? ¿marea el campo de visión?
+- [ ] Libreta: Q / E cambian de pestaña; B compra lo que alcance.
+- [ ] Foto con P: destello + polaroid; el botón FOTOS de la pausa abre la carpeta.
+- [ ] Opciones → «Cronómetro en pantalla» y «Mostrar FPS»: aparecen en la columna izquierda.
+- [ ] Pedidos: cada vecino dice para qué quiere las llaves; el agradecimiento cambia.
+- [ ] Candado: frases a la caricia 1 y 10.
+- [ ] Primer trueno: aparece el comentario de Candado bajo la mesa.
+
+## Con control (nunca probado)
+- [ ] Moverse, mirar, agarrar (A), correr (L3), libreta (Y), pausa (Start).
+- [ ] Las indicaciones dicen «A · …» en vez de «CLICK · …».
+- [ ] La ayuda de la esquina cambia a «Y libreta · START pausa» al conectar el control.
+- [ ] Libreta: LB / RB cambian de pestaña; X compra lo que alcance; B cierra.
+- [ ] Pausa: A seguir, X opciones, Select menú.
+
+## Demo (Next Fest)
+- [ ] Abrir con `--demo`: al llenar la entrega 2 sale «Fin de la demo» y no llega la entrega 3.
+- [ ] El menú dice «Demo · v0.4».
+
+## Mejoras de Oficio
+- [ ] Ganzúa: con una llave verde esperando, a los 5 min abre el baúl sola («lo abrió la ganzúa»).
+- [ ] Caja de música: las máquinas suben 5 %.
+
+## Inglés
+- [ ] Jugar un rato en inglés: menú con «A MILLION KEYS» bajo el logo, notas de Mateo, pedidos, final.
