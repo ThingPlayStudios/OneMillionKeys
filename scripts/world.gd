@@ -8,6 +8,7 @@ extends Node3D
 const Zones = preload("res://scripts/zones.gd")
 const UI = preload("res://scripts/ui.gd")
 const KF = preload("res://scripts/key_factory.gd")
+const CatScript = preload("res://scripts/cat.gd")
 
 const FRONT := 16.0
 const SHOP_DEPTH := 7.0
@@ -683,8 +684,23 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	var tz := cz
 	model("kaykit/table_low.gltf", Vector3(tx, 0, tz), 0.0, 0.8)
 	var th := model_size("kaykit/table_low.gltf", 0.8).y
-	model("furniture/radio.obj", Vector3(tx + 0.25, th, tz), 0.3, 0.55, false)
+	var radio_body := model("furniture/radio.obj", Vector3(tx + 0.25, th, tz), 0.3, 0.55, true)
+	radio_body.set_meta("kind", "radio")
 	radio_pos = Vector3(tx + 0.25, th + 0.15, tz)
+	# Candado, el gato de Mateo: duerme en el sofá y pasea entre sus lugares
+	var cat := CatScript.new()
+	cat.spots = [
+		Vector3(cx + 0.3, model_size("kaykit/couch_pillows.gltf").y * 0.47, zf - 1.05),
+		Vector3(cx - 0.6, 0.01, cz + 0.9),
+		Vector3(-half + 3.0, 0, zf - 3.0),
+		Vector3(R * 0.5 + 1.5, 0, pz + R + 2.0),
+		Vector3(-R * 0.7 - 2.0, 0, pz + R * 0.5 + 1.5),
+	]
+	cat.avoid_center = Vector3(0, 0, pz)
+	cat.avoid_radius = R + 0.8
+	_target.add_child(cat)
+	cat.place(cat.spots[0])
+	cat.rotation.y = 1.2
 	_mesh(_cyl_mesh(0.045, 0.04, 0.09, 12), Vector3(tx - 0.3, th + 0.045, tz + 0.15), mat(Color(0.95, 0.95, 0.92), 0.4))
 	_mesh(_cyl_mesh(0.04, 0.04, 0.005, 12), Vector3(tx - 0.3, th + 0.088, tz + 0.15), mat(Color(0.25, 0.14, 0.07), 0.2))
 	# tele vieja sobre un mueble, mirando al sillón

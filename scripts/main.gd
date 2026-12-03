@@ -17,6 +17,7 @@ const World = preload("res://scripts/world.gd")
 const UI = preload("res://scripts/ui.gd")
 const Machines = preload("res://scripts/machines.gd")
 const Ambience = preload("res://scripts/ambience.gd")
+const MenuScript = preload("res://scripts/menu.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -278,11 +279,13 @@ func _setup_ambience() -> void:
 		_rain = AudioStreamPlayer.new()
 		_rain.stream = Ambience.rain()
 		_rain.volume_db = -17.0
+		_rain.bus = AudioServer.get_bus_name(MenuScript.ambience_bus())
 		add_child(_rain)
 		_rain.play()
 		_radio = AudioStreamPlayer3D.new()
 		_radio.stream = Ambience.radio()
 		_radio.volume_db = -4.0
+		_radio.bus = _rain.bus
 		_radio.unit_size = 4.0
 		_radio.max_distance = 45.0
 		_radio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
@@ -958,6 +961,11 @@ func _process(delta: float) -> void:
 			_set_hint("CLICK · AGARRAR LLAVES", UI.GOLD)
 		else:
 			_set_hint("MANOS LLENAS · VE A UN TABLERO", Color(1, 0.5, 0.4))
+	elif t["kind"] == "cat":
+		var cat = t["node"].get_parent()
+		_set_hint("Candado ronronea…" if cat.purring() else "CLICK · ACARICIAR A CANDADO", Color(1.0, 0.75, 0.45))
+	elif t["kind"] == "radio":
+		_set_hint("CLICK · %s LA RADIO DE MATEO" % ("PRENDER" if _radio == null or _radio.stream_paused else "APAGAR"), UI.CREAM)
 	elif t["kind"] == "final":
 		_set_hint("La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
 	else:
@@ -1014,7 +1022,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_M:
 			if paused or ending:
 				_back_to_menu()
-		KEY_F9:
+		KEY_F9 when OS.is_debug_build():
 			gs.money += 500.0 + gs.money
 			_toast("(debug) dinero x2 +$500")
 
@@ -1049,6 +1057,19 @@ func _interact() -> void:
 			_hang(t["node"].get_meta("board"))
 		"final":
 			_toast("Está cerrada. La última mejora de Oficio la abre.")
+		"cat":
+			var cat = t["node"].get_parent()
+			if not cat.purring():
+				cat.pet()
+				sfx.play("purr")
+				player.hand_punch()
+				_burst(cat.global_position + Vector3(0, 0.6, 0), [Color(1.0, 0.45, 0.55), Color(1.0, 0.75, 0.8)], 10, 1.6, 0.9)
+				_float_text(cat.global_position + Vector3(0, 0.9, 0), "♥", Color(1.0, 0.5, 0.6), 90)
+		"radio":
+			if _radio != null:
+				_radio.stream_paused = not _radio.stream_paused
+				sfx.play("switch")
+				_toast("La radio de Mateo: %s" % ("apagada" if _radio.stream_paused else "«Radio Cerrajera, 1974»"))
 
 
 func _grab(p: Pile) -> void:

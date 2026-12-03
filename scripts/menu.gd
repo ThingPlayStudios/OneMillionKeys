@@ -12,6 +12,7 @@ var _new_btn: Button
 var _confirm_new := false
 var _options: PanelContainer
 var _vol: HSlider
+var _amb: HSlider
 var _sens: HSlider
 var _full: CheckButton
 
@@ -153,7 +154,8 @@ func _build_options() -> void:
 	title.add_theme_font_override("font", UI.display())
 	title.add_theme_color_override("font_color", Color(0.14, 0.09, 0.2))
 	v.add_child(title)
-	_vol = _slider(v, "Volumen", 0.0, 1.0, _opt_get("volume", 0.8))
+	_vol = _slider(v, "Volumen general", 0.0, 1.0, _opt_get("volume", 0.8))
+	_amb = _slider(v, "Lluvia y radio", 0.0, 1.0, _opt_get("ambience", 0.8))
 	_sens = _slider(v, "Sensibilidad del mouse", 0.0008, 0.006, _opt_get("sens", 0.0025))
 	_full = CheckButton.new()
 	_full.text = "Pantalla completa"
@@ -162,6 +164,7 @@ func _build_options() -> void:
 	_full.button_pressed = bool(_opt_get("fullscreen", false))
 	v.add_child(_full)
 	_vol.value_changed.connect(func(_x): _save_options())
+	_amb.value_changed.connect(func(_x): _save_options())
 	_sens.value_changed.connect(func(_x): _save_options())
 	_full.toggled.connect(func(_x): _save_options())
 
@@ -197,15 +200,27 @@ func _load_options() -> void:
 
 
 func _save_options() -> void:
-	_opts = {"volume": _vol.value, "sens": _sens.value, "fullscreen": _full.button_pressed}
+	_opts = {"volume": _vol.value, "ambience": _amb.value, "sens": _sens.value, "fullscreen": _full.button_pressed}
 	var f := FileAccess.open(OPTIONS_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(_opts))
 	apply_options(_opts)
 
 
+## Bus de audio para la lluvia y la radio (se crea si no existe).
+static func ambience_bus() -> int:
+	var i := AudioServer.get_bus_index("Ambiente")
+	if i == -1:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "Ambiente")
+		AudioServer.set_bus_send(i, "Master")
+	return i
+
+
 static func apply_options(o: Dictionary) -> void:
 	var vol := float(o.get("volume", 0.8))
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(vol, 0.0001)))
+	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
 	GameState.mouse_sens = float(o.get("sens", 0.0025))
 	if DisplayServer.get_name() != "headless":
 		var fs := bool(o.get("fullscreen", false))
