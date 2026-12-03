@@ -6,6 +6,7 @@ signal filled(board)
 
 const KF = preload("res://scripts/key_factory.gd")
 const UI = preload("res://scripts/ui.gd")
+const T = preload("res://scripts/i18n.gd")
 const COLS := 16
 const ROWS := 6
 const CAP := COLS * ROWS
@@ -112,7 +113,7 @@ func _ready() -> void:
 	sample.material_override = KF.solid_material(type_idx)
 	sample.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2).scaled(Vector3.ONE * 1.1), Vector3(-0.98, 2.98, 0.07))
 	_panel.add_child(sample)
-	_name = _label3d(KF.type_name(type_idx).to_upper(), 76, UI.CREAM, Vector3(0.12, 2.98, 0.05), UI.display())
+	_name = _label3d(T.t(KF.type_name(type_idx)).to_upper(), 76, UI.CREAM, Vector3(0.12, 2.98, 0.05), UI.display())
 	_panel.add_child(_name)
 
 	# Barra de progreso y contador
@@ -195,7 +196,7 @@ func _ready() -> void:
 	for sx in [-(W + 0.5) / 2.0, (W + 0.5) / 2.0]:
 		_add_box(Vector3(0.07, 0.014, 1.7), Vector3(sx, 0.009, 1.05), stripe)
 	_add_box(Vector3(W + 0.57, 0.014, 0.07), Vector3(0, 0.009, 1.9), stripe)
-	var floor_lbl := _label3d(KF.type_name(type_idx).to_upper(), 120, Color(0.95, 0.92, 0.82), Vector3(0, 0.02, 1.3), UI.display())
+	var floor_lbl := _label3d(T.t(KF.type_name(type_idx)).to_upper(), 120, Color(0.95, 0.92, 0.82), Vector3(0, 0.02, 1.3), UI.display())
 	floor_lbl.rotation = Vector3(-PI / 2.0, 0, 0)
 	floor_lbl.outline_size = 0
 	floor_lbl.modulate.a = 0.75

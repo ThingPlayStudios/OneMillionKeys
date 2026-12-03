@@ -4,17 +4,23 @@ extends PanelContainer
 
 const GameState = preload("res://scripts/game_state.gd")
 const UI = preload("res://scripts/ui.gd")
+const T = preload("res://scripts/i18n.gd")
 const PATH := "user://opciones.json"
 const INK := Color(0.14, 0.09, 0.2)
 const DEFAULTS := {
 	"volume": 0.8, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
-	"fullscreen": false, "vsync": true,
+	"fullscreen": false, "vsync": true, "lang": "es",
 }
+
+## Avisa al menú cuando cambia el idioma (para volver a armar los textos).
+signal lang_changed
 
 var _opts: Dictionary = {}
 var _ctl: Dictionary = {}
 ## Texto chico al pie (por ejemplo, cómo volver a la pausa).
 var footer := ""
+## El idioma solo se cambia desde el menú principal.
+var allow_lang := true
 
 
 func _ready() -> void:
@@ -23,7 +29,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)
-	var title := UI.label("OPCIONES", 26, INK, UI.display())
+	var title := UI.label(T.t("OPCIONES"), 26, INK, UI.display())
 	v.add_child(title)
 	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
 	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
@@ -31,8 +37,37 @@ func _ready() -> void:
 	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
 	_check(v, "fullscreen", "Pantalla completa")
 	_check(v, "vsync", "Sincronización vertical (VSync)")
+	if allow_lang:
+		var lr := HBoxContainer.new()
+		lr.add_theme_constant_override("separation", 8)
+		v.add_child(lr)
+		var ll := UI.label(T.t("Idioma"), 18, INK, UI.body())
+		ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lr.add_child(ll)
+		for code in T.LANGS:
+			var b := Button.new()
+			b.text = T.LANG_NAMES[code]
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_override("font", UI.display())
+			b.add_theme_font_size_override("font_size", 16)
+			var on: bool = _opts["lang"] == code
+			var sb := UI.box(UI.GOLD if on else Color(0.9, 0.85, 0.72), INK, 2, 8, Vector2(12, 4))
+			var hv := sb.duplicate()
+			hv.bg_color = UI.GOLD.lightened(0.2)
+			for st in ["normal", "focus"]:
+				b.add_theme_stylebox_override(st, sb)
+			for st in ["hover", "pressed", "hover_pressed"]:
+				b.add_theme_stylebox_override(st, hv)
+			for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+				b.add_theme_color_override(k, INK)
+			b.pressed.connect(func():
+				if _opts["lang"] != code:
+					_opts["lang"] = code
+					_store()
+					lang_changed.emit())
+			lr.add_child(b)
 	if footer != "":
-		var ft := UI.label(footer, 15, Color(0.45, 0.3, 0.15), UI.display())
+		var ft := UI.label(T.t(footer), 15, Color(0.45, 0.3, 0.15), UI.display())
 		ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(ft)
 
@@ -40,7 +75,7 @@ func _ready() -> void:
 func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt: Callable) -> void:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
-	var l := UI.label(label, 18, INK, UI.body())
+	var l := UI.label(T.t(label), 18, INK, UI.body())
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	var val := UI.label("", 16, Color(0.62, 0.16, 0.12), UI.display())
@@ -66,7 +101,7 @@ func _slider(parent: Node, key: String, label: String, lo: float, hi: float, fmt
 
 func _check(parent: Node, key: String, label: String) -> void:
 	var c := CheckButton.new()
-	c.text = label
+	c.text = T.t(label)
 	c.focus_mode = Control.FOCUS_NONE
 	c.add_theme_font_override("font", UI.body())
 	c.add_theme_font_size_override("font_size", 18)
@@ -122,6 +157,8 @@ static func apply(o: Dictionary) -> void:
 	AudioServer.set_bus_volume_db(ambience_bus(), linear_to_db(maxf(float(o.get("ambience", 0.8)), 0.0001)))
 	GameState.mouse_sens = float(o.get("sens", 0.0025))
 	GameState.fov = float(o.get("fov", 75.0))
+	T.lang = str(o.get("lang", "es"))
+	T.from_cmdline()
 	if DisplayServer.get_name() == "headless":
 		return
 	var fs := bool(o.get("fullscreen", false))

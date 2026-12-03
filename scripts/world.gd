@@ -8,6 +8,7 @@ extends Node3D
 const Zones = preload("res://scripts/zones.gd")
 const UI = preload("res://scripts/ui.gd")
 const KF = preload("res://scripts/key_factory.gd")
+const T = preload("res://scripts/i18n.gd")
 const CatScript = preload("res://scripts/cat.gd")
 
 const FRONT := 16.0
@@ -164,7 +165,7 @@ func mm_boxes(size: Vector3, xforms: Array, colors: Array = [], rough := 0.85, m
 
 func sign_label(text: String, pos: Vector3, size := 96, col := UI.GOLD, rot_y := 0.0) -> Label3D:
 	var l := Label3D.new()
-	l.text = text
+	l.text = T.t(text)
 	l.font = UI.display()
 	l.font_size = size
 	l.pixel_size = 0.006
@@ -357,7 +358,7 @@ func _build_segment(i: int) -> void:
 	deco(Vector3(7.3, 1.05, 0.14), Vector3(0, sy, zf - 2.25 - 0.2), mat(Color(0.62, 0.38, 0.2)))
 	for cx in [-3.0, 3.0]:
 		deco(Vector3(0.03, hw - sy - 0.6, 0.03), Vector3(cx, (hw + sy + 0.6) / 2.0, zf - 2.45), mat(Color(0.15, 0.15, 0.15)))
-	sign_label("LA TRASTIENDA · %s" % Zones.zone_name(i).to_upper(), Vector3(0, sy, zf - 2.25 - 0.2 + 0.09), 80, UI.CREAM)
+	sign_label(T.t("LA TRASTIENDA · %s") % T.t(Zones.zone_name(i)).to_upper(), Vector3(0, sy, zf - 2.25 - 0.2 + 0.09), 80, UI.CREAM)
 	if not OS.get_cmdline_user_args().has("--nodecor"):
 		_decorate(i, half, hw, pk, zf, zb, pz, pdim.x)
 		var frng := RandomNumberGenerator.new()
@@ -957,7 +958,7 @@ func _moving_boxes(p: Vector3, rng: RandomNumberGenerator) -> void:
 		var b := model(path, pos, rng.randf_range(-0.2, 0.2), 1.5)
 		var s := Vector3(bsz.x, 0, bsz.z)
 		var lbl := Label3D.new()
-		lbl.text = labels[k % labels.size()]
+		lbl.text = T.t(labels[k % labels.size()])
 		lbl.font = UI.display()
 		lbl.font_size = 48
 		lbl.pixel_size = 0.0022
@@ -1299,7 +1300,7 @@ func _build_front_and_shop() -> void:
 		door.add_child(knob)
 	deco(Vector3(0.9, 0.3, 0.02), Vector3(0, 0.55, 0.05), mat(Color(0.95, 0.92, 0.82)), Vector3.ZERO, door)
 	var priv := Label3D.new()
-	priv.text = "PRIVADO"
+	priv.text = T.t("PRIVADO")
 	priv.font = UI.display()
 	priv.font_size = 64
 	priv.pixel_size = 0.003

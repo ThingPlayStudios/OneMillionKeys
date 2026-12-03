@@ -5,6 +5,7 @@ extends Control
 signal buy_requested(id: int)
 
 const UI = preload("res://scripts/ui.gd")
+const T = preload("res://scripts/i18n.gd")
 
 enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 
@@ -76,9 +77,9 @@ func build(game_ref, up_ref) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	v.add_child(head)
-	var title := UI.label("LA LIBRETA DE MATEO", 38, UI.INK, UI.display())
+	var title := UI.label(T.t("LA LIBRETA DE MATEO"), 38, UI.INK, UI.display())
 	head.add_child(title)
-	var sub := UI.label("mejoras", 22, Color(0.7, 0.3, 0.18), UI.display())
+	var sub := UI.label(T.t("mejoras"), 22, Color(0.7, 0.3, 0.18), UI.display())
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(sub)
 	var spacer := Control.new()
@@ -130,7 +131,7 @@ func refresh() -> void:
 		_tabs.add_child(_tab(b))
 	_tabs.add_child(_tab(LOGROS))
 	_tabs.add_child(_tab(NUMEROS))
-	_desc.text = BRANCH_DESC.get(branch, "")
+	_desc.text = T.t(BRANCH_DESC.get(branch, ""))
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -159,12 +160,12 @@ func refresh() -> void:
 	if owned_n > 0:
 		var names := PackedStringArray()
 		for n in groups[OWNED].slice(-8):
-			names.append(n["nombre"])
-		var l := UI.label("✓ %d compradas en esta rama — últimas: %s" % [owned_n, ", ".join(names)], 16, Color(0.2, 0.45, 0.25))
+			names.append(T.t(n["nombre"]))
+		var l := UI.label(T.t("✓ %d compradas en esta rama — últimas: %s") % [owned_n, ", ".join(names)], 16, Color(0.2, 0.45, 0.25))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_after.add_child(l)
 	if shown == 0 and owned_n == 0:
-		_after.add_child(UI.label("Esta rama llega con una entrega más adelante.", 18, INK_SOFT))
+		_after.add_child(UI.label(T.t("Esta rama llega con una entrega más adelante."), 18, INK_SOFT))
 
 
 func _fill_achievements() -> void:
@@ -185,8 +186,8 @@ func _fill_achievements() -> void:
 		var tv := VBoxContainer.new()
 		tv.add_theme_constant_override("separation", 0)
 		h.add_child(tv)
-		tv.add_child(UI.label(str(a["name"]), 19, UI.INK if has else Color(0.45, 0.4, 0.36), UI.display()))
-		tv.add_child(UI.label(str(a["desc"]), 15, INK_SOFT))
+		tv.add_child(UI.label(T.t(str(a["name"])), 19, UI.INK if has else Color(0.45, 0.4, 0.36), UI.display()))
+		tv.add_child(UI.label(T.t(str(a["desc"])), 15, INK_SOFT))
 		_rows.add_child(p)
 
 
@@ -200,7 +201,7 @@ func _fill_numbers() -> void:
 		["Mejor racha", "x%d" % gs.stat("best_combo"), "llaves seguidas sin parar"],
 		["Tableros llenos", game.fmt(gs.stat("boards")), "colgados hasta el último clavo"],
 		["Mejoras", "%d" % game.up.owned.size(), "apuntadas en la libreta"],
-		["Recuerdos", "%d" % gs.recuerdos, "baúles abiertos: %d" % gs.chest_note_idx],
+		["Recuerdos", "%d" % gs.recuerdos, T.t("baúles abiertos: %d") % gs.chest_note_idx],
 		["Equivocaciones", game.fmt(gs.stat("wrong")), "llaves en el tablero que no era"],
 		["Caricias a Candado", game.fmt(gs.stat("pets")), "y ni una mordida"],
 		["Regalos de Candado", game.fmt(gs.stat("gifts")), "llaves perdidas que te trajo"],
@@ -217,8 +218,8 @@ func _fill_numbers() -> void:
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.add_theme_constant_override("separation", 0)
 		h.add_child(tv)
-		tv.add_child(UI.label(str(r[0]), 17, UI.INK, UI.display()))
-		tv.add_child(UI.label(str(r[2]), 14, INK_SOFT))
+		tv.add_child(UI.label(T.t(str(r[0])), 17, UI.INK, UI.display()))
+		tv.add_child(UI.label(T.t(str(r[2])), 14, INK_SOFT))
 		var big := UI.label(str(r[1]), 26, Color(0.62, 0.3, 0.05), UI.display())
 		big.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(big)
@@ -230,14 +231,14 @@ func _tab(b: String) -> Button:
 	var buyable := 0
 	var col: Color = BRANCH_COLORS[b]
 	if b == NUMEROS:
-		bt.text = "✎ Números"
+		bt.text = "✎ " + T.t("Números")
 	elif b == LOGROS:
-		bt.text = "🏆 Logros  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
+		bt.text = "🏆 " + T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
 		for n in up.in_branch(b):
 			if game.node_state(n) == BUY:
 				buyable += 1
-		bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], b, up.owned_in_branch(b), up.in_branch(b).size()]
+		bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], T.t(b), up.owned_in_branch(b), up.in_branch(b).size()]
 	if buyable > 0:
 		bt.text += "  ●%d" % buyable
 	var sel := b == branch
@@ -292,12 +293,12 @@ func _card(n: Dictionary, st: int) -> Control:
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 0)
 	h.add_child(tv)
-	var nl := UI.label(("★ " if n["estrella"] else "") + str(n["nombre"]), 19, Color(0.62, 0.3, 0.05) if n["estrella"] else UI.INK, UI.display())
+	var nl := UI.label(("★ " if n["estrella"] else "") + T.t(str(n["nombre"])), 19, Color(0.62, 0.3, 0.05) if n["estrella"] else UI.INK, UI.display())
 	tv.add_child(nl)
-	var el := UI.label(str(n["efecto"]), 15, INK_SOFT)
+	var el := UI.label(T.t(str(n["efecto"])), 15, INK_SOFT)
 	el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tv.add_child(el)
-	var zl := UI.label("Entrega %d" % int(n["zona"]), 12, col.darkened(0.25), UI.display())
+	var zl := UI.label(T.t("Entrega %d") % int(n["zona"]), 12, col.darkened(0.25), UI.display())
 	tv.add_child(zl)
 
 	var b := Button.new()
@@ -307,19 +308,19 @@ func _card(n: Dictionary, st: int) -> Control:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	match st:
 		BUY:
-			b.text = "Comprar\n" + game.cost_text(n)
+			b.text = T.t("Comprar") + "\n" + game.cost_text(n)
 			b.pressed.connect(func(): buy_requested.emit(int(n["id"])))
 		POOR:
-			b.text = "Faltan\n" + game.cost_text(n)
+			b.text = T.t("Faltan") + "\n" + game.cost_text(n)
 			b.disabled = true
 		REQ:
-			b.text = "Antes: " + str(n["requiere"])
+			b.text = T.t("Antes: ") + T.t(str(n["requiere"]))
 			b.disabled = true
 		ZONE:
-			b.text = "Llega en la\nentrega %d" % int(n["zona"])
+			b.text = T.t("Llega en la\nentrega %d") % int(n["zona"])
 			b.disabled = true
 		GOAL:
-			b.text = "Termina las\nentregas 1–5"
+			b.text = T.t("Termina las\nentregas 1–5")
 			b.disabled = true
 	b.custom_minimum_size.x = 150
 	b.clip_text = st == REQ

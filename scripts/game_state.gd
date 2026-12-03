@@ -142,7 +142,7 @@ static func summary() -> String:
 		return ""
 	var z: int = gs.unlocked - 1
 	var n: int = gs.total_sorted()
-	return "Entrega %d · %s / 1,000,000 llaves" % [z + 1, _fmt(n)]
+	return load("res://scripts/i18n.gd").t("Entrega %d · %s / 1,000,000 llaves") % [z + 1, _fmt(n)]
 
 
 static func _fmt(n: int) -> String:

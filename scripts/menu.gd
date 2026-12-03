@@ -5,6 +5,7 @@ const GameState = preload("res://scripts/game_state.gd")
 const UI = preload("res://scripts/ui.gd")
 const Sfx = preload("res://scripts/sfx.gd")
 const OptionsPanel = preload("res://scripts/options_panel.gd")
+const T = preload("res://scripts/i18n.gd")
 
 var sfx: Sfx
 var _buttons: VBoxContainer
@@ -58,7 +59,7 @@ func _ready() -> void:
 
 	var has_save := GameState.has_save()
 	if has_save:
-		var cont := _tag("CONTINUAR\n", _on_continue, -1.2)
+		var cont := _tag(T.t("CONTINUAR") + "\n", _on_continue, -1.2)
 		var sub := Label.new()
 		sub.text = GameState.summary()
 		sub.add_theme_font_size_override("font_size", 15)
@@ -69,10 +70,10 @@ func _ready() -> void:
 		cont.add_child(sub)
 		cont.custom_minimum_size.y = 84
 		cont.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_new_btn = _tag("NUEVA PARTIDA", _on_new, 1.0)
-	_tag("OPCIONES", _on_options, -0.8)
-	_tag("CRÉDITOS", _on_credits, 0.6)
-	_tag("SALIR", _on_quit, -1.0)
+	_new_btn = _tag(T.t("NUEVA PARTIDA"), _on_new, 1.0)
+	_tag(T.t("OPCIONES"), _on_options, -0.8)
+	_tag(T.t("CRÉDITOS"), _on_credits, 0.6)
+	_tag(T.t("SALIR"), _on_quit, -1.0)
 	(_buttons.get_child(0) as Button).grab_focus()
 
 	var ver := Label.new()
@@ -110,7 +111,7 @@ func _on_continue() -> void:
 func _on_new() -> void:
 	if GameState.has_save() and not _confirm_new:
 		_confirm_new = true
-		_new_btn.text = "¿SEGURO? SE BORRA TU PARTIDA"
+		_new_btn.text = T.t("¿SEGURO? SE BORRA TU PARTIDA")
 		sfx.play("error", 1.2, -6.0)
 		return
 	sfx.play("buy")
@@ -157,7 +158,7 @@ func _build_credits() -> void:
 	_credits.add_child(v)
 	var ink := Color(0.14, 0.09, 0.2)
 	var title := Label.new()
-	title.text = "CRÉDITOS"
+	title.text = T.t("CRÉDITOS")
 	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_font_override("font", UI.display())
 	title.add_theme_color_override("font_color", ink)
@@ -173,19 +174,19 @@ func _build_credits() -> void:
 	]
 	for r in rows:
 		var h := Label.new()
-		h.text = String(r[0]).to_upper()
+		h.text = T.t(String(r[0])).to_upper()
 		h.add_theme_font_override("font", UI.display())
 		h.add_theme_font_size_override("font_size", 15)
 		h.add_theme_color_override("font_color", Color(0.62, 0.16, 0.12))
 		v.add_child(h)
 		var b := Label.new()
-		b.text = r[1]
+		b.text = T.t(r[1])
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", ink)
 		v.add_child(b)
 	var bye := Label.new()
-	bye.text = "Gracias por ordenar las llaves de Mateo."
+	bye.text = T.t("Gracias por ordenar las llaves de Mateo.")
 	bye.add_theme_font_size_override("font_size", 17)
 	bye.add_theme_color_override("font_color", Color(0.45, 0.3, 0.15))
 	bye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -200,6 +201,7 @@ func _on_quit() -> void:
 
 func _build_options() -> void:
 	_options = OptionsPanel.new()
+	_options.lang_changed.connect(func(): get_tree().reload_current_scene())
 	_options.position = Vector2(520, 300)
 	_options.rotation = deg_to_rad(-0.6)
 	_options.visible = false

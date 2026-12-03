@@ -18,6 +18,7 @@ const UI = preload("res://scripts/ui.gd")
 const Machines = preload("res://scripts/machines.gd")
 const Ambience = preload("res://scripts/ambience.gd")
 const MenuScript = preload("res://scripts/menu.gd")
+const T = preload("res://scripts/i18n.gd")
 const OptionsPanel = preload("res://scripts/options_panel.gd")
 const Achievements = preload("res://scripts/achievements.gd")
 
@@ -69,6 +70,7 @@ var no_save := false
 
 func _ready() -> void:
 	rng.randomize()
+	T.from_cmdline()
 	selftest = OS.get_cmdline_user_args().has("--selftest")
 	no_save = selftest
 	if selftest:
@@ -210,12 +212,12 @@ func _can_afford(n: Dictionary) -> bool:
 
 func cost_text(n: Dictionary) -> String:
 	if n["moneda"] == "Recuerdos":
-		return "◆ %d Recuerdo%s" % [int(n["costo"]), "" if int(n["costo"]) == 1 else "s"]
+		return "◆ %d " % int(n["costo"]) + T.t("Recuerdo" if int(n["costo"]) == 1 else "Recuerdos")
 	return "$" + fmt(int(n["costo"]))
 
 
 func stats_text() -> String:
-	return "A mano: %s llaves por clic · Capacidad %d · Máquinas: %s llaves/min · Pago: $%.2f por llave · Dinero: $%s · Recuerdos: %d" % [
+	return T.t("A mano: %s llaves por clic · Capacidad %d · Máquinas: %s llaves/min · Pago: $%.2f por llave · Dinero: $%s · Recuerdos: %d") % [
 		_fmt_f(kpc()), hand_cap(), fmt(int(auto_rate())), (1.0 + float(st["pay"])) * rare_ev(), fmt(int(gs.money)), gs.recuerdos]
 
 
@@ -233,7 +235,7 @@ func try_buy(id: int) -> void:
 	gs.owned.append(id)
 	_recalc()
 	sfx.play("buy", rng.randf_range(0.95, 1.08))
-	_toast("Compraste: %s" % n["nombre"])
+	_toast(T.t("Compraste: %s") % T.t(n["nombre"]))
 	if n["tipo"] == "goal":
 		_finish_game()
 	if panel.visible:
@@ -430,13 +432,13 @@ func _new_delivery(animate: bool) -> void:
 	fade.add_child(cc)
 	var v := VBoxContainer.new()
 	cc.add_child(v)
-	var t1 := UI.label("LLEGÓ OTRA ENTREGA", 26, UI.CREAM, UI.display(), 6)
+	var t1 := UI.label(T.t("LLEGÓ OTRA ENTREGA"), 26, UI.CREAM, UI.display(), 6)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t1)
-	var t2 := UI.label(Zones.zone_name(stage()).to_upper(), 54, UI.GOLD, UI.display(), 10)
+	var t2 := UI.label(T.t(Zones.zone_name(stage())).to_upper(), 54, UI.GOLD, UI.display(), 10)
 	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t2)
-	var t3 := UI.label("+%s llaves" % fmt(Zones.size(stage())), 22, UI.CREAM, UI.numbers(), 6)
+	var t3 := UI.label(T.t("+%s llaves") % fmt(Zones.size(stage())), 22, UI.CREAM, UI.numbers(), 6)
 	t3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t3)
 	v.modulate.a = 0.0
@@ -560,7 +562,7 @@ func _build_hud() -> void:
 	counter_label = UI.label("1,000,000", 60, UI.GOLD, UI.numbers(), 10)
 	counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(counter_label)
-	var cap := UI.label("LLAVES POR ORDENAR", 15, UI.CREAM, UI.display())
+	var cap := UI.label(T.t("LLAVES POR ORDENAR"), 15, UI.CREAM, UI.display())
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(cap)
 	zone_bar = ProgressBar.new()
@@ -629,7 +631,7 @@ func _build_hud() -> void:
 	cap_pill = UI.pill("", 18, UI.CREAM, PILL_BG)
 	hand_row.add_child(cap_pill)
 
-	var help := UI.label("TAB mejoras   ·   ESC pausa", 14, Color(1, 1, 1, 0.7), UI.display(), 4)
+	var help := UI.label(T.t("TAB libreta   ·   ESC pausa"), 14, Color(1, 1, 1, 0.7), UI.display(), 4)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	help.offset_left = -440
 	help.offset_top = -34
@@ -701,7 +703,8 @@ func _build_hud() -> void:
 	ov.add_child(overlay_hint)
 	overlay_card = card
 	opts_panel = OptionsPanel.new()
-	opts_panel.footer = "O o ESC: VOLVER A LA PAUSA"
+	opts_panel.allow_lang = false
+	opts_panel.footer = T.t("O o ESC: VOLVER A LA PAUSA")
 	opts_panel.visible = false
 	root.add_child(opts_panel)
 
@@ -717,23 +720,23 @@ func _overlay(title: String, body: String, hint: String) -> void:
 func _show_intro() -> void:
 	var body := ""
 	if gs.total_sorted() == 0:
-		body = "«" + Zones.ZONE_NOTES[0] + "»\n—M.\n\n"
+		body = "«" + T.t(Zones.ZONE_NOTES[0]) + "»\n—M.\n\n"
 	else:
-		body = "Bienvenido de vuelta. Quedan %s llaves.\n\n" % fmt(Zones.TOTAL - gs.total_sorted())
+		body = T.t("Bienvenido de vuelta. Quedan %s llaves.\n\n") % fmt(Zones.TOTAL - gs.total_sorted())
 		if not offline_info.is_empty():
-			body = "Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n" % [
+			body = T.t("Mientras no estabas (%s), las máquinas de Mateo\nordenaron %s llaves y te dejaron $%s en la caja.\n\n") % [
 				_fmt_time(offline_info["away"]), fmt(offline_info["keys"]), fmt(int(offline_info["money"]))] + body
-	body += "WASD moverse · Mouse mirar · Click agarrar / colgar (mantén para seguir agarrando)\nTab libreta de mejoras · Esc pausa y opciones"
-	_overlay("LA TRASTIENDA", body, "HAZ CLICK PARA EMPEZAR")
+	body += T.t("WASD moverse · Mouse mirar · Click agarrar / colgar (mantén para seguir agarrando)\nTab libreta de mejoras · Esc pausa y opciones")
+	_overlay(T.t("LA TRASTIENDA"), body, T.t("HAZ CLICK PARA EMPEZAR"))
 
 
 func _show_pause() -> void:
 	paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var done := gs.total_sorted()
-	var body := "Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos." % [
+	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	_overlay("PAUSA", body, "CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ")
+	_overlay(T.t("PAUSA"), body, T.t("CLICK PARA SEGUIR  ·  O: OPCIONES  ·  M: MENÚ"))
 
 
 func _finish_game() -> void:
@@ -750,8 +753,8 @@ func _finish_game() -> void:
 	await _ending_walk()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
-	_overlay("LA PUERTA DEL FONDO", Zones.ENDING + "\n\nTiempo de juego: %s  ·  Logros: %d/%d" % [
-		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], "C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ")
+	_overlay(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING) + T.t("\n\nTiempo de juego: %s  ·  Logros: %d/%d") % [
+		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], T.t("C: SEGUIR EN LA TRASTIENDA  ·  M: VOLVER AL MENÚ"))
 
 
 ## Cinemática final: la puerta se abre sola, se prende la luz del cuartito y entras despacio.
@@ -793,12 +796,12 @@ func _keep_playing() -> void:
 	_end_hidden.clear()
 	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_toast("La trastienda sigue aquí. Quedan %s llaves." % fmt(Zones.TOTAL - gs.total_sorted()))
+	_toast(T.t("La trastienda sigue aquí. Quedan %s llaves.") % fmt(Zones.TOTAL - gs.total_sorted()))
 
 
 func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
-	note_title.text = title
-	note_label.text = text + ("\n—M." if sign_mateo else "")
+	note_title.text = T.t(title)
+	note_label.text = T.t(text) + ("\n—M." if sign_mateo else "")
 	sfx.play("note")
 	if _note_tween:
 		_note_tween.kill()
@@ -838,23 +841,23 @@ func _update_hud() -> void:
 		var b := Zones.unlock_at(gs.unlocked)
 		pct = clampf(100.0 * float(total - a) / float(b - a), 0.0, 100.0)
 		var need := b - total
-		next = "   ·   próxima entrega en %s" % fmt(need) if need > 0 else ""
+		next = T.t("   ·   próxima entrega en %s") % fmt(need) if need > 0 else ""
 	zone_bar.value = pct
-	zone_label.text = "Entrega %d · %s%s" % [z + 1, Zones.zone_name(z), next]
+	zone_label.text = T.t("Entrega %d · %s%s") % [z + 1, T.t(Zones.zone_name(z)), next]
 	_set_pill(money_pill, "$ " + fmt(int(gs.money)))
-	_set_pill(rec_pill, "◆ %d RECUERDO%s" % [gs.recuerdos, "" if gs.recuerdos == 1 else "S"])
+	_set_pill(rec_pill, "◆ %d " % gs.recuerdos + T.t("RECUERDO" if gs.recuerdos == 1 else "RECUERDOS"))
 	var cm := combo_mult()
-	_set_pill(combo_pill, ("RACHA x%d  +%d %%" % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else "")
-	_set_pill(auto_pill, ("MÁQUINAS +%s/min" % fmt(int(auto_rate()))) if auto_rate() > 0 else "")
+	_set_pill(combo_pill, (T.t("RACHA x%d  +%d %%") % [combo, int((cm - 1.0) * 100.0)]) if combo > 1 and cm > 1.0 else "")
+	_set_pill(auto_pill, (T.t("MÁQUINAS +%s/min") % fmt(int(auto_rate()))) if auto_rate() > 0 else "")
 	_set_pill(goal_pill, _goal_text())
 	var counts := {}
 	for k in hand:
 		counts[k.x] = int(counts.get(k.x, 0)) + 1
 	for t in chips:
 		var n := int(counts.get(t, 0))
-		_set_pill(chips[t], ("%d %s" % [n, KF.type_name(t).to_upper()]) if n > 0 else "")
+		_set_pill(chips[t], ("%d %s" % [n, T.t(KF.type_name(t)).to_upper()]) if n > 0 else "")
 	if hand.is_empty():
-		_set_pill(cap_pill, "MANOS VACÍAS · CABEN %d" % hand_cap())
+		_set_pill(cap_pill, T.t("MANOS VACÍAS · CABEN %d") % hand_cap())
 	else:
 		_set_pill(cap_pill, "%d / %d" % [hand.size(), hand_cap()])
 
@@ -863,16 +866,16 @@ func _update_hud() -> void:
 func _goal_text() -> String:
 	var total := gs.total_sorted()
 	if total == 0 and hand.is_empty():
-		return "► Haz click en la montaña para agarrar llaves"
+		return T.t("► Haz click en la montaña para agarrar llaves")
 	if total == 0:
-		return "► Cuélgalas en el tablero de su color"
+		return T.t("► Cuélgalas en el tablero de su color")
 	if total < 30:
-		return "► Cuelga 30 llaves  (%d/30)" % total
+		return T.t("► Cuelga 30 llaves  (%d/30)") % total
 	if gs.stat("buys") == 0 and up.owned.size() < 3:
-		return "► Abre la libreta (Tab) y compra una mejora"
+		return T.t("► Abre la libreta (Tab) y compra una mejora")
 	for a in Achievements.LIST:
 		if not gs.achievements.has(a["id"]) and a["id"] not in ["error", "radio", "hora", "rico"]:
-			return "META · %s: %s" % [a["name"], a["desc"]]
+			return T.t("META · %s: %s") % [T.t(a["name"]), T.t(a["desc"])]
 	return ""
 
 
@@ -919,9 +922,9 @@ func _show_achievement(id: String) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
-	v.add_child(UI.label("¡LOGRO!  ·  %d/%d" % [gs.achievements.size(), Achievements.LIST.size()], 13, Color(1.0, 0.8, 0.4), UI.display()))
-	v.add_child(UI.label(str(a["name"]), 22, UI.CREAM, UI.display()))
-	v.add_child(UI.label(str(a["desc"]), 15, Color(0.9, 0.85, 0.78)))
+	v.add_child(UI.label(T.t("¡LOGRO!  ·  %d/%d") % [gs.achievements.size(), Achievements.LIST.size()], 13, Color(1.0, 0.8, 0.4), UI.display()))
+	v.add_child(UI.label(T.t(str(a["name"])), 22, UI.CREAM, UI.display()))
+	v.add_child(UI.label(T.t(str(a["desc"])), 15, Color(0.9, 0.85, 0.78)))
 	$Hud.add_child(card)
 	card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	await get_tree().process_frame
@@ -981,7 +984,7 @@ func _play_intro() -> void:
 	logo.modulate.a = 0.0
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_intro_layer.add_child(logo)
-	var skip := UI.label("CLICK: SALTAR", 14, Color(1, 1, 1, 0.5), UI.display(), 4)
+	var skip := UI.label(T.t("CLICK: SALTAR"), 14, Color(1, 1, 1, 0.5), UI.display(), 4)
 	skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	skip.offset_left = -200
 	skip.offset_top = -36
@@ -1134,32 +1137,32 @@ func _process(delta: float) -> void:
 	elif t["kind"] == "pile":
 		var p: Pile = t["node"].get_meta("pile")
 		if pile_remaining(p.zone) <= 0:
-			_set_hint("Montaña vacía")
+			_set_hint(T.t("Montaña vacía"))
 		elif hand.size() < hand_cap():
-			_set_hint("CLICK · AGARRAR LLAVES", UI.GOLD)
+			_set_hint(T.t("CLICK · AGARRAR LLAVES"), UI.GOLD)
 		else:
-			_set_hint("MANOS LLENAS · VE A UN TABLERO", Color(1, 0.5, 0.4))
+			_set_hint(T.t("MANOS LLENAS · VE A UN TABLERO"), Color(1, 0.5, 0.4))
 	elif t["kind"] == "cat":
 		var cat = t["node"].get_parent()
 		if cat.has_gift:
-			_set_hint("CLICK · RECIBIR LA LLAVE DE CANDADO", UI.GOLD)
+			_set_hint(T.t("CLICK · RECIBIR LA LLAVE DE CANDADO"), UI.GOLD)
 		else:
-			_set_hint("Candado ronronea…" if cat.purring() else "CLICK · ACARICIAR A CANDADO", Color(1.0, 0.75, 0.45))
+			_set_hint(T.t("Candado ronronea…") if cat.purring() else T.t("CLICK · ACARICIAR A CANDADO"), Color(1.0, 0.75, 0.45))
 	elif t["kind"] == "radio":
-		var nxt := "PRENDER LA RADIO" if _radio == null or _radio.stream_paused else ("APAGAR LA RADIO" if _station == Ambience.STATIONS.size() - 1 else "CAMBIAR DE ESTACIÓN")
+		var nxt := T.t("PRENDER LA RADIO") if _radio == null or _radio.stream_paused else (T.t("APAGAR LA RADIO") if _station == Ambience.STATIONS.size() - 1 else T.t("CAMBIAR DE ESTACIÓN"))
 		_set_hint("CLICK · " + nxt, UI.CREAM)
 	elif t["kind"] == "final":
-		_set_hint("La Puerta del Fondo · el banco de 1961" if gs.finished else "La Puerta del Fondo · se abre con la última mejora de Oficio", UI.GOLD)
+		_set_hint(T.t("La Puerta del Fondo · el banco de 1961") if gs.finished else T.t("La Puerta del Fondo · se abre con la última mejora de Oficio"), UI.GOLD)
 	else:
 		var b: Board = t["node"].get_meta("board")
 		var n := _count_for(b.type_idx)
 		var col := KF.type_color(b.type_idx)
 		if hand.is_empty():
-			_set_hint("Tablero %s" % KF.type_name(b.type_idx), col)
+			_set_hint(T.t("Tablero %s") % T.t(KF.type_name(b.type_idx)), col)
 		elif n > 0:
-			_set_hint("CLICK · COLGAR %d EN %s" % [n, KF.type_name(b.type_idx).to_upper()], col)
+			_set_hint(T.t("CLICK · COLGAR %d EN %s") % [n, T.t(KF.type_name(b.type_idx)).to_upper()], col)
 		else:
-			_set_hint("No tienes llaves %s" % KF.type_name(b.type_idx), Color(1, 0.5, 0.4))
+			_set_hint(T.t("No tienes llaves %s") % T.t(KF.type_name(b.type_idx)), Color(1, 0.5, 0.4))
 
 
 func _count_for(t: int) -> int:
@@ -1260,7 +1263,7 @@ func _interact() -> void:
 			_hang(t["node"].get_meta("board"))
 		"final":
 			if not gs.finished:
-				_toast("Está cerrada. La última mejora de Oficio la abre.")
+				_toast(T.t("Está cerrada. La última mejora de Oficio la abre."))
 		"cat":
 			var cat = t["node"].get_parent()
 			if cat.take_gift():
@@ -1271,7 +1274,7 @@ func _interact() -> void:
 				player.hand_punch()
 				_burst(cat.global_position + Vector3(0, 0.5, 0), [UI.GOLD, Color(1.0, 0.9, 0.5)], 18, 2.0, 1.0)
 				_float_text(cat.global_position + Vector3(0, 0.9, 0), "+$" + fmt(int(v)), UI.GOLD, 70)
-				_toast("Candado te regaló una llave perdida: +$%s" % fmt(int(v)))
+				_toast(T.t("Candado te regaló una llave perdida: +$%s") % fmt(int(v)))
 				cat.pet()
 			elif not cat.purring():
 				cat.pet()
@@ -1297,7 +1300,7 @@ func _interact() -> void:
 					_radio.stream_paused = true
 					gs.stat_add("radio_off")
 				gs.stat_add("radio_dial")
-				_toast("La radio de Mateo: %s" % ("apagada" if _radio.stream_paused else "«%s»" % Ambience.STATIONS[_station]))
+				_toast(T.t("La radio de Mateo: %s") % (T.t("apagada") if _radio.stream_paused else "«%s»" % T.t(Ambience.STATIONS[_station])))
 
 
 func _grab(p: Pile) -> void:
@@ -1308,7 +1311,7 @@ func _grab(p: Pile) -> void:
 		return
 	var space := hand_cap() - hand.size()
 	if space <= 0:
-		_toast("Tienes las manos llenas")
+		_toast(T.t("Tienes las manos llenas"))
 		sfx.play("error", 1.3, -8.0)
 		return
 	grab_frac += kpc()
@@ -1322,7 +1325,7 @@ func _grab(p: Pile) -> void:
 		hand.append(Vector2i(KF.MYSTERY, mz))
 		taken[mz] += 1
 		n -= 1
-		_toast("¡Una llave misteriosa! Cuélgala en cualquier tablero")
+		_toast(T.t("¡Una llave misteriosa! Cuélgala en cualquier tablero"))
 	var ts := Zones.types(z)
 	for i in n:
 		hand.append(Vector2i(ts[rng.randi() % ts.size()], z))
@@ -1348,7 +1351,7 @@ func _grab(p: Pile) -> void:
 
 func _hang(b: Board) -> void:
 	if hand.is_empty():
-		_toast("Primero agarra llaves de la montaña")
+		_toast(T.t("Primero agarra llaves de la montaña"))
 		return
 	var keep: Array[Vector2i] = []
 	var go: Array[Vector2i] = []
@@ -1362,7 +1365,7 @@ func _hang(b: Board) -> void:
 		gs.stat_add("wrong")
 		sfx.play("error")
 		player.shake(0.18)
-		_toast("Esa no va ahí: fíjate en el color")
+		_toast(T.t("Esa no va ahí: fíjate en el color"))
 		_update_hud()
 		return
 	hand = keep
@@ -1405,7 +1408,7 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 	var p := pay_base()
 	if rng.randf() < rare_chance():
 		p *= 10.0
-		_toast("¡Llave rara! x10")
+		_toast(T.t("¡Llave rara! x10"))
 		sfx.play("buy", 1.5, -4.0)
 	gs.money += p
 	sfx.play("clink", rng.randf_range(0.92, 1.08) + minf(combo, 30) * 0.008, -2.0, 0.03)
@@ -1509,9 +1512,9 @@ func _on_board_filled(b: Board) -> void:
 	sfx.play("bell", 1.0, -3.0, 1.0)
 	_burst(b.global_position + Vector3(0, 3.2, 0) + b.global_transform.basis.z * 0.5,
 		[KF.type_color(b.type_idx), UI.GOLD, Color.WHITE], 40, 6.0, 1.4)
-	_float_text(b.global_position + Vector3(0, 3.8, 0) + b.global_transform.basis.z * 0.6, "¡TABLERO LLENO!", UI.GOLD, 90)
+	_float_text(b.global_position + Vector3(0, 3.8, 0) + b.global_transform.basis.z * 0.6, T.t("¡TABLERO LLENO!"), UI.GOLD, 90)
 	player.shake(0.35)
-	_toast("¡Tablero %s completo! Se archiva solo" % KF.type_name(b.type_idx))
+	_toast(T.t("¡Tablero %s completo! Se archiva solo") % T.t(KF.type_name(b.type_idx)))
 
 
 ## Las máquinas ordenan solas: primero las zonas viejas.
@@ -1590,7 +1593,7 @@ func _tick_cat_gift(dt: float) -> void:
 	dest.y = 0.0
 	cat.bring_gift(dest, player.global_position)
 	sfx.play("purr", 1.3, -6.0)
-	_toast("Candado viene corriendo con algo en la boca…")
+	_toast(T.t("Candado viene corriendo con algo en la boca…"))
 
 
 func gift_value() -> float:
@@ -1655,7 +1658,7 @@ func _after_sorted(z: int) -> void:
 		gs.zones_done[z] = true
 		gs.recuerdos += 3
 		sfx.play("bell")
-		_toast("¡Entrega %d ordenada! +3 Recuerdos" % (z + 1))
+		_toast(T.t("¡Entrega %d ordenada! +3 Recuerdos") % (z + 1))
 	_check_unlock()
 
 
@@ -1670,7 +1673,7 @@ func _check_chests(z: int) -> void:
 		have += 1
 		pile.set_mystery(true)
 		sfx.play("note", 1.2)
-		_toast("Algo brilla en verde en la montaña…")
+		_toast(T.t("Algo brilla en verde en la montaña…"))
 	# Si la montaña se vació, las máquinas encuentran los baúles que quedaban
 	if pile_remaining(z) <= 0 and taken[z] == 0 and gs.pending_mystery.has(z):
 		while gs.pending_mystery.has(z):
@@ -1689,7 +1692,7 @@ func _open_chest(z: int, by_machines: bool) -> void:
 		_burst(player.global_position + Vector3(0, 1.4, 0) - player.global_transform.basis.z * 1.5,
 			[Color(0.45, 1.0, 0.7), UI.GOLD, Color.WHITE], 36, 5.0, 1.2)
 		player.shake(0.3)
-	var head := "BAÚL ABIERTO · +1 Recuerdo" + (" (lo encontraron las máquinas)" if by_machines else "")
+	var head := T.t("BAÚL ABIERTO · +1 Recuerdo") + (T.t(" (lo encontraron las máquinas)") if by_machines else "")
 	_note(txt, false, head.to_upper())
 
 
