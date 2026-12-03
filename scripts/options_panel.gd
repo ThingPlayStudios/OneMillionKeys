@@ -280,6 +280,7 @@ static func apply(o: Dictionary) -> void:
 	T.from_cmdline()
 	if DisplayServer.get_name() == "headless":
 		return
+	DisplayServer.window_set_title("A Million Keys" if T.lang == "en" else "Un millón de llaves")
 	var fs := bool(o.get("fullscreen", false))
 	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != want:
