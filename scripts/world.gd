@@ -46,6 +46,23 @@ func lightning(host: Node) -> void:
 		tw.tween_interval(0.06)
 	tw.tween_property(window_mat, "emission_energy_multiplier", WINDOW_GLOW, 0.7).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(env, "ambient_light_energy", amb0, 0.7)
+	# a veces el rayo hace parpadear los focos (vuelven a como estaban)
+	if randf() < 0.45:
+		var snap := []
+		for lp in lamps:
+			var l: OmniLight3D = lp["light"]
+			var m: StandardMaterial3D = lp["mat"]
+			snap.append([l, l.light_energy if l else 0.0, m, m.emission_energy_multiplier if m else 0.0])
+		var fl := host.create_tween()
+		fl.tween_interval(0.12)
+		for f in [0.25, 1.0, 0.5, 0.15, 1.0]:
+			fl.tween_callback(func():
+				for sn in snap:
+					if sn[0]:
+						(sn[0] as OmniLight3D).light_energy = float(sn[1]) * f
+					if sn[2]:
+						(sn[2] as StandardMaterial3D).emission_energy_multiplier = float(sn[3]) * f)
+			fl.tween_interval(randf_range(0.04, 0.11))
 
 
 static func wall_h(w: float) -> float:
