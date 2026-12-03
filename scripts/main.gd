@@ -1176,6 +1176,9 @@ func _goal_text() -> String:
 
 
 func _set_hint(text: String, col := Color.WHITE) -> void:
+	# con control conectado, «CLICK · …» se lee «A · …»
+	if text.begins_with("CLICK") and _pad():
+		text = "A" + text.substr(5)
 	_set_pill(hint_pill, text)
 	cross.modulate = col
 
@@ -1292,7 +1295,7 @@ func _play_intro() -> void:
 	logo.modulate.a = 0.0
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_intro_layer.add_child(logo)
-	var skip := UI.label(T.t("CLICK: SALTAR"), 14, Color(1, 1, 1, 0.5), UI.display(), 4)
+	var skip := UI.label(T.t("A: SALTAR" if _pad() else "CLICK: SALTAR"), 14, Color(1, 1, 1, 0.5), UI.display(), 4)
 	skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	skip.offset_left = -200
 	skip.offset_top = -36
