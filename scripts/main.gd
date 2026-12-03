@@ -2228,6 +2228,8 @@ func _tick_storm(dt: float) -> void:
 	_thunder.volume_db = -4.0 - delay * 3.0  # más lejos, más bajito
 	get_tree().create_timer(delay).timeout.connect(_thunder.play)
 	gs.stat_add("thunder")
+	if gs.stat("thunder") == 1:
+		get_tree().create_timer(delay + 0.8).timeout.connect(func(): _toast(T.t("Candado se esconde bajo la mesa. A Mateo le encantaban las tormentas.")))
 
 
 ## Llaves que vuelan solas (solo decoración; el conteo ya se hizo).
