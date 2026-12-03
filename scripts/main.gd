@@ -813,6 +813,8 @@ func _build_hud() -> void:
 	ov.add_child(pause_row)
 	_pause_btn(T.t("SEGUIR"), _primary)
 	_pause_btn(T.t("OPCIONES"), _toggle_options)
+	_photos_btn = _pause_btn(T.t("FOTOS"), _open_photos)
+	_photos_btn.tooltip_text = T.t("Abre la carpeta donde se guardan tus fotos (tecla P)")
 	_pause_btn(T.t("MENÚ PRINCIPAL"), _back_to_menu)
 	_pause_btn(T.t("SALIR DEL JUEGO"), _quit_game)
 	end_row = HBoxContainer.new()
@@ -831,6 +833,7 @@ func _build_hud() -> void:
 
 
 var pause_box: VBoxContainer
+var _photos_btn: Button
 var _pause_bar: ProgressBar
 var _pause_prog: Label
 var _pause_chips: Array = []
@@ -918,7 +921,7 @@ func _fill_keys_row() -> void:
 		keys_row.add_child(h)
 
 
-func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> void:
+func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -935,6 +938,7 @@ func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> void:
 	b.mouse_entered.connect(func(): sfx.play("clink", randf_range(0.95, 1.1), -12.0))
 	b.pressed.connect(cb)
 	(row if row else pause_row).add_child(b)
+	return b
 
 
 func _quit_game() -> void:
@@ -987,6 +991,7 @@ func _show_pause() -> void:
 	_pause_tip.text = T.t(TIPS[rng.randi() % TIPS.size()])
 	_pause_keys.text = T.t("Tu partida se guarda sola cada 10 segundos.")
 	_pause_keys.visible = true
+	_photos_btn.visible = gs.stat("photos") > 0
 	_fill_keys_row()
 	keys_row.visible = true
 	pause_row.visible = true
@@ -1557,6 +1562,52 @@ func _photo() -> void:
 		sfx.play("switch", 0.8, -4.0)
 		_toast(T.t("Foto guardada en la carpeta «fotos» del juego"), 2.5)
 		gs.stat_add("photos")
+		_photo_flash(img)
+
+
+## Destello de cámara y una polaroid con la foto que se asoma abajo a la derecha.
+func _photo_flash(img: Image) -> void:
+	var root: Control = hud.get_child(0)
+	var flash := ColorRect.new()
+	flash.color = Color(1, 1, 1, 0.85)
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(flash)
+	var ft := create_tween()
+	ft.tween_property(flash, "color:a", 0.0, 0.45).set_ease(Tween.EASE_OUT)
+	ft.tween_callback(flash.queue_free)
+	var thumb := img.duplicate() as Image
+	thumb.resize(240, int(240.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(0.98, 0.97, 0.93), Color(0.8, 0.78, 0.72), 1, 3, Vector2(10, 10)), 10, Vector2(3, 6)))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	card.add_child(v)
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(thumb)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tr)
+	var cap := UI.label(T.t("La trastienda") + " · " + Time.get_date_string_from_system(), 13, Color(0.3, 0.25, 0.3), UI.body())
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(cap)
+	root.add_child(card)
+	await get_tree().process_frame
+	var vp := get_viewport().get_visible_rect().size
+	card.pivot_offset = card.size * 0.5
+	card.rotation = deg_to_rad(4.0)
+	card.position = Vector2(vp.x - card.size.x - 40, vp.y + 20)
+	var tw := create_tween()
+	tw.tween_property(card, "position:y", vp.y - card.size.y - 80, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "rotation", deg_to_rad(-3.0), 0.4)
+	tw.tween_interval(2.2)
+	tw.tween_property(card, "position:y", vp.y + 20, 0.35).set_ease(Tween.EASE_IN)
+	tw.tween_callback(card.queue_free)
+
+
+func _open_photos() -> void:
+	DirAccess.make_dir_recursive_absolute("user://fotos")
+	OS.shell_open(ProjectSettings.globalize_path("user://fotos"))
 
 
 ## Clic principal (mouse, botón A o gatillo): empezar/seguir, o usar lo que miras.
@@ -2334,6 +2385,12 @@ func _handle_cmdline() -> void:
 			world.lightning(self)
 		"pause":
 			_show_pause()
+		"photo":
+			# la polaroid que sale al sacar una foto (tecla P)
+			player.set_look(Vector2(0.6, 0.1))
+			await get_tree().create_timer(0.5).timeout
+			_toast(T.t("Foto guardada en la carpeta «fotos» del juego"), 2.5)
+			_photo_flash(get_viewport().get_texture().get_image())  # sin guardar archivo
 		"options":
 			_show_pause()
 			_toggle_options()
