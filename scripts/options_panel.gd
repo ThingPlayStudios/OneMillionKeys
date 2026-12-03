@@ -51,7 +51,7 @@ func _build() -> void:
 	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
 	_slider(v, "effects", "Efectos", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
 	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
-	_slider(v, "sens", "Sensibilidad del mouse", 0.0008, 0.006, func(x): return "%.1f" % (x * 1000.0))
+	_slider(v, "sens", "Sensibilidad de la cámara", 0.0008, 0.006, func(x): return "%.1f" % (x * 1000.0))
 	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
 	_check(v, "fullscreen", "Pantalla completa")
 	_check(v, "vsync", "Sincronización vertical (VSync)")
