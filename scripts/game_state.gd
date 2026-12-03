@@ -18,6 +18,7 @@ static var quality := 2
 static var motion := true
 ## Invertir el eje vertical al mirar.
 static var invert_y := false
+static var show_timer := false
 
 var money := 0.0
 var recuerdos := 0

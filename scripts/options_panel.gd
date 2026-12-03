@@ -9,7 +9,7 @@ const PATH := "user://opciones.json"
 const INK := Color(0.14, 0.09, 0.2)
 const DEFAULTS := {
 	"volume": 0.8, "effects": 1.0, "ambience": 0.8, "sens": 0.0025, "fov": 75.0,
-	"fullscreen": false, "vsync": true, "lang": "es", "quality": 2, "motion": true, "invert_y": false,
+	"fullscreen": false, "vsync": true, "lang": "es", "quality": 2, "motion": true, "invert_y": false, "timer": false,
 }
 
 ## Avisa al menú cuando cambia el idioma (para volver a armar los textos).
@@ -48,15 +48,16 @@ func _build() -> void:
 	reset.tooltip_text = T.t("Vuelve a los valores de fábrica (menos el idioma)")
 	reset.pressed.connect(_reset)
 	top.add_child(reset)
-	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
-	_slider(v, "effects", "Efectos", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
-	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return "%d %%" % roundi(x * 100.0))
+	_slider(v, "volume", "Volumen general", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
+	_slider(v, "effects", "Efectos", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
+	_slider(v, "ambience", "Lluvia y radio", 0.0, 1.0, func(x): return T.pct(str(roundi(x * 100.0))))
 	_slider(v, "sens", "Sensibilidad del mouse", 0.0008, 0.006, func(x): return "%.1f" % (x * 1000.0))
 	_slider(v, "fov", "Campo de visión", 60.0, 100.0, func(x): return "%d°" % roundi(x))
 	_check(v, "fullscreen", "Pantalla completa")
 	_check(v, "vsync", "Sincronización vertical (VSync)")
 	_check(v, "motion", "Balanceo y sacudidas de cámara")
 	_check(v, "invert_y", "Invertir eje vertical")
+	_check(v, "timer", "Cronómetro en pantalla")
 	_choice(v, "quality", "Calidad gráfica", [["Baja", 0], ["Media", 1], ["Alta", 2]])
 	if allow_lang:
 		var lr := HBoxContainer.new()
@@ -274,6 +275,7 @@ static func apply(o: Dictionary) -> void:
 	GameState.quality = int(o.get("quality", 2))
 	GameState.motion = bool(o.get("motion", true))
 	GameState.invert_y = bool(o.get("invert_y", false))
+	GameState.show_timer = bool(o.get("timer", false))
 	T.lang = str(o.get("lang", "es"))
 	T.from_cmdline()
 	if DisplayServer.get_name() == "headless":

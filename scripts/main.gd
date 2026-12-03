@@ -583,6 +583,7 @@ var money_pill: PanelContainer
 var rec_pill: PanelContainer
 var combo_pill: PanelContainer
 var goal_pill: PanelContainer
+var timer_pill: PanelContainer  # cronómetro (Opciones)
 var auto_pill: PanelContainer
 var hint_pill: PanelContainer
 var saved_lbl: Label
@@ -668,7 +669,9 @@ func _build_hud() -> void:
 	combo_pill = UI.pill("", 18, Color(1.0, 0.72, 0.3), PILL_BG)
 	auto_pill = UI.pill("", 16, Color(0.75, 0.85, 1.0), PILL_BG)
 	goal_pill = UI.pill("", 16, UI.CREAM, Color(0.2, 0.13, 0.1, 0.9))
-	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill]:
+	timer_pill = UI.pill("", 16, UI.CREAM, PILL_BG)
+	timer_pill.visible = false
+	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill, timer_pill]:
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		left.add_child(p)
 
@@ -1001,7 +1004,7 @@ func _show_pause() -> void:
 	_overlay(T.t("PAUSA"), "", T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
 	pause_box.visible = true
 	var pct := done / 10000.0
-	_pause_prog.text = T.t("%s de 1,000,000 llaves ordenadas") % fmt(done) + "  ·  " + ("%.1f %%" % pct if pct >= 1.0 else "%.2f %%" % pct)
+	_pause_prog.text = T.t("%s de 1,000,000 llaves ordenadas") % fmt(done) + "  ·  " + T.pct("%.1f" % pct if pct >= 1.0 else "%.2f" % pct)
 	_pause_bar.value = maxf(done / 1000000.0, 0.008)
 	_set_pill(_pause_chips[0], T.t("ENTREGA %d DE 6") % gs.unlocked)
 	_set_pill(_pause_chips[1], "◆ " + T.t("%d RECUERDOS") % gs.recuerdos)
@@ -1102,6 +1105,14 @@ func _fmt_f(v: float) -> String:
 func _fmt_time(t: float) -> String:
 	var m := int(t / 60.0)
 	return "%d h %02d min" % [int(m / 60), m % 60] if m >= 60 else "%d min" % m
+
+
+## Tiempo jugado como cronómetro: 1:02:03.4
+static func _clock(s: float) -> String:
+	var h := int(s / 3600.0)
+	var m := int(s / 60.0) % 60
+	var sec := fmod(s, 60.0)
+	return ("%d:%02d:%04.1f" % [h, m, sec]) if h > 0 else ("%d:%04.1f" % [m, sec])
 
 
 func _set_pill(p: PanelContainer, text: String) -> void:
@@ -1401,6 +1412,8 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if not paused and not ending:
 		gs.play_time += delta
+		if timer_pill:
+			_set_pill(timer_pill, _clock(gs.play_time) if GameState.show_timer else "")
 		grab_cd = maxf(0.0, grab_cd - delta)
 		_tick_auto(delta)
 		_tick_storm(delta)

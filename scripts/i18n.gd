@@ -32,6 +32,11 @@ static func quote(s: String) -> String:
 	return ("“" + s + "”") if lang == "en" else ("«" + s + "»")
 
 
+## Porcentaje: «80 %» en español, «80%» en inglés.
+static func pct(n: String) -> String:
+	return n + ("%" if lang == "en" else " %")
+
+
 static func _is_roman(w: String) -> bool:
 	if w.is_empty():
 		return false
