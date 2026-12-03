@@ -649,7 +649,7 @@ func _build_hud() -> void:
 	note_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	note_card.offset_left = -470
 	note_card.offset_right = -22
-	note_card.offset_top = 22
+	note_card.offset_top = 160  # debajo del contador grande
 	note_card.rotation = deg_to_rad(1.5)
 	note_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note_card.modulate.a = 0.0
@@ -1683,15 +1683,17 @@ func _refresh_hand() -> void:
 	tm.ring_segments = 6
 	ring.mesh = tm
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(0.32, 0.3, 0.3)
-	rm.metallic = 0.6
-	rm.roughness = 0.35
+	rm.albedo_color = Color(0.6, 0.57, 0.52)
+	rm.metallic = 0.35
+	rm.roughness = 0.4
 	rm.rim_enabled = true
-	rm.rim = 0.4
+	rm.rim = 0.6
 	ring.material_override = rm
 	ring.rotation = Vector3(PI / 2.0, 0, 0)  # el aro de frente a la cámara
 	ring.position = Vector3(0.04, 0.16, 0)
 	player.hand.add_child(ring)
+	# con las manos vacías el llavero se guarda (no estorba la vista)
+	ring.visible = not hand.is_empty()
 	var shown := mini(hand.size(), 18)
 	var ring_r := 0.055
 	for i in shown:
