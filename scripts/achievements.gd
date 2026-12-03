@@ -1,0 +1,77 @@
+extends RefCounted
+## Logros. Se revisan cada segundo contra la partida; los que se cumplen se guardan en gs.achievements.
+## Los ids son los mismos que se usarán en Steamworks.
+
+const LIST := [
+	{"id": "primera", "name": "La primera", "desc": "Cuelga tu primera llave.", "icon": "🔑"},
+	{"id": "cien", "name": "Cien", "desc": "Ordena 100 llaves.", "icon": "💯"},
+	{"id": "mil", "name": "Mil llaves", "desc": "Ordena 1,000 llaves.", "icon": "🗝"},
+	{"id": "diezmil", "name": "Diez mil", "desc": "Ordena 10,000 llaves.", "icon": "📦"},
+	{"id": "cienmil", "name": "Cien mil", "desc": "Ordena 100,000 llaves.", "icon": "🏗"},
+	{"id": "medio", "name": "La mitad", "desc": "Ordena 500,000 llaves.", "icon": "⚖"},
+	{"id": "millon", "name": "Un millón de llaves", "desc": "Ordena todas. Todas.", "icon": "👑"},
+	{"id": "tablero", "name": "Tablero lleno", "desc": "Llena un tablero completo.", "icon": "▦"},
+	{"id": "tableros25", "name": "Archivista", "desc": "Llena 25 tableros.", "icon": "🗄"},
+	{"id": "llenas", "name": "Manos llenas", "desc": "Llena el llavero hasta que no quepa ni una.", "icon": "✋"},
+	{"id": "error", "name": "Eso no va ahí", "desc": "Intenta colgar llaves en el tablero equivocado.", "icon": "✗"},
+	{"id": "entrega2", "name": "Llegó una entrega", "desc": "Recibe la segunda entrega de Mateo.", "icon": "🚚"},
+	{"id": "entrega4", "name": "Esto no para", "desc": "Recibe la cuarta entrega.", "icon": "🚛"},
+	{"id": "entrega6", "name": "La última entrega", "desc": "Recibe la sexta entrega.", "icon": "🏁"},
+	{"id": "baul", "name": "Un recuerdo", "desc": "Abre tu primer baúl.", "icon": "◆"},
+	{"id": "recuerdos10", "name": "Álbum de fotos", "desc": "Junta 10 Recuerdos.", "icon": "📷"},
+	{"id": "gato", "name": "Amigo de Candado", "desc": "Acaricia al gato.", "icon": "🐈"},
+	{"id": "gato25", "name": "Candado te eligió", "desc": "Acaricia al gato 25 veces.", "icon": "♥"},
+	{"id": "radio", "name": "Silencio, por favor", "desc": "Apaga la radio de Mateo.", "icon": "📻"},
+	{"id": "maquinas", "name": "No estás solo", "desc": "Algo ordena llaves por ti.", "icon": "⚙"},
+	{"id": "mejoras10", "name": "Aprendiz", "desc": "Compra 10 mejoras.", "icon": "📓"},
+	{"id": "mejoras100", "name": "Oficial cerrajero", "desc": "Compra 100 mejoras.", "icon": "📘"},
+	{"id": "rico", "name": "Caja fuerte", "desc": "Junta $100,000 al mismo tiempo.", "icon": "💰"},
+	{"id": "hora", "name": "Una tarde con Mateo", "desc": "Juega una hora.", "icon": "☕"},
+	{"id": "puerta", "name": "La Puerta del Fondo", "desc": "Abre la puerta. Termina la historia.", "icon": "🚪"},
+]
+
+
+static func by_id(id: String) -> Dictionary:
+	for a in LIST:
+		if a["id"] == id:
+			return a
+	return {}
+
+
+## Devuelve los ids que se acaban de cumplir (y los marca en la partida).
+static func check(game) -> Array:
+	var gs = game.gs
+	var total: int = gs.total_sorted()
+	var cond := {
+		"primera": total >= 1,
+		"cien": total >= 100,
+		"mil": total >= 1000,
+		"diezmil": total >= 10000,
+		"cienmil": total >= 100000,
+		"medio": total >= 500000,
+		"millon": total >= 1000000,
+		"tablero": gs.stat("boards") >= 1,
+		"tableros25": gs.stat("boards") >= 25,
+		"llenas": gs.stat("full_hand") >= 1,
+		"error": gs.stat("wrong") >= 1,
+		"entrega2": gs.unlocked >= 2,
+		"entrega4": gs.unlocked >= 4,
+		"entrega6": gs.unlocked >= 6,
+		"baul": gs.chest_note_idx >= 1,
+		"recuerdos10": gs.chest_note_idx >= 10,
+		"gato": gs.stat("pets") >= 1,
+		"gato25": gs.stat("pets") >= 25,
+		"radio": gs.stat("radio_off") >= 1,
+		"maquinas": game.auto_rate() > 0.0,
+		"mejoras10": game.up.owned.size() >= 10,
+		"mejoras100": game.up.owned.size() >= 100,
+		"rico": gs.money >= 100000.0,
+		"hora": gs.play_time >= 3600.0,
+		"puerta": gs.finished,
+	}
+	var out := []
+	for id in cond:
+		if cond[id] and not gs.achievements.has(id):
+			gs.achievements.append(id)
+			out.append(id)
+	return out

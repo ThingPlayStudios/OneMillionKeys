@@ -11,7 +11,7 @@ enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 const BRANCH_COLORS = {
 	"Fundamentos": Color(0.85, 0.62, 0.25), "Manos": Color(0.9, 0.45, 0.17), "Carga": Color(0.55, 0.43, 0.85),
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
-	"Oficio": Color(0.2, 0.68, 0.5),
+	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25),
 }
 const BRANCH_ICONS = {
 	"Fundamentos": "⚒", "Manos": "✋", "Carga": "▣", "Imanes": "∩", "Tableros": "▦", "Llaves vivas": "♞", "Oficio": "✦",
@@ -24,8 +24,11 @@ const BRANCH_DESC = {
 	"Tableros": "Tableros que pagan más y se llenan solos.",
 	"Llaves vivas": "Llaves con patitas, ratones, carretillas y máquinas.",
 	"Oficio": "Se paga con Recuerdos. Lo que Mateo te quiso enseñar.",
+	"Logros": "Lo que llevas hecho en la trastienda.",
 }
 const INK_SOFT := Color(0.3, 0.22, 0.2)
+const LOGROS := "Logros"
+const Achievements = preload("res://scripts/achievements.gd")
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
 var up    # upgrades.gd
@@ -123,12 +126,16 @@ func refresh() -> void:
 		c.queue_free()
 	for b in up.BRANCHES:
 		_tabs.add_child(_tab(b))
+	_tabs.add_child(_tab(LOGROS))
 	_desc.text = BRANCH_DESC.get(branch, "")
 
 	for c in _rows.get_children():
 		c.queue_free()
 	for c in _after.get_children():
 		c.queue_free()
+	if branch == LOGROS:
+		_fill_achievements()
+		return
 	var items: Array = up.in_branch(branch)
 	var groups := {BUY: [], POOR: [], REQ: [], ZONE: [], GOAL: [], OWNED: []}
 	for n in items:
@@ -154,14 +161,40 @@ func refresh() -> void:
 		_after.add_child(UI.label("Esta rama llega con una entrega más adelante.", 18, INK_SOFT))
 
 
+func _fill_achievements() -> void:
+	var got: Array = game.gs.achievements
+	for a in Achievements.LIST:
+		var has := got.has(a["id"])
+		var p := PanelContainer.new()
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sb := UI.box(Color(1.0, 0.93, 0.74) if has else Color(0.88, 0.84, 0.76), UI.GOLD.darkened(0.3) if has else Color(0.72, 0.66, 0.58), 3, 12, Vector2(12, 8))
+		p.add_theme_stylebox_override("panel", sb)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		p.add_child(h)
+		var ic := UI.label(str(a["icon"]) if has else "?", 28, UI.INK if has else Color(0.55, 0.5, 0.45), UI.display())
+		ic.custom_minimum_size = Vector2(44, 0)
+		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.add_child(ic)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", 0)
+		h.add_child(tv)
+		tv.add_child(UI.label(str(a["name"]), 19, UI.INK if has else Color(0.45, 0.4, 0.36), UI.display()))
+		tv.add_child(UI.label(str(a["desc"]), 15, INK_SOFT))
+		_rows.add_child(p)
+
+
 func _tab(b: String) -> Button:
 	var bt := Button.new()
 	var buyable := 0
-	for n in up.in_branch(b):
-		if game.node_state(n) == BUY:
-			buyable += 1
 	var col: Color = BRANCH_COLORS[b]
-	bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], b, up.owned_in_branch(b), up.in_branch(b).size()]
+	if b == LOGROS:
+		bt.text = "🏆 Logros  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
+	else:
+		for n in up.in_branch(b):
+			if game.node_state(n) == BUY:
+				buyable += 1
+		bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], b, up.owned_in_branch(b), up.in_branch(b).size()]
 	if buyable > 0:
 		bt.text += "  ●%d" % buyable
 	var sel := b == branch

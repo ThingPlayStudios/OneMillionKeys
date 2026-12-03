@@ -18,6 +18,7 @@ const UI = preload("res://scripts/ui.gd")
 const Machines = preload("res://scripts/machines.gd")
 const Ambience = preload("res://scripts/ambience.gd")
 const MenuScript = preload("res://scripts/menu.gd")
+const Achievements = preload("res://scripts/achievements.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -697,6 +698,10 @@ func _show_pause() -> void:
 func _finish_game() -> void:
 	ending = true
 	gs.finished = true
+	for id in Achievements.check(self):
+		_ach_queue.append(id)
+	if not _ach_queue.is_empty() and not _ach_showing:
+		_show_achievement(_ach_queue.pop_front())
 	if not no_save:
 		gs.save()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -782,6 +787,51 @@ func _toast(text: String) -> void:
 	_toast_tween.tween_property(toast_pill, "scale", Vector2.ONE, 0.15)
 	_toast_tween.tween_interval(1.5)
 	_toast_tween.tween_property(toast_pill, "modulate:a", 0.0, 0.5)
+
+
+# ================================================================ logros
+
+var _ach_t := 0.0
+var _ach_queue: Array = []
+var _ach_showing := false
+
+
+## Tarjeta dorada que entra desde abajo a la izquierda: "¡LOGRO! nombre — descripción".
+func _show_achievement(id: String) -> void:
+	var a := Achievements.by_id(id)
+	if a.is_empty():
+		return
+	_ach_showing = true
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(0.16, 0.1, 0.12), UI.GOLD, 4, 14, Vector2(16, 10)), 10, Vector2(0, 5)))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	card.add_child(h)
+	var ic := UI.label(str(a["icon"]), 34, UI.GOLD, UI.display())
+	ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(ic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	v.add_child(UI.label("¡LOGRO!  ·  %d/%d" % [gs.achievements.size(), Achievements.LIST.size()], 13, Color(1.0, 0.8, 0.4), UI.display()))
+	v.add_child(UI.label(str(a["name"]), 22, UI.CREAM, UI.display()))
+	v.add_child(UI.label(str(a["desc"]), 15, Color(0.9, 0.85, 0.78)))
+	$Hud.add_child(card)
+	card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	await get_tree().process_frame
+	var vp := get_viewport().get_visible_rect().size
+	card.position = Vector2(24, vp.y + 10)
+	sfx.play("chest", 1.25, -3.0)
+	var tw := create_tween()
+	tw.tween_property(card, "position:y", vp.y - card.size.y - 90.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.2)
+	tw.tween_property(card, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func():
+		card.queue_free()
+		_ach_showing = false
+		if not _ach_queue.is_empty():
+			_show_achievement(_ach_queue.pop_front()))
 
 
 # ================================================================ intro: la puerta y el interruptor
@@ -937,6 +987,13 @@ func _process(delta: float) -> void:
 		_tick_auto(delta)
 		if combo > 0 and now - last_hang > COMBO_TIMEOUT:
 			combo = 0
+		_ach_t += delta
+		if _ach_t > 1.0:
+			_ach_t = 0.0
+			for id in Achievements.check(self):
+				_ach_queue.append(id)
+			if not _ach_queue.is_empty() and not _ach_showing:
+				_show_achievement(_ach_queue.pop_front())
 		save_t += delta
 		if save_t > 10.0 and not no_save:
 			save_t = 0.0
@@ -1061,6 +1118,7 @@ func _interact() -> void:
 			var cat = t["node"].get_parent()
 			if not cat.purring():
 				cat.pet()
+				gs.stat_add("pets")
 				sfx.play("purr")
 				player.hand_punch()
 				_burst(cat.global_position + Vector3(0, 0.6, 0), [Color(1.0, 0.45, 0.55), Color(1.0, 0.75, 0.8)], 10, 1.6, 0.9)
@@ -1068,6 +1126,8 @@ func _interact() -> void:
 		"radio":
 			if _radio != null:
 				_radio.stream_paused = not _radio.stream_paused
+				if _radio.stream_paused:
+					gs.stat_add("radio_off")
 				sfx.play("switch")
 				_toast("La radio de Mateo: %s" % ("apagada" if _radio.stream_paused else "«Radio Cerrajera, 1974»"))
 
@@ -1100,6 +1160,8 @@ func _grab(p: Pile) -> void:
 		hand.append(Vector2i(ts[rng.randi() % ts.size()], z))
 		taken[z] += 1
 	grab_cd = grab_cooldown()
+	if hand.size() >= hand_cap():
+		gs.stat_add("full_hand")
 	sfx.play("grab", rng.randf_range(0.9, 1.1), -4.0)
 	# sensación: llaves que saltan de la montaña, la mano golpea, cámara se sacude un poco
 	var hit := player.ray.get_collision_point() if player.ray.is_colliding() else p.global_position
@@ -1129,6 +1191,7 @@ func _hang(b: Board) -> void:
 			keep.append(k)
 	if go.is_empty():
 		combo = 0
+		gs.stat_add("wrong")
 		sfx.play("error")
 		player.shake(0.18)
 		_toast("Esa no va ahí: fíjate en el color")
@@ -1272,6 +1335,7 @@ func _bounce(n: Node3D, amount := 0.05) -> void:
 
 
 func _on_board_filled(b: Board) -> void:
+	gs.stat_add("boards")
 	sfx.play("bell", 1.0, -3.0, 1.0)
 	_burst(b.global_position + Vector3(0, 3.2, 0) + b.global_transform.basis.z * 0.5,
 		[KF.type_color(b.type_idx), UI.GOLD, Color.WHITE], 40, 6.0, 1.4)
@@ -1520,7 +1584,11 @@ func _handle_cmdline() -> void:
 				up.owned[id] = true
 			_recalc()
 			_toggle_panel()
-			panel.branch = "Manos"
+			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Manos"
+			if panel.branch == "Logros":
+				gs.stats["pets"] = 3
+				gs.sorted_zone[0] = 1200
+				Achievements.check(self)
 			panel.refresh()
 		"zone3":
 			gs.sorted_zone = [2000, 18000, 30000, 0, 0, 0]
@@ -1646,5 +1714,7 @@ func _selftest() -> void:
 	var g2 = GameState.load_saved()
 	if not (g2 != null and g2.total_sorted() == gs.total_sorted() and g2.recuerdos == gs.recuerdos): fails.append("guardar/cargar")
 	GameState.delete_save()
+	Achievements.check(self)
+	if not gs.achievements.has("mil") or not gs.achievements.has("entrega2"): fails.append("logros mil / entrega2")
 	print("SELFTEST ", "OK" if fails.is_empty() else "FALLO: " + ", ".join(fails), " · ordenadas=", gs.total_sorted(), " auto/min=", int(r), " zona=", gs.unlocked, " recuerdos=", gs.recuerdos)
 	get_tree().quit()
