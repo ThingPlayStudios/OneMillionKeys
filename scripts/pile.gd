@@ -1,24 +1,29 @@
 extends Node3D
-## La montaña: UN MILLÓN de llaves reales, cada una con su instancia en un único
-## MultiMeshInstance3D (una sola llamada de dibujo).
+## La montaña: UN MILLÓN de llaves reales.
 ##
-## - Índice lógico = índice en el MultiMesh: la llave i siempre es la instancia i.
-## - 333,334 doradas, 333,333 de cobre y 333,333 de acero (color por instancia).
-## - Están apiladas en columnas sobre una cuadrícula (un "heightmap"): cada columna es
-##   una pila de índices de abajo hacia arriba. Al sacar una llave se oculta su instancia
-##   (escala cero) y las de encima bajan suavemente a ocupar el hueco (sin físicas).
-## - Las llaves muy enterradas (más de EXPOSED capas bajo la cima de su columna) no se
-##   ven nunca, así que su instancia queda en escala cero hasta que quedan al descubierto.
+## - Cada llave existe en datos con su índice lógico (0..999,999), su metal y su columna:
+##   333,334 doradas, 333,333 de cobre y 333,333 de acero.
+## - Están apiladas en columnas sobre una cuadrícula (un "heightmap"): cada columna es una
+##   pila de índices de abajo hacia arriba.
+## - Se dibujan con exactamente 3 MultiMeshInstance3D (acero, cobre, oro), sin sombras.
+## - Corteza (shell culling): solo se dibujan las SHELL capas de arriba de cada columna y las
+##   que asoman por los costados donde la columna vecina es más baja. El interior, tapado,
+##   no se manda a la GPU. Al despejar la superficie se van "destapando" las de abajo.
+## - Al sacar una llave, su lugar en el MultiMesh lo ocupa la última activa (swap) y se baja
+##   visible_instance_count: la GPU nunca procesa llaves muertas.
+## - Las de encima bajan suavemente a ocupar el hueco (sin físicas) y sale volando una llave
+##   del pool en arco (Bézier) hacia la mano, el gato o un tablero.
 ## - Sincronía con el juego: la montaña tiene siempre 1,000,000 − ordenadas − en la mano.
-##   Lo pregunta a `source` (lo pone main.gd) y quita o repone las llaves que hagan falta.
-##   Así siguen intactas todas las mecánicas (mano, máquinas, ratones, gato, pedidos).
+##   Lo pregunta a `source` (lo pone main.gd) y quita las que hagan falta. Así siguen
+##   intactas todas las mecánicas (mano, máquinas, ratones, gato, pedidos).
 
 const KF = preload("res://scripts/key_factory.gd")
 const TOTAL := 1000000
 const CELL := 0.24              # lado de cada columna (m)
 const DY := 0.032               # altura de cada capa de llaves (m)
 const RADIUS := 11.0            # radio de la montaña llena (m)
-const EXPOSED := 16             # capas visibles bajo la cima de cada columna
+const SHELL := 3                # capas que se dibujan bajo la cima de cada columna
+const SIDE := 3                 # capas extra en las laderas (donde la vecina es más baja)
 const KEY_SCALE := 0.72
 const SETTLE_TIME := 0.22       # lo que tarda una llave en bajar un hueco
 const MAX_REMOVE_FRAME := 6000  # tope de llaves que se quitan por cuadro (cargas grandes)
@@ -30,12 +35,18 @@ const GOLD := 2
 const METAL_COUNT := [333333, 333333, 333334]   # acero, cobre, oro = 1,000,000
 
 # --- datos del millón (compartidos: se construyen una vez y sobreviven a los cambios de entrega)
-static var _mms: Array[MultiMesh] = []          # uno por metal: acero, cobre, oro
+static var _mms: Array[MultiMesh] = []           # uno por metal
 static var _cols: Array[PackedInt32Array] = []   # columna -> índices de abajo hacia arriba
-static var _col_xz: PackedVector2Array = PackedVector2Array()
-static var _col_of: PackedInt32Array = PackedInt32Array()
+static var _col_xz := PackedVector2Array()
+static var _col_nb := PackedInt32Array()         # 4 vecinas por columna (-1 = fuera)
+static var _from := PackedInt32Array()           # por columna: desde qué capa se dibuja
+static var _col_of := PackedInt32Array()         # llave -> columna
+static var _slot_of := PackedInt32Array()        # llave -> lugar en el MultiMesh de su metal (-1 = no se dibuja)
+static var _key_in_slot: Array[PackedInt32Array] = []   # por metal: lugar -> llave
+static var _active := PackedInt32Array([0, 0, 0])       # por metal: lugares en uso (= visible_instance_count)
+static var _cap := PackedInt32Array([0, 0, 0])          # por metal: lugares reservados
 static var _present := 0          # llaves que quedan en la montaña
-static var _built_for := -1       # cuántas había cuando se construyó
+static var _built_for := -1
 static var _peak_levels := 1      # capas de la columna central con la montaña llena
 static var _build_task := -1
 static var _build_result: Dictionary = {}
@@ -58,11 +69,11 @@ var _glow: OmniLight3D
 var _shape: ConvexPolygonShape3D
 var _shape_f := -1.0
 var _col: CollisionShape3D
-var _active := true
+var _active_node := true
 var _rng := RandomNumberGenerator.new()
 var _settling: Array[Dictionary] = []    # {i, col, from, t}
 var _pool: Array[MeshInstance3D] = []
-var _flying: Array[Dictionary] = []     # {node, p0, p1, p2, t, dur}
+var _flying: Array[Dictionary] = []     # {node, p0, p1, p2, t, dur, spin}
 var _fly_budget := 0.0
 
 
@@ -186,13 +197,16 @@ func _start_build(present: int) -> void:
 	_build_task = WorkerThreadPool.add_task(_build_data.bind(present))
 
 
-## Arma las columnas, reparte el millón, quita las que ya no están y escribe el búfer
-## de la GPU (solo las capas expuestas; las enterradas quedan en escala cero).
+## Arma las columnas, reparte el millón, quita las que ya no están y escribe la corteza
+## en los búferes de los 3 MultiMesh.
 static func _build_data(present: int) -> void:
-	var cols: Array[PackedInt32Array] = []
 	var xz := PackedVector2Array()
 	var weights := PackedFloat32Array()
 	var steps := int(ceil(RADIUS / CELL))
+	var side := steps * 2 + 1
+	var grid := PackedInt32Array()   # celda de la cuadrícula -> columna (-1 = fuera)
+	grid.resize(side * side)
+	grid.fill(-1)
 	var wsum := 0.0
 	for gx in range(-steps, steps + 1):
 		for gz in range(-steps, steps + 1):
@@ -200,11 +214,29 @@ static func _build_data(present: int) -> void:
 			var r := p.length() / RADIUS
 			if r >= 1.0:
 				continue
+			grid[(gx + steps) * side + (gz + steps)] = xz.size()
 			var w := 1.0 - r * r   # paraboloide
 			xz.append(p)
 			weights.append(w)
 			wsum += w
 	var ncol := xz.size()
+	# vecinas (para saber qué capas asoman por los costados)
+	var nb := PackedInt32Array()
+	nb.resize(ncol * 4)
+	nb.fill(-1)
+	for gx in range(-steps, steps + 1):
+		for gz in range(-steps, steps + 1):
+			var c := grid[(gx + steps) * side + (gz + steps)]
+			if c < 0:
+				continue
+			var k := 0
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx := gx + d.x + steps
+				var nz := gz + d.y + steps
+				if nx >= 0 and nx < side and nz >= 0 and nz < side:
+					nb[c * 4 + k] = grid[nx * side + nz]
+				k += 1
+	# cuántas llaves por columna (suman exactamente un millón)
 	var counts := PackedInt32Array()
 	counts.resize(ncol)
 	var total := 0
@@ -212,12 +244,13 @@ static func _build_data(present: int) -> void:
 		counts[c] = int(TOTAL * weights[c] / wsum)
 		total += counts[c]
 	var c2 := 0
-	while total < TOTAL:   # reparte el resto en las columnas del centro
+	while total < TOTAL:   # el resto, en las columnas del centro
 		if weights[c2] > 0.6:
 			counts[c2] += 1
 			total += 1
 		c2 = (c2 + 1) % ncol
 	# índices: columna por columna, de abajo hacia arriba
+	var cols: Array[PackedInt32Array] = []
 	var col_of := PackedInt32Array()
 	col_of.resize(TOTAL)
 	var idx := 0
@@ -232,8 +265,7 @@ static func _build_data(present: int) -> void:
 		cols.append(stack)
 		peak = maxi(peak, counts[c])
 	# lo ya ordenado se va de la cima: nivel tope común (la montaña se aplana desde arriba)
-	var remove := TOTAL - present
-	if remove > 0:
+	if present < TOTAL:
 		var lo := 0
 		var hi := peak
 		while lo < hi:
@@ -245,42 +277,75 @@ static func _build_data(present: int) -> void:
 				hi = mid
 			else:
 				lo = mid + 1
-		var cap := lo
+		var cap_lv := lo
 		var kept := 0
 		for c in ncol:
-			var n := mini(counts[c], cap)
+			var n := mini(counts[c], cap_lv)
 			cols[c].resize(n)
 			kept += n
 		var c3 := 0
 		while kept > present:   # ajuste fino: unas pocas de más en la meseta
-			if cols[c3].size() == cap and cap > 0:
-				cols[c3].resize(cap - 1)
+			if cols[c3].size() == cap_lv and cap_lv > 0:
+				cols[c3].resize(cap_lv - 1)
 				kept -= 1
 			c3 = (c3 + 1) % ncol
-	# búfer: 12 floats de transform + 4 de color por instancia; ceros = llave invisible
+	# corteza: desde qué capa se dibuja cada columna
+	var from := PackedInt32Array()
+	from.resize(ncol)
+	var drawn := PackedInt32Array([0, 0, 0])
+	for c in ncol:
+		from[c] = _shell_from(cols, nb, c)
+		for lv in range(from[c], cols[c].size()):
+			drawn[metal_of(cols[c][lv])] += 1
+	# lugares: lo dibujado ahora + margen para lo que se va destapando
+	var cap := PackedInt32Array([0, 0, 0])
 	var bufs: Array[PackedFloat32Array] = []
+	var kis: Array[PackedInt32Array] = []
 	for m in 3:
+		cap[m] = mini(METAL_COUNT[m], int(drawn[m] * 1.4) + 6000)
 		var b := PackedFloat32Array()
-		b.resize(METAL_COUNT[m] * 16)
+		b.resize(cap[m] * 16)
 		bufs.append(b)
+		var ks := PackedInt32Array()
+		ks.resize(cap[m])
+		ks.fill(-1)
+		kis.append(ks)
+	var slot_of := PackedInt32Array()
+	slot_of.resize(TOTAL)
+	slot_of.fill(-1)
+	var active := PackedInt32Array([0, 0, 0])
 	for c in ncol:
 		var stack: PackedInt32Array = cols[c]
-		var n := stack.size()
-		for lv in range(maxi(0, n - EXPOSED), n):
-			_write(bufs, stack[lv], xz[c], lv)
+		for lv in range(from[c], stack.size()):
+			var i := stack[lv]
+			var m := metal_of(i)
+			var s := active[m]
+			active[m] = s + 1
+			slot_of[i] = s
+			kis[m][s] = i
+			_write(bufs[m], s, i, xz[c], lv)
 	_build_mutex.lock()
-	_build_result = {"cols": cols, "xz": xz, "col_of": col_of, "bufs": bufs, "present": present, "peak": peak}
+	_build_result = {"cols": cols, "xz": xz, "nb": nb, "from": from, "col_of": col_of,
+		"slot_of": slot_of, "kis": kis, "active": active, "cap": cap, "bufs": bufs,
+		"present": present, "peak": peak}
 	_build_mutex.unlock()
+
+
+## Primera capa visible de la columna c: las SHELL de arriba y las que asoman por los
+## costados (todo lo que está por encima de la vecina más baja).
+static func _shell_from(cols: Array[PackedInt32Array], nb: PackedInt32Array, c: int) -> int:
+	var h := cols[c].size()
+	var low := h
+	for k in 4:
+		var n := nb[c * 4 + k]
+		low = mini(low, 0 if n < 0 else cols[n].size())
+	# las laderas: unas pocas capas más (cada llave mide ~9 capas de largo y tapa el resto)
+	return maxi(0, mini(h - SHELL, maxi(low - 1, h - SHELL - SIDE)))
 
 
 static func _h(i: int, salt: int) -> float:
 	var v := sin(float(i) * 12.9898 + float(salt) * 78.233) * 43758.5453
 	return v - floorf(v)
-
-
-## Lugar de la llave i dentro del MultiMesh de su metal (0..333,333).
-static func local_of(i: int) -> int:
-	return ((i * 389) % TOTAL) / 3
 
 
 static func metal_of(i: int) -> int:
@@ -306,12 +371,10 @@ static func _color(i: int) -> Color:
 	return c.lightened(v * 0.18) if v > 0.5 else c.darkened((0.5 - v) * 0.3)
 
 
-static func _write(bufs: Array[PackedFloat32Array], i: int, cxz: Vector2, level: float) -> void:
+static func _write(buf: PackedFloat32Array, slot: int, i: int, cxz: Vector2, level: float) -> void:
 	var t := _xf(i, cxz, level)
 	var col := _color(i)
-	var m := metal_of(i)
-	var o := local_of(i) * 16
-	var buf: PackedFloat32Array = bufs[m]
+	var o := slot * 16
 	buf[o] = t.basis.x.x
 	buf[o + 1] = t.basis.y.x
 	buf[o + 2] = t.basis.z.x
@@ -328,7 +391,6 @@ static func _write(bufs: Array[PackedFloat32Array], i: int, cxz: Vector2, level:
 	buf[o + 13] = col.g
 	buf[o + 14] = col.b
 	buf[o + 15] = 1.0
-	bufs[m] = buf
 
 
 func _finish_build() -> bool:
@@ -340,30 +402,102 @@ func _finish_build() -> bool:
 	_wait_build()
 	_cols = res["cols"]
 	_col_xz = res["xz"]
+	_col_nb = res["nb"]
+	_from = res["from"]
 	_col_of = res["col_of"]
+	_slot_of = res["slot_of"]
+	_key_in_slot = res["kis"]
+	_active = res["active"]
+	_cap = res["cap"]
 	_present = int(res["present"])
 	_built_for = _present
 	_peak_levels = int(res["peak"])
-	if _mms.is_empty():
-		for m in 3:
+	var bufs: Array[PackedFloat32Array] = res["bufs"]
+	for m in 3:
+		if _mms.size() <= m:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
 			mm.mesh = KF.key_mesh_lo()
-			# sin esto Godot recalcula la caja de 333 mil instancias en cada cambio
+			# sin esto Godot recalcula la caja de todas las instancias en cada cambio
 			mm.custom_aabb = AABB(Vector3(-RADIUS - 1.0, -0.5, -RADIUS - 1.0), Vector3(RADIUS * 2.0 + 2.0, 14.0, RADIUS * 2.0 + 2.0))
-			mm.instance_count = METAL_COUNT[m]
 			_mms.append(mm)
-	var bufs: Array = res["bufs"]
-	for m in 3:
-		RenderingServer.multimesh_set_buffer(_mms[m].get_rid(), bufs[m])
+		var mmm: MultiMesh = _mms[m]
+		mmm.instance_count = _cap[m]
+		RenderingServer.multimesh_set_buffer(mmm.get_rid(), bufs[m])
+		mmm.visible_instance_count = _active[m]
 	_build_mutex.lock()
 	_build_result = {}
 	_build_mutex.unlock()
+	if OS.get_cmdline_user_args().has("--fpslog"):
+		print("PILA dibujadas=%d de %d (lugares %d)" % [_active[0] + _active[1] + _active[2], _present, _cap[0] + _cap[1] + _cap[2]])
 	_settling.clear()
 	_attach()
 	_update_shape(float(_present) / TOTAL)
 	return true
+
+
+# ------------------------------------------------------------------ dibujo: lugares del MultiMesh
+## Pone la llave i (de la capa `level` de su columna) en el primer lugar libre de su metal.
+func _draw_add(i: int, level: int) -> void:
+	if _slot_of[i] >= 0:
+		return
+	var m := metal_of(i)
+	var s := _active[m]
+	if s >= _cap[m]:
+		return   # sin lugar (muy raro): esa llave tapada no se dibuja
+	var ks: PackedInt32Array = _key_in_slot[m]
+	ks[s] = i
+	_slot_of[i] = s
+	_active[m] = s + 1
+	var mm: MultiMesh = _mms[m]
+	mm.set_instance_transform(s, _xf(i, _col_xz[_col_of[i]], level))
+	mm.set_instance_color(s, _color(i))
+	mm.visible_instance_count = s + 1
+
+
+## Quita la llave i del dibujo: la última activa de su metal pasa a su lugar (swap).
+func _draw_remove(i: int) -> void:
+	var s := _slot_of[i]
+	if s < 0:
+		return
+	var m := metal_of(i)
+	var last := _active[m] - 1
+	var ks: PackedInt32Array = _key_in_slot[m]
+	var mm: MultiMesh = _mms[m]
+	if s != last:
+		var j := ks[last]
+		ks[s] = j
+		_slot_of[j] = s
+		var cj := _col_of[j]
+		mm.set_instance_transform(s, _xf(j, _col_xz[cj], _cols[cj].find(j)))
+		mm.set_instance_color(s, _color(j))
+	ks[last] = -1
+	_slot_of[i] = -1
+	_active[m] = last
+	mm.visible_instance_count = last
+
+
+## Mueve la instancia de la llave i (si se está dibujando).
+func _set_xf(i: int, t: Transform3D) -> void:
+	var s := _slot_of[i]
+	if s >= 0:
+		_mms[metal_of(i)].set_instance_transform(s, t)
+
+
+## Destapa lo que quedó a la vista en la columna c (al bajar ella o una vecina).
+func _refresh_col(c: int) -> void:
+	if c < 0:
+		return
+	var stack: PackedInt32Array = _cols[c]
+	var want := _shell_from(_cols, _col_nb, c)
+	var cur := mini(_from[c], stack.size())
+	if want < cur:
+		for lv in range(want, cur):
+			_draw_add(stack[lv], lv)
+		_from[c] = want
+	elif _from[c] > stack.size():
+		_from[c] = stack.size()
 
 
 # ------------------------------------------------------------------ cada cuadro
@@ -413,11 +547,13 @@ func _remove_one(quiet: bool) -> void:
 	var at := best_n - 1 - depth
 	var i := stack[at]
 	var xz := _col_xz[best]
-	var from := _xf(i, xz, at)
+	var from_t := _xf(i, xz, at)
+	_draw_remove(i)
 	stack.remove_at(at)
 	_cols[best] = stack
 	_present -= 1
-	_set_xf(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+	if at < _from[best]:
+		_from[best] = at
 	# las de encima bajan un hueco
 	for lv in range(at, stack.size()):
 		var j := stack[lv]
@@ -425,19 +561,12 @@ func _remove_one(quiet: bool) -> void:
 			_set_xf(j, _xf(j, xz, lv))
 		else:
 			_settling.append({"i": j, "col": best, "from": float(lv + 1), "t": 0.0})
-	# la que estaba enterrada justo debajo de la zona visible queda al descubierto
-	var reveal := stack.size() - EXPOSED
-	if reveal >= 0:
-		var r := stack[reveal]
-		_mms[metal_of(r)].set_instance_color(local_of(r), _color(r))
-		_set_xf(r, _xf(r, xz, reveal))
+	# lo que quedó a la vista: en esta columna y en sus vecinas
+	_refresh_col(best)
+	for k in 4:
+		_refresh_col(_col_nb[best * 4 + k])
 	if not quiet:
-		_launch(to_global(from.origin), metal_of(i))
-
-
-## Mueve la instancia de la llave i (en el MultiMesh de su metal).
-func _set_xf(i: int, t: Transform3D) -> void:
-	_mms[metal_of(i)].set_instance_transform(local_of(i), t)
+		_launch(to_global(from_t.origin), metal_of(i))
 
 
 func _tick_settle(delta: float) -> void:
@@ -450,7 +579,7 @@ func _tick_settle(delta: float) -> void:
 		var i: int = s["i"]
 		var c: int = s["col"]
 		var now := _cols[c].find(i)   # su lugar real (pudo moverse otra vez)
-		if now < 0 or now < _cols[c].size() - EXPOSED:
+		if now < 0 or _slot_of[i] < 0:
 			_settling.remove_at(k)
 			continue
 		_set_xf(i, _xf(i, _col_xz[c], lerpf(float(s["from"]), float(now), e)))
@@ -528,7 +657,6 @@ static func _fly_material(metal: int) -> StandardMaterial3D:
 
 # ------------------------------------------------------------------ material (PBR + destello en las doradas)
 static var _mats: Array[ShaderMaterial] = []
-static var _shader: Shader = null
 
 
 static func _key_material(metal: int) -> ShaderMaterial:
@@ -563,7 +691,7 @@ void fragment() {
 
 # ------------------------------------------------------------------ lo que llama main.gd
 func set_active(on: bool) -> void:
-	_active = on
+	_active_node = on
 	visible = on
 
 
