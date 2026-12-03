@@ -62,7 +62,16 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 
 ---
 
+## Para retomar en otra sesión (traspaso)
+- Objetivo vigente: seguir puliendo el juego por cuenta propia hasta que se sienta digno de Steam (cosas coherentes, interfaz), sin preguntar.
+- Reglas: no aplicar las fuentes hasta que lo digas; no descargar nada sin permiso (ni plantillas de exportación ni fuente de emojis); un solo cuarto que crece por entregas, sin viajes.
+- Verificar cada cambio con `--selftest` (debe decir `SELFTEST OK · ordenadas=16399 ...`), `tools/i18n_check.gd` (0 faltantes) y capturas (`--pose=...`). Rutas con espacios rompen `--shot`: capturar en una carpeta temporal y copiar.
+- Textos nuevos: escribir `T.t("español")` y agregar la traducción al principio de `data/en.json`.
+- Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes/emojis en Steam Deck/Linux; íconos de logros provisionales; los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
+- Últimos cambios: pausa con consejos al azar y controles cortos; aviso discreto «Partida guardada» al autoguardar.
+
 ## Cambios del 4 de diciembre (mañana)
+- Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
 - Simulador de partida: `Godot --headless --path . main.tscn -- --sim`. Jugador ideal (sin perder tiempo, compra lo más barato): entrega 2 a los 8 min, 3 a los 28, 4 a los 44, 5 a 1 h 02, 6 a 1 h 20, final a 1 h 49. Una persona real: ~2–3× (3–5 h). La mano salta de 26 a 195 entre la entrega 2 y la 3: vigilar en las pruebas con gente.
 - ⚠️ Pendiente IMPORTANTE para Steam: toda la interfaz usa fuentes del sistema (Segoe UI, Bahnschrift: vienen con Windows). En Steam Deck/Linux/Mac se vería con otra letra. Aplicar las fuentes ya descargadas (Luckiest Guy + Nunito, en `assets/fonts/`) cuando lo decidas.
 - ⚠️ Pendiente: la interfaz usa emojis (íconos de logros, pestañas de la libreta) que dependen de la fuente del sistema. En Steam Deck/Linux podrían verse como cuadritos: incluir una fuente de emojis libre (p. ej. Noto Color Emoji, OFL; necesita permiso para descargarla) o cambiarlos por íconos dibujados.
