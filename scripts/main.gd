@@ -1078,7 +1078,7 @@ func _keep_playing() -> void:
 	_toast(T.t("La trastienda sigue aquí. Quedan %s llaves.") % fmt(Zones.TOTAL - gs.total_sorted()))
 
 
-func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
+func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO", hold := 9.0) -> void:
 	note_title.text = T.t(title)
 	note_label.text = T.t(text) + ("\n—M." if sign_mateo else "")
 	sfx.play("note")
@@ -1087,7 +1087,7 @@ func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
 	note_card.modulate.a = 0.0
 	_note_tween = create_tween()
 	_note_tween.tween_property(note_card, "modulate:a", 1.0, 0.3)
-	_note_tween.tween_interval(9.0)
+	_note_tween.tween_interval(hold)
 	_note_tween.tween_property(note_card, "modulate:a", 0.0, 0.8)
 
 
@@ -2290,7 +2290,7 @@ func _check_unlock() -> void:
 		if not _demo_shown and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 			_demo_shown = true
 			sfx.play("door")
-			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"))
+			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"), 30.0)
 		return
 	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 		gs.unlocked += 1
