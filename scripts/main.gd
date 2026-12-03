@@ -42,6 +42,7 @@ const TIPS := [
 	"Los pedidos urgentes dan solo un minuto, pero pagan casi el doble.",
 	"¿Speedrun? En Opciones puedes prender un cronómetro en pantalla.",
 	"En la libreta, Q y E (o LB y RB en el control) cambian de pestaña.",
+	"Con el control, X en la libreta compra lo que alcance y la cruceta abajo saca una foto.",
 ]
 const BASE_SPEED := 4.2
 const MAX_COSMETIC := 40
