@@ -11,6 +11,7 @@ var _buttons: VBoxContainer
 var _new_btn: Button
 var _confirm_new := false
 var _options: PanelContainer
+var _credits: PanelContainer
 var _vol: HSlider
 var _amb: HSlider
 var _sens: HSlider
@@ -74,11 +75,12 @@ func _ready() -> void:
 		cont.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_new_btn = _tag("NUEVA PARTIDA", _on_new, 1.0)
 	_tag("OPCIONES", _on_options, -0.8)
-	_tag("SALIR", _on_quit, 1.2)
+	_tag("CRÉDITOS", _on_credits, 0.6)
+	_tag("SALIR", _on_quit, -1.0)
 	(_buttons.get_child(0) as Button).grab_focus()
 
 	var ver := Label.new()
-	ver.text = "Demo · v0.1"
+	ver.text = "Demo · v0.2"
 	ver.add_theme_color_override("font_color", Color(1, 0.95, 0.85, 0.7))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.offset_left = 24
@@ -86,6 +88,7 @@ func _ready() -> void:
 	add_child(ver)
 
 	_build_options()
+	_build_credits()
 	_handle_cmdline()
 
 
@@ -122,6 +125,75 @@ func _on_new() -> void:
 
 func _on_options() -> void:
 	_options.visible = not _options.visible
+	_credits.visible = false
+
+
+func _on_credits() -> void:
+	_credits.visible = not _credits.visible
+	_options.visible = false
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel") and (_options.visible or _credits.visible):
+		_options.visible = false
+		_credits.visible = false
+		get_viewport().set_input_as_handled()
+
+
+func _paper_panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), Color(0.14, 0.09, 0.2), 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
+	p.position = Vector2(520, 330)
+	p.rotation = deg_to_rad(-0.6)
+	p.visible = false
+	add_child(p)
+	return p
+
+
+# ---------------------------------------------------------------- créditos
+
+func _build_credits() -> void:
+	_credits = _paper_panel()
+	_credits.position = Vector2(730, 36)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.custom_minimum_size.x = 470
+	_credits.add_child(v)
+	var ink := Color(0.14, 0.09, 0.2)
+	var title := Label.new()
+	title.text = "CRÉDITOS"
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_override("font", UI.display())
+	title.add_theme_color_override("font_color", ink)
+	v.add_child(title)
+	var rows := [
+		["Un millón de llaves", "Diseño, código, sonido y textos generados a mano en la trastienda."],
+		["Motor", "Godot Engine 4 — licencia MIT (godotengine.org)."],
+		["Muebles", "KayKit Furniture Bits — Kay Lousberg (CC0)."],
+		["Muebles y estantes", "Furniture Kit — Kenney (CC0)."],
+		["Máquinas", "Factory Kit — Kenney (CC0)."],
+		["Música y ambiente", "La radio de Mateo y la lluvia se sintetizan dentro del juego."],
+		["Candado", "Interpretado por sí mismo. No aceptó otro pago que caricias."],
+	]
+	for r in rows:
+		var h := Label.new()
+		h.text = String(r[0]).to_upper()
+		h.add_theme_font_override("font", UI.display())
+		h.add_theme_font_size_override("font_size", 15)
+		h.add_theme_color_override("font_color", Color(0.62, 0.16, 0.12))
+		v.add_child(h)
+		var b := Label.new()
+		b.text = r[1]
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_color_override("font_color", ink)
+		v.add_child(b)
+	var bye := Label.new()
+	bye.text = "Gracias por ordenar las llaves de Mateo."
+	bye.add_theme_font_size_override("font_size", 17)
+	bye.add_theme_color_override("font_color", Color(0.45, 0.3, 0.15))
+	bye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(bye)
 
 
 func _on_quit() -> void:
@@ -131,20 +203,7 @@ func _on_quit() -> void:
 # ---------------------------------------------------------------- opciones
 
 func _build_options() -> void:
-	_options = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.96, 0.79)
-	sb.border_color = Color(0.14, 0.09, 0.2)
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 22
-	sb.content_margin_right = 22
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
-	_options.add_theme_stylebox_override("panel", sb)
-	_options.position = Vector2(520, 360)
-	_options.visible = false
-	add_child(_options)
+	_options = _paper_panel()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_options.add_child(v)
@@ -259,6 +318,20 @@ func _make_theme() -> Theme:
 	t.set_color("font_pressed_color", "Button", Color(0.14, 0.08, 0.12))
 	t.set_color("font_outline_color", "Button", Color(0.14, 0.08, 0.12))
 	t.set_constant("outline_size", "Button", 0)
+	# el interruptor de pantalla completa no es una etiqueta de madera
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color(0.14, 0.09, 0.2, 0.0)
+	flat.set_corner_radius_all(8)
+	flat.content_margin_left = 4
+	flat.content_margin_right = 4
+	var flat_h := flat.duplicate()
+	flat_h.bg_color = Color(0.98, 0.74, 0.25, 0.35)
+	for st in ["normal", "pressed"]:
+		t.set_stylebox(st, "CheckButton", flat)
+	for st in ["hover", "focus", "hover_pressed"]:
+		t.set_stylebox(st, "CheckButton", flat_h)
+	t.set_font("font", "CheckButton", UI.body())
+	t.set_font_size("font_size", "CheckButton", 20)
 	return t
 
 
@@ -267,6 +340,10 @@ func _handle_cmdline() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.substr(7)
+		elif a == "--credits":
+			_credits.visible = true
+		elif a == "--options":
+			_options.visible = true
 	if shot == "":
 		return
 	for i in 40:
