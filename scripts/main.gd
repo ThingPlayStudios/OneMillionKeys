@@ -24,6 +24,19 @@ const Achievements = preload("res://scripts/achievements.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
+## Consejos que aparecen en la pausa (uno al azar).
+const TIPS := [
+	"Cuelga llaves seguido, sin parar más de 6 segundos, y la racha sube lo que te pagan.",
+	"Las llaves verdes son misteriosas: van en cualquier tablero y abren un baúl con un recuerdo.",
+	"Cuando suena la campanita, mira el cartel ¡PEDIDO! sobre el tablero: solo cuentan las llaves que cuelgas tú.",
+	"Si Candado viene con algo en la boca, haz clic en él: las llaves que trae valen buen dinero.",
+	"Haz clic en la radio de Mateo para cambiar de estación. La lluvia y la radio tienen su propio volumen en Opciones.",
+	"Las máquinas siguen trabajando mientras no juegas (a media velocidad, hasta 8 horas).",
+	"Los Recuerdos se gastan en la rama Oficio de la libreta: son las mejoras más fuertes.",
+	"En la libreta, la pestaña Recuerdos guarda todas las notas de Mateo para releerlas.",
+	"Mantén presionado el clic sobre la montaña para seguir agarrando sin martillar el mouse.",
+	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
+]
 const BASE_SPEED := 4.2
 const MAX_COSMETIC := 40
 
@@ -739,7 +752,7 @@ func _build_hud() -> void:
 	overlay_label = UI.label("", 19, Color(0.22, 0.16, 0.1), UI.body())
 	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	overlay_label.custom_minimum_size.x = 600
+	overlay_label.custom_minimum_size.x = 700
 	ov.add_child(overlay_label)
 	overlay_hint = UI.label("", 20, Color(0.75, 0.38, 0.12), UI.display())
 	overlay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -823,7 +836,8 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
-	body += "\n\n" + T.t("WASD o flechas: moverse  ·  Click: agarrar / colgar / usar  ·  Tab: libreta  ·  P: foto")
+	body += "\n\n" + T.t("Consejo: ") + T.t(TIPS[rng.randi() % TIPS.size()])
+	body += "\n\n" + T.t("WASD/flechas: moverse  ·  Click: agarrar y colgar  ·  Tab: libreta  ·  P: foto")
 	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
 	pause_row.visible = true
 
