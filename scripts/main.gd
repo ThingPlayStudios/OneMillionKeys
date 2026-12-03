@@ -2482,6 +2482,13 @@ func _handle_cmdline() -> void:
 			world.lightning(self)
 		"pause":
 			_show_pause()
+		"demoend":
+			# tarjeta de fin de la demo (como si terminaras la entrega 2 con --demo)
+			_demo_shown = false
+			gs.unlocked = DEMO_ZONES
+			gs.sorted_zone[1] = Zones.size(1)
+			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"), 30.0)
+			await get_tree().create_timer(0.6).timeout
 		"photo":
 			# la polaroid que sale al sacar una foto (tecla P)
 			player.set_look(Vector2(0.6, 0.1))
