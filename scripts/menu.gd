@@ -77,7 +77,7 @@ func _ready() -> void:
 	(_buttons.get_child(0) as Button).grab_focus()
 
 	var ver := Label.new()
-	ver.text = "Demo · v0.2"
+	ver.text = "Demo · v0.3"
 	ver.add_theme_color_override("font_color", Color(1, 0.95, 0.85, 0.7))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.offset_left = 24
