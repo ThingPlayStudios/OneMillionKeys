@@ -97,7 +97,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= 9.8 * delta
 	# Aceleración suave en vez de arrancar y frenar en seco
-	var target := Vector3(dir.x * speed, 0, dir.z * speed)
+	# Shift (o apretar la palanca izquierda) para correr: el cuarto crece mucho con las entregas
+	running = dir != Vector3.ZERO and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and \
+		(Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK))
+	var spd := speed * (RUN_MULT if running else 1.0)
+	var target := Vector3(dir.x * spd, 0, dir.z * spd)
 	var cur := Vector3(_vel_smooth.x, 0, _vel_smooth.z)
 	cur = cur.lerp(target, minf(1.0, delta * (12.0 if dir != Vector3.ZERO else 9.0)))
 	_vel_smooth = cur
@@ -112,6 +116,10 @@ var _bob_t := 0.0
 var _shake := 0.0
 var _fov_kick := 0.0
 var _hand_punch := 0.0
+var _run_fov := 0.0
+const RUN_MULT := 1.65
+## true mientras corres (Shift).
+var running := false
 
 
 ## Sacudida de cámara (0.05 = suave, 0.3 = fuerte).
@@ -151,7 +159,9 @@ func _process(delta: float) -> void:
 	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * _shake * 0.6
 	cam.position = Vector3(bob_x, 1.6 + bob_y, 0) + sh
 	_fov_kick = lerpf(_fov_kick, 0.0, minf(1.0, delta * 8.0))
-	cam.fov = GameState.fov + _fov_kick
+	# al correr el campo de visión se abre un poquito (si no apagaste el balanceo por mareo)
+	_run_fov = lerpf(_run_fov, 5.0 if running and GameState.motion else 0.0, minf(1.0, delta * 5.0))
+	cam.fov = GameState.fov + _fov_kick + _run_fov
 	# La mano se balancea al caminar y "golpea" al agarrar
 	_hand_punch = lerpf(_hand_punch, 0.0, minf(1.0, delta * 10.0))
 	hand.position = Vector3(0.36 + bob_x * 0.8, -0.3 + bob_y * 0.6 - _hand_punch * 0.06, -0.6 + _hand_punch * 0.1)

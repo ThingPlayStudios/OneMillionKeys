@@ -84,6 +84,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Foto (P): destello de cámara y una polaroid con la miniatura; botón FOTOS en la pausa (abre la carpeta) cuando ya sacaste alguna. Captura: `--pose=photo`.
 - Libreta: sonido de hoja (sintetizado, `page` en sfx.gd) al abrir/cerrar y al cambiar de pestaña; aparece subiendo un poquito.
 - Créditos: fila «Íconos». Capturas de Steam rehechas: `00_menu.png` (nuevo Continuar) y `07_libreta.png` (íconos nuevos).
+- Correr con Shift (o L3 en el control): ×1.65 de velocidad y el campo de visión se abre un poco (no si apagaste el balanceo).
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 
 ## Cambios del 4 de diciembre (mañana)

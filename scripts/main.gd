@@ -37,6 +37,7 @@ const TIPS := [
 	"En la libreta, la pestaña Recuerdos guarda todas las notas de Mateo para releerlas.",
 	"Mantén presionado el clic sobre la montaña para seguir agarrando sin martillar el mouse.",
 	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
+	"Mantén Shift para correr: con cada entrega la trastienda queda más grande.",
 	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.",
 ]
 const BASE_SPEED := 4.2
@@ -903,8 +904,8 @@ var keys_row: HFlowContainer
 func _fill_keys_row() -> void:
 	for c in keys_row.get_children():
 		c.queue_free()
-	var rows := [["L", "moverse"], ["R", "mirar"], ["A", "agarrar / colgar"], ["Y", "libreta"], ["Start", "pausa"]] if _pad() else \
-		[["WASD", "moverse"], ["Mouse", "mirar"], ["Click", "agarrar / colgar"], ["Tab", "libreta"], ["Esc", "pausa"], ["P", "foto"]]
+	var rows := [["L", "moverse"], ["L3", "correr"], ["A", "agarrar / colgar"], ["Y", "libreta"], ["Start", "pausa"]] if _pad() else \
+		[["WASD", "moverse"], ["Shift", "correr"], ["Click", "agarrar / colgar"], ["Tab", "libreta"], ["Esc", "pausa"], ["P", "foto"]]
 	for r in rows:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 6)
