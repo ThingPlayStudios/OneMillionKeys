@@ -57,12 +57,24 @@ func _sheet(path: String) -> void:
 	bg.color = Color(0.16, 0.1, 0.12)
 	bg.size = vp.size
 	vp.add_child(bg)
-	for i in n:
-		for gray in [false, true]:
-			var ic: Control = AchIcon.make(str(Ach.LIST[i]["id"]), px, gray, "disc" if not gray else "disc")
-			var r := i / cols + (rows if gray else 0)
-			ic.position = Vector2(10 + (i % cols) * (px + 10), 10 + r * (px + 10))
-			vp.add_child(ic)
+	if OS.get_cmdline_user_args().has("--ramas"):
+		# los dibujitos de las ramas de la libreta, en grande y en chico
+		var bs := ["Fundamentos", "Manos", "Carga", "Imanes", "Tableros", "Llaves vivas", "Oficio", "Logros", "Recuerdos", "Números"]
+		for i in bs.size():
+			for big in [true, false]:
+				var sz := px if big else 24
+				var ic: Control = AchIcon.branch(bs[i], sz, Color(1.0, 0.95, 0.84))
+				ic.position = Vector2(10 + (i % cols) * (px + 10), 10 + (i / cols) * (px + 10) + (0 if big else px - 24))
+				if not big:
+					ic.position.x += px - 24
+				vp.add_child(ic)
+	else:
+		for i in n:
+			for gray in [false, true]:
+				var ic: Control = AchIcon.make(str(Ach.LIST[i]["id"]), px, gray)
+				var r := i / cols + (rows if gray else 0)
+				ic.position = Vector2(10 + (i % cols) * (px + 10), 10 + r * (px + 10))
+				vp.add_child(ic)
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw

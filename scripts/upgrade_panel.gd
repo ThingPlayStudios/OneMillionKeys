@@ -14,9 +14,6 @@ const BRANCH_COLORS = {
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
 	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48), "Recuerdos": Color(0.35, 0.8, 0.75),
 }
-const BRANCH_ICONS = {
-	"Fundamentos": "⚒", "Manos": "✋", "Carga": "▣", "Imanes": "∩", "Tableros": "▦", "Llaves vivas": "♞", "Oficio": "✦",
-}
 const BRANCH_DESC = {
 	"Fundamentos": "Lo básico del oficio: mejores manos, mejor paga.",
 	"Manos": "Agarrar más llaves por clic, y más rápido.",
@@ -272,20 +269,25 @@ func _tab(b: String) -> Button:
 	var buyable := 0
 	var col: Color = BRANCH_COLORS[b]
 	if b == NUMEROS:
-		bt.text = "✎ " + T.t("Números")
+		bt.text = T.t("Números")
 	elif b == RECUERDOS:
-		bt.text = "✉ " + T.t("Recuerdos")
+		bt.text = T.t("Recuerdos")
 	elif b == LOGROS:
-		bt.text = "★ " + T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
+		bt.text = T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
 		for n in up.in_branch(b):
 			if game.node_state(n) == BUY:
 				buyable += 1
-		bt.text = "%s %s  %d/%d" % [BRANCH_ICONS[b], T.t(b), up.owned_in_branch(b), up.in_branch(b).size()]
+		bt.text = "%s  %d/%d" % [T.t(b), up.owned_in_branch(b), up.in_branch(b).size()]
+	# dibujito de la rama a la izquierda del texto
+	var ic := AchIcon.branch(b, 20, UI.CREAM)
+	ic.position = Vector2(9, 6)
+	bt.add_child(ic)
 	if buyable > 0:
 		bt.text += "  ●%d" % buyable
 	var sel := b == branch
 	var sb := UI.box(col if sel else col.lerp(UI.PAPER, 0.55), UI.INK if sel else col.darkened(0.3), 3, 10, Vector2(12, 5))
+	sb.content_margin_left = 34
 	if sel:
 		UI.shadowed(sb, 4, Vector2(0, 3))
 	var hov := sb.duplicate()
@@ -326,9 +328,9 @@ func _card(n: Dictionary, st: int) -> Control:
 	seal.add_theme_stylebox_override("panel", ss)
 	seal.custom_minimum_size = Vector2(52, 52)
 	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ic := UI.label(BRANCH_ICONS[n["rama"]], 24, UI.CREAM, UI.display(), 6)
-	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var ic := AchIcon.branch(str(n["rama"]), 34, UI.CREAM)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	seal.add_child(ic)
 	h.add_child(seal)
 

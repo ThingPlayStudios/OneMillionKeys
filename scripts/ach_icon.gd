@@ -18,6 +18,8 @@ var locked := false:
 		queue_redraw()
 ## Fondo: "disc" (medalla redonda), "square" (cuadro de Steam) o "none" (solo el dibujo).
 var frame := "disc"
+## Si tiene alfa, pinta el dibujo de este color en vez de dorado (sellos de la libreta).
+var tint := Color(0, 0, 0, 0)
 
 var _s := 1.0
 var _ink := UI.INK
@@ -42,6 +44,13 @@ static func make(ach_id: String, px: float, is_locked := false, frame_kind := "d
 	return c
 
 
+## Ícono de una rama de la libreta, pintado de un color (sin medalla).
+static func branch(b: String, px: float, col: Color) -> Control:
+	var c := make("rama_" + b.replace(" ", "_").replace("ú", "u"), px, false, "none")
+	c.set("tint", col)
+	return c
+
+
 func _draw() -> void:
 	_s = minf(size.x, size.y) / 100.0
 	if locked:
@@ -58,6 +67,9 @@ func _draw() -> void:
 		_bg = Color(0.32, 0.19, 0.38)
 		_rim = UI.GOLD
 		_ink = UI.INK
+	if tint.a > 0.0:
+		_fill = tint
+		_hi = tint.lightened(0.35)
 	match frame:
 		"disc":
 			draw_circle(_p(50, 50), 50 * _s, _ink)
@@ -479,6 +491,83 @@ func _g_hora() -> void:
 		var x := 36.0 + i * 13.0
 		draw_arc(_p(x - 3, 26), 5 * _s, -PI / 2, PI / 2, 8, _hi, 3 * _s, true)
 		draw_arc(_p(x + 3, 17), 5 * _s, PI / 2, PI * 1.5, 8, _hi, 3 * _s, true)
+
+
+# ------------------------------------------------------------------ ramas de la libreta (id "rama_...")
+
+func _g_rama_Fundamentos() -> void:
+	# martillo
+	_line(30, 78, 62, 40, 9, _hi)
+	_poly([44, 30, 62, 16, 84, 40, 66, 54], _fill)
+
+
+func _g_rama_Manos() -> void:
+	# mano abierta
+	for i in 4:
+		var x := 33.0 + i * 11.0
+		_line(x, 52, x, 20 + absf(i - 1.5) * 6.0, 8, _fill)
+	_line(26, 58, 14, 44, 8, _fill)
+	_poly([26, 46, 74, 46, 72, 72, 60, 84, 38, 84, 28, 70], _fill)
+	for i in 3:
+		draw_line(_p(38.5 + i * 11, 46), _p(38.5 + i * 11, 52), _fill, 4 * _s)
+
+
+func _g_rama_Carga() -> void:
+	for i in 3:
+		var ang := deg_to_rad(60.0 + i * 30.0)
+		var o := Vector2(50, 28) + Vector2.from_angle(ang) * 11.0
+		_key(o.x, o.y + 7, ang, 46, _fill, 0.8)
+	_ring(50, 28, 11, 6, _fill)
+
+
+func _g_rama_Imanes() -> void:
+	# imán de herradura
+	draw_arc(_p(50, 44), 24 * _s, 0, PI, 32, _ink, 22 * _s, true)
+	draw_arc(_p(50, 44), 24 * _s, 0.02, PI - 0.02, 32, _fill, 16 * _s, true)
+	_rect(18, 22, 16, 22, _fill)
+	_rect(66, 22, 16, 22, _fill)
+	_rect(18, 16, 16, 10, _hi)
+	_rect(66, 16, 16, 10, _hi)
+
+
+func _g_rama_Tableros() -> void:
+	_rect(18, 20, 64, 58, _fill)
+	for r in 3:
+		for c in 4:
+			draw_circle(_p(28 + c * 14.5, 32 + r * 16), 3.2 * _s, _ink)
+
+
+func _g_rama_Llaves_vivas() -> void:
+	# llave con patitas
+	_line(36, 66, 30, 82, 4, _fill)
+	_line(48, 66, 48, 82, 4, _fill)
+	_line(60, 66, 66, 82, 4, _fill)
+	_line(36, 58, 84, 58, 8, _fill)
+	_line(74, 58, 74, 70, 6, _fill)
+	_ring(28, 56, 12, 7, _fill)
+	draw_circle(_p(25, 50), 3 * _s, _ink)
+	draw_circle(_p(32, 50), 3 * _s, _ink)
+
+
+func _g_rama_Oficio() -> void:
+	_diamond(50, 50, 34, _fill)
+
+
+func _g_rama_Logros() -> void:
+	_star(50, 52, 36, _fill)
+
+
+func _g_rama_Recuerdos() -> void:
+	# sobre
+	_rect(14, 26, 72, 50, _fill)
+	_poly([14, 26, 50, 56, 86, 26], _hi, 3.0)
+
+
+func _g_rama_Numeros() -> void:
+	# lápiz
+	_poly([22, 86, 26, 68, 72, 22, 86, 36, 40, 82], _fill)
+	_poly([22, 86, 26, 68, 40, 82], _hi, 3.0)
+	_poly([72, 22, 86, 36, 80, 42, 66, 28], _red, 3.0)
 
 
 func _g_puerta() -> void:
