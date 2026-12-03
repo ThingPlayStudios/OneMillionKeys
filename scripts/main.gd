@@ -586,6 +586,7 @@ var rec_pill: PanelContainer
 var combo_pill: PanelContainer
 var goal_pill: PanelContainer
 var timer_pill: PanelContainer  # cronómetro (Opciones)
+var fps_pill: PanelContainer  # FPS (Opciones)
 var auto_pill: PanelContainer
 var hint_pill: PanelContainer
 var saved_lbl: Label
@@ -673,7 +674,9 @@ func _build_hud() -> void:
 	goal_pill = UI.pill("", 16, UI.CREAM, Color(0.2, 0.13, 0.1, 0.9))
 	timer_pill = UI.pill("", 16, UI.CREAM, PILL_BG)
 	timer_pill.visible = false
-	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill, timer_pill]:
+	fps_pill = UI.pill("", 14, UI.CREAM, PILL_BG)
+	fps_pill.visible = false
+	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill, timer_pill, fps_pill]:
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		left.add_child(p)
 
@@ -1422,6 +1425,8 @@ func _process(delta: float) -> void:
 		gs.play_time += delta
 		if timer_pill:
 			_set_pill(timer_pill, _clock(gs.play_time) if GameState.show_timer else "")
+		if fps_pill:
+			_set_pill(fps_pill, ("%d FPS" % Engine.get_frames_per_second()) if GameState.show_fps else "")
 		grab_cd = maxf(0.0, grab_cd - delta)
 		_tick_auto(delta)
 		_tick_storm(delta)

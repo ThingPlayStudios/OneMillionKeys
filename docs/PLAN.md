@@ -101,6 +101,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Pedidos: dos vecinos nuevos, el doctor (el que siempre pierde las llaves, como dice una nota) y el alcalde.
 - Primer trueno: «Candado se esconde bajo la mesa. A Mateo le encantaban las tormentas.»
 - Tarjeta final: también cuenta las caricias a Candado.
+- Opciones: «Mostrar FPS» (junto al cronómetro en el HUD).
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.
