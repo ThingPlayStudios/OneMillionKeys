@@ -24,7 +24,7 @@ const DY := 0.032               # altura de cada capa de llaves (m)
 const RADIUS := 11.0            # radio de la montaña llena (m)
 const SHELL := 3                # capas que se dibujan bajo la cima de cada columna
 const STRIDE := 3               # en las laderas se dibuja 1 de cada STRIDE capas (cada llave tapa ~4)
-const KEY_SCALE := 0.72
+const KEY_SCALE := 0.95
 const SETTLE_TIME := 0.22       # lo que tarda una llave en bajar un hueco
 const MAX_REMOVE_FRAME := 6000  # tope de llaves que se quitan por cuadro (cargas grandes)
 const POOL_SIZE := 48           # llaves voladoras reutilizables
@@ -41,6 +41,8 @@ static var _col_xz := PackedVector2Array()
 static var _col_nb := PackedInt32Array()         # 4 vecinas por columna (-1 = fuera)
 static var _from := PackedInt32Array()           # por columna: desde qué capa se dibuja
 static var _col_of := PackedInt32Array()         # llave -> columna
+static var _grid := PackedInt32Array()           # celda de la cuadrícula -> columna (-1 = fuera)
+static var _side := 0                            # celdas por lado de la cuadrícula
 static var _slot_of := PackedInt32Array()        # llave -> lugar en el MultiMesh de su metal (-1 = no se dibuja)
 static var _key_in_slot: Array[PackedInt32Array] = []   # por metal: lugar -> llave
 static var _active := PackedInt32Array([0, 0, 0])       # por metal: lugares en uso (= visible_instance_count)
@@ -75,6 +77,12 @@ var _settling: Array[Dictionary] = []    # {i, col, from, t}
 var _pool: Array[MeshInstance3D] = []
 var _flying: Array[Dictionary] = []     # {node, p0, p1, p2, t, dur, spin}
 var _fly_budget := 0.0
+# núcleo: superficie opaca justo bajo las llaves (que no se vea el hueco entre ellas)
+var _core: MeshInstance3D
+var _core_mesh := ArrayMesh.new()
+var _core_idx := PackedInt32Array()
+var _core_dirty := true
+var _core_t := 0.0
 
 
 ## Radio y alto "de diseño" según el tamaño de la zona (lo usa el plano del cuarto).
@@ -126,6 +134,12 @@ func _ready() -> void:
 		mmi.visible = not OS.get_cmdline_user_args().has("--nopile")  # pruebas de rendimiento
 		add_child(mmi)
 		_mmis.append(mmi)
+
+	_core = MeshInstance3D.new()
+	_core.mesh = _core_mesh
+	_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_core.visible = not OS.get_cmdline_user_args().has("--nopile")
+	add_child(_core)
 
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.35, 1.0, 0.6)
@@ -186,6 +200,8 @@ func _attach() -> void:
 	for m in 3:
 		_mmis[m].multimesh = _mms[m]
 	height = shape_at(1.0).y
+	_core_dirty = true
+	_core_build()
 
 
 # ------------------------------------------------------------------ construcción (en un hilo)
@@ -331,7 +347,7 @@ static func _build_data(present: int) -> void:
 	_build_mutex.lock()
 	_build_result = {"cols": cols, "xz": xz, "nb": nb, "from": from, "col_of": col_of,
 		"slot_of": slot_of, "kis": kis, "active": active, "cap": cap, "bufs": bufs,
-		"present": present, "peak": peak}
+		"present": present, "peak": peak, "grid": grid, "side": side}
 	_build_mutex.unlock()
 
 
@@ -415,6 +431,8 @@ func _finish_build() -> bool:
 	_col_nb = res["nb"]
 	_from = res["from"]
 	_col_of = res["col_of"]
+	_grid = res["grid"]
+	_side = int(res["side"])
 	_slot_of = res["slot_of"]
 	_key_in_slot = res["kis"]
 	_active = res["active"]
@@ -512,6 +530,89 @@ func _refresh_col(c: int) -> void:
 	_from[c] = nf
 
 
+# ------------------------------------------------------------------ núcleo opaco
+## Una superficie de metal oscuro que sigue la altura de cada columna, un poco por debajo
+## de las llaves de arriba. Por los huecos entre llaves se ve "más llaves al fondo", no vacío.
+func _core_build() -> void:
+	_core_dirty = false
+	_core_t = 0.25   # como mucho 4 veces por segundo
+	var n := _side
+	if n <= 0 or _grid.size() != n * n:
+		return
+	var steps := (n - 1) / 2
+	var hs := PackedFloat32Array()
+	hs.resize(n * n)
+	for k in n * n:
+		var c := _grid[k]
+		var h := _cols[c].size() if c >= 0 else 0
+		hs[k] = maxf(-0.03, h * DY - 0.07) if h > 0 else -0.03
+	var verts := PackedVector3Array()
+	verts.resize(n * n)
+	var norms := PackedVector3Array()
+	norms.resize(n * n)
+	for gx in n:
+		for gz in n:
+			var k := gx * n + gz
+			verts[k] = Vector3((gx - steps) * CELL, hs[k], (gz - steps) * CELL)
+			var hl := hs[maxi(gx - 1, 0) * n + gz]
+			var hr := hs[mini(gx + 1, n - 1) * n + gz]
+			var hd := hs[gx * n + maxi(gz - 1, 0)]
+			var hu := hs[gx * n + mini(gz + 1, n - 1)]
+			norms[k] = Vector3(hl - hr, 2.0 * CELL, hd - hu).normalized()
+	if _core_idx.is_empty():
+		for gx in n - 1:
+			for gz in n - 1:
+				var a := gx * n + gz
+				if _grid[a] < 0 and _grid[a + 1] < 0 and _grid[a + n] < 0 and _grid[a + n + 1] < 0:
+					continue
+				_core_idx.append_array(PackedInt32Array([a, a + n, a + 1, a + 1, a + n, a + n + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = _core_idx
+	_core_mesh.clear_surfaces()
+	_core_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_core_mesh.surface_set_material(0, _core_material())
+
+
+static var _core_mat: ShaderMaterial = null
+
+
+## Metal en manchitas de acero, cobre y oro (más oscuras que las llaves: "las del fondo").
+static func _core_material() -> ShaderMaterial:
+	if _core_mat == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 c0;
+uniform vec3 c1;
+uniform vec3 c2;
+varying vec3 wp;
+float hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 q = wp.xz / 0.07 + vec2(wp.y * 6.0, -wp.y * 5.0);
+	vec2 i = floor(q);
+	vec2 f = smoothstep(0.0, 1.0, fract(q));
+	float r = mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y);
+	vec3 col = r < 0.4 ? mix(c0, c1, r / 0.4) : mix(c1, c2, (r - 0.4) / 0.6);
+	float v = fract(r * 7.13);
+	ALBEDO = col * (0.10 + 0.14 * v);
+	METALLIC = 0.7;
+	ROUGHNESS = 0.45 + 0.2 * v;
+}
+"""
+		_core_mat = ShaderMaterial.new()
+		_core_mat.shader = sh
+		var mc: Array = METAL_COLORS
+		_core_mat.set_shader_parameter("c0", Vector3(mc[0].r, mc[0].g, mc[0].b))
+		_core_mat.set_shader_parameter("c1", Vector3(mc[1].r, mc[1].g, mc[1].b))
+		_core_mat.set_shader_parameter("c2", Vector3(mc[2].r, mc[2].g, mc[2].b))
+	return _core_mat
+
+
 # ------------------------------------------------------------------ cada cuadro
 func _process(delta: float) -> void:
 	if _build_task >= 0 or not _build_result.is_empty():
@@ -532,6 +633,9 @@ func _process(delta: float) -> void:
 		_update_shape(float(_present) / TOTAL)
 	_tick_settle(delta)
 	_tick_flying(delta)
+	_core_t -= delta
+	if _core_dirty and _core_t <= 0.0:
+		_core_build()
 
 
 ## Saca una llave de cerca de la cima de una columna alta (la montaña se gasta desde arriba).
@@ -564,6 +668,7 @@ func _remove_one(quiet: bool) -> void:
 	stack.remove_at(at)
 	_cols[best] = stack
 	_present -= 1
+	_core_dirty = true
 
 	# las de encima bajan un hueco
 	for lv in range(at, stack.size()):
