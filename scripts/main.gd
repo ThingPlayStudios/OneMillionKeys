@@ -813,6 +813,7 @@ func _show_pause() -> void:
 	var done := gs.total_sorted()
 	var body := T.t("Llevas %s de 1,000,000 llaves ordenadas (%.1f %%).\nEntrega %d de 6  ·  Recuerdos %d  ·  Tiempo %s\n\nTu partida se guarda sola cada 10 segundos.") % [
 		fmt(done), done / 10000.0, gs.unlocked, gs.recuerdos, _fmt_time(gs.play_time)]
+	body += "\n\n" + T.t("WASD o flechas: moverse  ·  Click: agarrar / colgar / usar  ·  Tab: libreta")
 	_overlay(T.t("PAUSA"), body, T.t("A: SEGUIR  ·  X: OPCIONES  ·  SELECT: MENÚ") if _pad() else "")
 	pause_row.visible = true
 
