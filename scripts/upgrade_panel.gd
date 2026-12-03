@@ -158,7 +158,7 @@ func refresh() -> void:
 	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
 		nb = game.buyable_in(branch).size()
 	_buy_all.visible = nb >= 2
-	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + "  ·  B"
+	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  B" if Input.get_connected_joypads().is_empty() else "")
 
 	for c in _rows.get_children():
 		c.queue_free()
