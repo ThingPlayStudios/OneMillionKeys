@@ -41,7 +41,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ✅ Llaves misteriosas → baúles → Recuerdos (40 en el juego) + 3 por zona
 - ✅ Rama Oficio pagada con Recuerdos; la última mejora abre la Puerta del Fondo (pantalla de final con texto)
 - ✅ Efectos de sonido generados por código (tintineo, error, campana, compra)
-- ⬜ Escena final: el banco de trabajo de 1961, el delantal y la llave de la tienda
+- ✅ Escena final: el banco de trabajo de 1961, el delantal y la llave de la tienda
 - ⬜ 👤 Música (buscar en itch.io con licencia comercial o encargarla)
 
 ## Hito 5 — Presentación (semana 5)
@@ -54,9 +54,9 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ⬜ 👤 Página de Steam "Próximamente" + cápsulas (Claude prepara textos e imágenes)
 
 ## Hito 6 — Pulido y demo (semana 6)
-- ⬜ Partículas, sacudida de cámara, números flotantes de dinero
+- ✅ Partículas, sacudida de cámara, números flotantes de dinero
 - ⬜ Optimizar para gráficas integradas (ya va en Compatibility + MultiMesh)
-- ⬜ Demo con zonas 1–2 para Next Fest
+- 🔶 Demo con zonas 1–2 para Next Fest (listo en el juego; falta un preset de exportación con la etiqueta «demo»)
 - ⬜ 👤 Playtest con 5–10 amigos, grabar clips para TikTok
 - ⬜ Exportar .exe y subir a Steam (👤 cuenta de Steamworks, pago de $100, banco, W-8BEN)
 
@@ -67,7 +67,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Reglas: no aplicar las fuentes hasta que lo digas; no descargar nada sin permiso (ni plantillas de exportación ni fuente de emojis); un solo cuarto que crece por entregas, sin viajes.
 - Verificar cada cambio con `--selftest` (debe decir `SELFTEST OK · ordenadas=16399 ...`), `tools/i18n_check.gd` (0 faltantes) y capturas (`--pose=...`). Rutas con espacios rompen `--shot`: capturar en una carpeta temporal y copiar.
 - Textos nuevos: escribir `T.t("español")` y agregar la traducción al principio de `data/en.json`.
-- Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes/emojis en Steam Deck/Linux; íconos de logros provisionales; los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
+- Al cerrar, avisar: el control (gamepad) no está probado; hacen falta las plantillas de exportación (con permiso); riesgo de fuentes en Steam Deck/Linux (los emojis ya casi no se usan); los WAV en `docs/` para escuchar; ritmo del simulador (abajo).
 - Últimos cambios (4 dic, tarde): ver «Cambios del 4 de diciembre (tarde)»: íconos propios (logros, libreta, cursor), pausa rediseñada con teclas dibujadas, polaroid de la foto, Comprar lo que alcance, volumen de efectos, idioma automático.
 - Ideas que siguen: probar «Comprar lo que alcance» y la polaroid jugando de verdad; quedan símbolos sueltos (◆ ★ ✓ ✕ ♥) en textos que dependen de la fuente; vigilar el salto de capacidad de la mano (26 → 195) entre la entrega 2 y la 3 en las pruebas con gente.
 
@@ -90,6 +90,7 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - Historia: la vecina «La maestra Elena» pasa a ser «La maestra Carmen» (Elena es la esposa de Mateo, ya fallecida). Inglés: «Don Chuy» se queda como Don; «mountain» en vez de «pile» en todos lados.
 - Cursor del mouse con forma de llavecita dorada (dibujado por código en `UI.cursor_image()`).
 - Mejoras que prometían cosas que no existían: la Ganzúa ahora sí abre sola un baúl pendiente (llave verde) cada 5 minutos y la Caja de música da +5 % a las máquinas; Lámpara, Tablero de candados, Contador, Lupa, Libreta, Mapa y Postal dicen con honestidad que abren más mejoras. Inglés: «+21%» sin espacio.
+- Modo demo (Next Fest): exportando con la etiqueta de función `demo` (o con `--demo`) el juego llega hasta la entrega 2 y muestra «Fin de la demo» con invitación a la lista de deseados. Prueba: `main.tscn -- --sim --demo` se queda en la entrega 2.
 
 ## Cambios del 4 de diciembre (mañana)
 - Pausa: un consejo al azar cada vez y línea de controles. Aviso discreto «Partida guardada» cada autoguardado.

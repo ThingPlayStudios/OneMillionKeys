@@ -2274,8 +2274,24 @@ func _open_chest(z: int, by_machines: bool) -> void:
 var instant_delivery := false  # capturas y pruebas: sin animación
 
 
+## Demo (Next Fest): solo las entregas 1 y 2. Se activa exportando con la etiqueta
+## de función «demo» o con --demo en la línea de comandos.
+const DEMO_ZONES := 2
+var _demo_shown := false
+
+
+static func is_demo() -> bool:
+	return OS.has_feature("demo") or OS.get_cmdline_user_args().has("--demo")
+
+
 func _check_unlock() -> void:
 	var opened := false
+	if is_demo() and gs.unlocked >= DEMO_ZONES:
+		if not _demo_shown and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
+			_demo_shown = true
+			sfx.play("door")
+			_note(T.t("¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."), false, T.t("FIN DE LA DEMO"))
+		return
 	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
 		gs.unlocked += 1
 		opened = true
