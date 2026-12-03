@@ -158,7 +158,7 @@ func refresh() -> void:
 	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
 		nb = game.buyable_in(branch).size()
 	_buy_all.visible = nb >= 2
-	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb
+	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + "  ·  B"
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -323,6 +323,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		if event.physical_keycode == KEY_Q: step = -1
 		elif event.physical_keycode == KEY_E: step = 1
+		elif event.physical_keycode == KEY_B and _buy_all.visible:
+			_buy_all.emit_signal("pressed")
+			get_viewport().set_input_as_handled()
+			return
 	if step == 0:
 		return
 	var order: Array = up.BRANCHES + [LOGROS, RECUERDOS, NUMEROS]
