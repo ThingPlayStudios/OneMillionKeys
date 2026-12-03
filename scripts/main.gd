@@ -1763,6 +1763,7 @@ const CUSTOMERS := ["Doña Rosa", "Don Chuy", "La maestra Elena", "El cartero", 
 ## Pedido activo: {who, type, need, got, time, total, reward}. No se guarda: es cosa del momento.
 var order: Dictionary = {}
 var _order_t := 150.0
+var _order_last_s := 0
 
 
 ## Cada tanto suena la campanita del mostrador: un vecino quiere N llaves de un tipo.
@@ -1783,6 +1784,9 @@ func _tick_order(dt: float) -> void:
 		_close_order()
 		return
 	var s := int(ceil(float(order["time"])))
+	if s <= 10 and s != _order_last_s:
+		sfx.play("switch", 1.7 if s % 2 == 0 else 1.5, -16.0)
+	_order_last_s = s
 	order_time.text = "%d:%02d" % [s / 60, s % 60]
 	order_time.modulate = Color(1, 1, 1) if s > 15 else Color(1, 1, 1, 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() / 160.0)))
 
