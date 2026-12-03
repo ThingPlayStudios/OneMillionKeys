@@ -934,7 +934,7 @@ var keys_row: HFlowContainer
 func _fill_keys_row() -> void:
 	for c in keys_row.get_children():
 		c.queue_free()
-	var rows := [["L", "moverse"], ["L3", "correr"], ["A", "agarrar / colgar"], ["Y", "libreta"], ["Start", "pausa"]] if _pad() else \
+	var rows := [["L", "moverse"], ["L3", "correr"], ["A", "agarrar / colgar"], ["Y", "libreta"], ["Start", "pausa"], ["Cruceta abajo", "foto"]] if _pad() else \
 		[["WASD", "moverse"], ["Shift", "correr"], ["Click", "agarrar / colgar"], ["Tab", "libreta"], ["Esc", "pausa"], ["P", "foto"]]
 	for r in rows:
 		var h := HBoxContainer.new()
