@@ -185,6 +185,8 @@ func _store() -> void:
 
 static func load_opts() -> Dictionary:
 	var o := DEFAULTS.duplicate()
+	# el juego exportado arranca en pantalla completa la primera vez (el editor y las pruebas, en ventana)
+	o["fullscreen"] = not OS.is_debug_build()
 	if FileAccess.file_exists(PATH):
 		var d = JSON.parse_string(FileAccess.open(PATH, FileAccess.READ).get_as_text())
 		if typeof(d) == TYPE_DICTIONARY:
