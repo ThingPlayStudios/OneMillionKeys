@@ -1021,7 +1021,7 @@ func _show_pause() -> void:
 	_set_pill(_pause_chips[2], _fmt_time(gs.play_time).to_upper())
 	_set_pill(_pause_chips[3], "$ " + fmt(int(gs.money)))
 	# con control, sin los consejos que hablan de teclas o del mouse
-	var tips: Array = TIPS.filter(func(s: String): return not (s.contains("clic") or s.contains("Shift") or s.contains("tecla") or s.contains("mouse"))) if _pad() else TIPS
+	var tips: Array = TIPS.filter(func(s: String): return not (s.contains("clic") or s.contains("Shift") or s.contains("tecla") or s.contains("mouse"))) if _pad() else TIPS.filter(func(s: String): return not s.begins_with("Con el control"))
 	_pause_tip.text = T.t(tips[rng.randi() % tips.size()])
 	_pause_keys.text = T.t("Tu partida se guarda sola cada 10 segundos.")
 	_pause_keys.visible = true
