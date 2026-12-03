@@ -963,7 +963,7 @@ func _set_hint(text: String, col := Color.WHITE) -> void:
 	cross.modulate = col
 
 
-func _toast(text: String) -> void:
+func _toast(text: String, hold := 1.5) -> void:
 	UI.pill_label(toast_pill).text = text
 	if _toast_tween:
 		_toast_tween.kill()
@@ -972,7 +972,7 @@ func _toast(text: String) -> void:
 	toast_pill.pivot_offset = toast_pill.size / 2.0
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(toast_pill, "scale", Vector2.ONE, 0.15)
-	_toast_tween.tween_interval(1.5)
+	_toast_tween.tween_interval(hold)
 	_toast_tween.tween_property(toast_pill, "modulate:a", 0.0, 0.5)
 
 
@@ -1806,6 +1806,9 @@ func _new_order() -> void:
 	tw.tween_property(order_card, "modulate:a", 1.0, 0.25)
 	tw.tween_property(order_card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	world.ring_bell(self)
+	if gs.stat("orders") == 0 and gs.stat("orders_seen") == 0:
+		_toast(T.t("¡Un vecino en el mostrador! Cuelga llaves de ese tipo antes de que se acabe el tiempo"), 4.5)
+	gs.stat_add("orders_seen")
 	sfx.play("bell", 1.6, -6.0)
 	get_tree().create_timer(0.18).timeout.connect(sfx.play.bind("bell", 1.6, -9.0))
 
