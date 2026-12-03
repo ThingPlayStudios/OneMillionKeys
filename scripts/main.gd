@@ -531,6 +531,8 @@ var combo_pill: PanelContainer
 var goal_pill: PanelContainer
 var auto_pill: PanelContainer
 var hint_pill: PanelContainer
+var saved_lbl: Label
+var _saved_tw: Tween
 var toast_pill: PanelContainer
 var cap_pill: PanelContainer
 var chips: Dictionary = {}
@@ -661,6 +663,16 @@ func _build_hud() -> void:
 	help.offset_bottom = -12
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(help)
+	# aviso discreto de autoguardado, encima de la ayuda
+	saved_lbl = UI.label(T.t("Partida guardada"), 13, Color(1, 0.93, 0.75), UI.display(), 4)
+	saved_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	saved_lbl.offset_left = -440
+	saved_lbl.offset_top = -58
+	saved_lbl.offset_right = -20
+	saved_lbl.offset_bottom = -36
+	saved_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	saved_lbl.modulate.a = 0.0
+	root.add_child(saved_lbl)
 
 	# --- Avisos
 	var tc := CenterContainer.new()
@@ -993,6 +1005,18 @@ func _set_hint(text: String, col := Color.WHITE) -> void:
 	cross.modulate = col
 
 
+## Parpadeo discreto de "Partida guardada" abajo a la derecha.
+func _flash_saved() -> void:
+	if saved_lbl == null:
+		return
+	if _saved_tw:
+		_saved_tw.kill()
+	_saved_tw = create_tween()
+	_saved_tw.tween_property(saved_lbl, "modulate:a", 0.75, 0.3)
+	_saved_tw.tween_interval(1.0)
+	_saved_tw.tween_property(saved_lbl, "modulate:a", 0.0, 0.6)
+
+
 func _toast(text: String, hold := 1.5) -> void:
 	UI.pill_label(toast_pill).text = text
 	if _toast_tween:
@@ -1247,6 +1271,7 @@ func _process(delta: float) -> void:
 		if save_t > 10.0 and not no_save:
 			save_t = 0.0
 			gs.save()
+			_flash_saved()
 	hud_t += delta
 	if hud_t > 0.1:
 		hud_t = 0.0
