@@ -303,6 +303,25 @@ func _tab(b: String) -> Button:
 	return bt
 
 
+## LB/RB en el control (o Q/E en el teclado) pasan de pestaña.
+func _input(event: InputEvent) -> void:
+	if not visible or not event.is_pressed() or event.is_echo():
+		return
+	var step := 0
+	if event is InputEventJoypadButton:
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER: step = -1
+		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER: step = 1
+	elif event is InputEventKey:
+		if event.physical_keycode == KEY_Q: step = -1
+		elif event.physical_keycode == KEY_E: step = 1
+	if step == 0:
+		return
+	var order: Array = up.BRANCHES + [LOGROS, RECUERDOS, NUMEROS]
+	var i := order.find(branch)
+	_set_branch(order[(i + step + order.size()) % order.size()])
+	get_viewport().set_input_as_handled()
+
+
 func _set_branch(b: String) -> void:
 	if b != branch and game.get("sfx") != null:
 		game.sfx.play("page", randf_range(0.95, 1.2), -6.0)

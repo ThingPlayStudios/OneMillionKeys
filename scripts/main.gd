@@ -41,6 +41,7 @@ const TIPS := [
 	"En la libreta, «Comprar lo que alcance» compra lo más barato de la rama de un jalón.",
 	"Los pedidos urgentes dan solo un minuto, pero pagan casi el doble.",
 	"¿Speedrun? En Opciones puedes prender un cronómetro en pantalla.",
+	"En la libreta, Q y E (o LB y RB en el control) cambian de pestaña.",
 ]
 const BASE_SPEED := 4.2
 const MAX_COSMETIC := 40
