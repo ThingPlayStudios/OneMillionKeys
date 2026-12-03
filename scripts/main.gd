@@ -707,9 +707,39 @@ func _finish_game() -> void:
 		_show_achievement(_ach_queue.pop_front())
 	if not no_save:
 		gs.save()
+	if panel.visible:
+		_toggle_panel()
+	await _ending_walk()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	sfx.play("chest")
-	_overlay("LA PUERTA DEL FONDO", Zones.ENDING + "\n\nTiempo de juego: %s" % _fmt_time(gs.play_time), "M: VOLVER AL MENÚ")
+	_overlay("LA PUERTA DEL FONDO", Zones.ENDING + "\n\nTiempo de juego: %s  ·  Logros: %d/%d" % [
+		_fmt_time(gs.play_time), gs.achievements.size(), Achievements.LIST.size()], "M: VOLVER AL MENÚ")
+
+
+## Cinemática final: la puerta se abre sola, se prende la luz del cuartito y entras despacio.
+func _ending_walk() -> void:
+	if world.final_door == null or selftest:
+		return
+	var zb: float = world.zone_back[0]
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	hud.visible = false
+	player.teleport(Vector3(0, 0.1, zb + 5.5))
+	player.set_look(Vector2(0, 0.08))
+	await get_tree().create_timer(1.2).timeout
+	sfx.play("creak", 0.8)
+	world.final_light.visible = true
+	var tw := create_tween()
+	tw.tween_property(world.final_door, "rotation:y", 1.8, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "global_position", Vector3(0, 0.1, zb - 2.4), 4.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_method(player.set_look, Vector2(0, 0.08), Vector2(0, -0.32), 4.5).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	await get_tree().create_timer(2.5).timeout
+	# al final solo queda la tarjeta: nada de contadores encima del cuartito
+	for c in overlay.get_parent().get_children():
+		if c is CanvasItem:
+			c.visible = c == overlay
+	hud.visible = true
 
 
 func _note(text: String, sign_mateo := true, title := "NOTA DE MATEO") -> void:
@@ -1625,6 +1655,8 @@ func _handle_cmdline() -> void:
 				_note_tween.kill()
 			player.teleport(_spawn_point() + Vector3(-4, 0, -2))
 			player.rotation.y = -0.15
+		"ending":
+			_finish_game()
 		"delivery":
 			# Llega la segunda entrega (con animación): captura durante la lluvia de llaves.
 			instant_delivery = false

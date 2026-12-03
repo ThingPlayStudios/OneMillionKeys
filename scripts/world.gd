@@ -1105,16 +1105,132 @@ func _build_final_wall() -> void:
 	var w := Zones.width(stage)
 	var h := peak(w)
 	var z: float = zone_back[0]
-	box(Vector3(w + 0.6, h + 0.4, 0.3), Vector3(0, h / 2.0, z - 0.15), mat(Color(0.4, 0.28, 0.2)))
-	var door := box(Vector3(2.4, 3.6, 0.25), Vector3(0, 1.8, z + 0.05), mat(Color(0.16, 0.1, 0.12)))
+	# Pared con un hueco para la puerta (2.4 x 3.6)
+	var wm := mat(Color(0.4, 0.28, 0.2))
+	var dw := 2.4
+	var dh := 3.6
+	var side_w := (w + 0.6 - dw) / 2.0
+	for sx: float in [-1.0, 1.0]:
+		box(Vector3(side_w, h + 0.4, 0.3), Vector3(sx * (dw / 2.0 + side_w / 2.0), h / 2.0, z - 0.15), wm)
+	box(Vector3(dw, h + 0.4 - dh, 0.3), Vector3(0, dh + (h + 0.4 - dh) / 2.0, z - 0.15), wm)
+	# La puerta, con bisagra a la izquierda (se abre hacia adentro del cuartito)
+	final_door = Node3D.new()
+	final_door.position = Vector3(-dw / 2.0, 0, z - 0.05)
+	_target.add_child(final_door)
+	var door := box(Vector3(dw, dh, 0.2), Vector3(dw / 2.0, dh / 2.0, 0), mat(Color(0.16, 0.1, 0.12)), Vector3.ZERO, final_door)
 	door.set_meta("kind", "final")
+	var brass := mat(Color(0.9, 0.7, 0.3), 0.3, 0.85)
+	deco(Vector3(0.1, 0.1, 0.1), Vector3(dw / 2.0 - 0.95, -0.1, 0.13), brass, Vector3.ZERO, door)
+	deco(Vector3(0.22, 0.32, 0.04), Vector3(dw / 2.0 - 0.95, -0.05, 0.11), brass, Vector3.ZERO, door)
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color(1.0, 0.8, 0.4)
 	gm.emission_enabled = true
 	gm.emission = Color(1.0, 0.75, 0.35)
 	gm.emission_energy_multiplier = 1.6
-	deco(Vector3(2.8, 4.0, 0.1), Vector3(0, 2.0, z), gm)
+	# marco que brilla (la luz se cuela por las rendijas)
+	for sx: float in [-1.0, 1.0]:
+		deco(Vector3(0.14, dh + 0.2, 0.12), Vector3(sx * (dw / 2.0 + 0.07), (dh + 0.2) / 2.0, z + 0.02), gm)
+	deco(Vector3(dw + 0.28, 0.14, 0.12), Vector3(0, dh + 0.07, z + 0.02), gm)
 	sign_label("LA PUERTA DEL FONDO", Vector3(0, 4.7, z + 0.3), 90)
+	_build_final_room(z)
+
+
+var final_door: Node3D
+var final_light: OmniLight3D
+var final_focus := Vector3.ZERO
+
+
+## El cuartito detrás de la Puerta del Fondo: el banco de 1961, el delantal y la llave de la tienda.
+func _build_final_room(z: float) -> void:
+	var rw := 6.0
+	var rd := 6.0
+	var rh := 3.4
+	var cz := z - 0.3 - rd / 2.0
+	var wall := mat(Color(0.55, 0.42, 0.3))
+	box(Vector3(rw, 0.2, rd), Vector3(0, -0.1, cz), mat(Color(0.42, 0.28, 0.17), 0.7))
+	box(Vector3(rw, 0.2, rd), Vector3(0, rh + 0.1, cz), mat(Color(0.3, 0.22, 0.16)))
+	box(Vector3(0.2, rh, rd), Vector3(-rw / 2.0, rh / 2.0, cz), wall)
+	box(Vector3(0.2, rh, rd), Vector3(rw / 2.0, rh / 2.0, cz), wall)
+	box(Vector3(rw, rh, 0.2), Vector3(0, rh / 2.0, z - 0.3 - rd), wall)
+	# tablas del piso
+	var planks := []
+	var x := -rw / 2.0 + 0.15
+	while x < rw / 2.0:
+		planks.append(Transform3D(Basis.IDENTITY, Vector3(x, 0.003, cz)))
+		x += 0.3
+	mm_boxes(Vector3(0.02, 0.006, rd), planks, [Color(0.3, 0.19, 0.11)])
+	# El banco de trabajo de 1961
+	var bz := z - 0.3 - rd + 0.7
+	var wood := mat(Color(0.5, 0.32, 0.18), 0.6)
+	box(Vector3(3.0, 0.12, 0.9), Vector3(0, 0.95, bz), wood)
+	for lx: float in [-1.35, 1.35]:
+		for lz: float in [-0.35, 0.35]:
+			deco(Vector3(0.1, 0.9, 0.1), Vector3(lx, 0.45, bz + lz), mat(Color(0.32, 0.2, 0.11)))
+	deco(Vector3(2.9, 0.06, 0.8), Vector3(0, 0.25, bz), wood)
+	# herramientas viejas en la pared, sobre el banco
+	var tb := deco(Vector3(2.6, 1.2, 0.05), Vector3(0, 1.9, z - 0.3 - rd + 0.13), mat(Color(0.62, 0.48, 0.32)))
+	var steel := mat(Color(0.45, 0.45, 0.48), 0.4, 0.7)
+	for k in 9:
+		deco(Vector3(0.05, 0.35 + (k % 3) * 0.12, 0.04), Vector3(-1.1 + k * 0.27, 0.0, 0.05), steel, Vector3(0, 0, (k % 2) * 0.2 - 0.1), tb)
+	# el delantal colgado de un clavo
+	var denim := mat(Color(0.12, 0.26, 0.58), 0.95)
+	# peto
+	var apron := deco(Vector3(0.38, 0.36, 0.03), Vector3(rw / 2.0 - 0.13, 1.75, bz + 1.4), denim, Vector3(0, -PI / 2.0, 0))
+	# falda más ancha, un poco inclinada como si colgara
+	deco(Vector3(0.62, 0.62, 0.03), Vector3(0, -0.48, 0.0), denim, Vector3(0.04, 0, 0), apron)
+	# bolsillo y costuras
+	deco(Vector3(0.34, 0.18, 0.012), Vector3(0, -0.5, 0.025), mat(Color(0.09, 0.2, 0.46), 0.95), Vector3.ZERO, apron)
+	for sx in [-1.0, 1.0]:
+		# tirantes al clavo y cintas de la cintura
+		deco(Vector3(0.025, 0.32, 0.015), Vector3(sx * 0.12, 0.3, 0.0), denim, Vector3(0, 0, sx * 0.55), apron)
+		deco(Vector3(0.22, 0.03, 0.015), Vector3(sx * 0.38, -0.2, 0.0), denim, Vector3(0, 0, sx * -0.9), apron)
+	deco(Vector3(0.05, 0.05, 0.08), Vector3(0, 0.44, -0.03), mat(Color(0.35, 0.33, 0.3), 0.4, 0.8), Vector3.ZERO, apron)
+	var lbl := Label3D.new()
+	lbl.text = "M."
+	lbl.font = UI.display()
+	lbl.font_size = 64
+	lbl.pixel_size = 0.0035
+	lbl.modulate = Color(0.97, 0.92, 0.78)
+	lbl.position = Vector3(0, 0.0, 0.02)
+	apron.add_child(lbl)
+	# cojín de terciopelo con LA llave de la tienda
+	final_focus = Vector3(0, 1.08, bz)
+	deco(Vector3(0.7, 0.08, 0.45), Vector3(0, 1.05, bz), mat(Color(0.5, 0.06, 0.1), 0.95))
+	var key := MeshInstance3D.new()
+	key.mesh = KF.key_mesh()
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.78, 0.3)
+	gold.metallic = 0.4
+	gold.roughness = 0.25
+	gold.emission_enabled = true
+	gold.emission = Color(1.0, 0.7, 0.25)
+	gold.emission_energy_multiplier = 0.6
+	gold.rim_enabled = true
+	key.material_override = gold
+	key.position = Vector3(-0.3, 1.11, bz)
+	key.scale = Vector3.ONE * 2.2
+	key.rotation.y = 0.15
+	_target.add_child(key)
+	# la última nota
+	var note := deco(Vector3(0.3, 0.005, 0.38), Vector3(0.75, 1.015, bz + 0.1), mat(Color(0.97, 0.93, 0.8)), Vector3(0, 0.2, 0))
+	note.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# foto vieja de la tienda en 1961
+	var ph := deco(Vector3(0.7, 0.5, 0.04), Vector3(-1.9, 1.8, z - 0.3 - rd + 0.13), mat(Color(0.32, 0.2, 0.1), 0.6))
+	deco(Vector3(0.6, 0.4, 0.01), Vector3(0, 0, 0.025), mat(Color(0.82, 0.74, 0.58)), Vector3.ZERO, ph)
+	# una sola lámpara, apagada hasta el final (la luz no traspasa paredes en este renderer)
+	final_light = OmniLight3D.new()
+	final_light.position = Vector3(0, 2.6, bz + 0.6)
+	final_light.light_color = Color(1.0, 0.78, 0.5)
+	final_light.light_energy = 2.4
+	final_light.omni_range = 7.0
+	final_light.visible = false
+	_target.add_child(final_light)
+	var bulb := MeshInstance3D.new()
+	bulb.mesh = _sphere_mesh(0.1, 0.2)
+	bulb.material_override = _glow_mat(Color(1.0, 0.85, 0.55), 3.0)
+	bulb.position = final_light.position + Vector3(0, 0.2, 0)
+	_target.add_child(bulb)
+	deco(Vector3(0.02, rh - final_light.position.y - 0.25, 0.02), Vector3(0, (rh + final_light.position.y + 0.3) / 2.0, bz + 0.6), mat(Color(0.1, 0.1, 0.1)))
 
 
 # ------------------------------------------------------------------ frente: tienda y puerta
