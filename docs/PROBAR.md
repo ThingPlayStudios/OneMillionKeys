@@ -12,6 +12,7 @@ Cosas hechas sin poder probarlas a mano (las pruebas automáticas pasan, pero fa
 - [ ] Primer trueno: aparece el comentario de Candado bajo la mesa.
 
 ## Con control (nunca probado)
+Sin control a mano, las ayudas con botones se pueden ver abriendo el juego con `--pad`.
 - [ ] Moverse, mirar, agarrar (A), correr (L3), libreta (Y), pausa (Start).
 - [ ] Las indicaciones dicen «A · …» en vez de «CLICK · …».
 - [ ] La ayuda de la esquina cambia a «Y libreta · START pausa» al conectar el control.
