@@ -228,3 +228,8 @@ Godot --path . -- --shot=menu.png                                   # captura de
   - **Revisión.** Las 30 poses de captura corren sin un solo error ni aviso. La simulación termina el millón en 1 h 46 min.
 
 - **Pausa:** la píldora «5 DE 5 TABLEROS» venía de cuando había entregas y siempre decía lo mismo. Ahora muestra los tableros llenos («N TABLEROS LLENOS» / «N BOARDS FILLED»).
+
+- **Opciones: interruptores propios.** El de Godot casi no se distinguía prendido de apagado sobre el papel.
+  - Prendido es dorado, con la bolita oscura a la derecha.
+  - Apagado es gris, con la bolita crema a la izquierda.
+  - Miden 38×20, no más alto que el texto, para que el panel siga cabiendo en el menú.

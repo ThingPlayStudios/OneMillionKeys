@@ -218,12 +218,47 @@ func _check(parent: Node, key: String, label: String) -> void:
 		c.add_theme_stylebox_override(st, flat)
 	for st in ["hover", "hover_pressed"]:
 		c.add_theme_stylebox_override(st, hov)
+	# interruptor propio: el de Godot casi no se distingue prendido de apagado sobre el papel
+	c.add_theme_icon_override("checked", _switch_icon(true))
+	c.add_theme_icon_override("unchecked", _switch_icon(false))
 	c.button_pressed = bool(_opts[key])
 	c.toggled.connect(func(on):
 		_opts[key] = on
 		_store())
 	parent.add_child(c)
 	_ctl[key] = c
+
+
+static var _switch_cache := {}
+
+
+## Interruptor dibujado a mano: dorado con la bolita a la derecha si está prendido,
+## gris con la bolita crema a la izquierda si está apagado.
+static func _switch_icon(on: bool) -> ImageTexture:
+	if _switch_cache.has(on):
+		return _switch_cache[on]
+	var w := 38
+	var h := 20   # no más alto que el texto: si no, el panel no cabe en el menú
+	var r := h / 2.0
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var track := Color(0.98, 0.74, 0.25) if on else Color(0.7, 0.64, 0.56)
+	var knob := INK if on else Color(1.0, 0.98, 0.92)
+	var kx := (w - r) if on else r
+	for y in h:
+		for x in w:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := p.distance_to(Vector2(clampf(p.x, r, w - r), r)) - (r - 0.5)
+			var a := clampf(0.5 - d, 0.0, 1.0)
+			if a <= 0.0:
+				continue
+			var col: Color = INK if d > -1.8 else track   # borde de casi 2 px
+			var dk := p.distance_to(Vector2(kx, r)) - (r - 3.5)
+			col = col.lerp(knob, clampf(0.5 - dk, 0.0, 1.0))
+			col.a = a
+			img.set_pixel(x, y, col)
+	var tex := ImageTexture.create_from_image(img)
+	_switch_cache[on] = tex
+	return tex
 
 
 func _store() -> void:
