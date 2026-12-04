@@ -1,0 +1,28 @@
+<!-- @dsCard height=300 -->
+<div style="position:relative;width:960px;height:300px;background:var(--papel);overflow:hidden">
+  <style>
+    .c-oro{fill:var(--oro)} .c-mad{fill:var(--madera)} .c-tin{fill:var(--tinta)} .c-sel{fill:var(--sello)} .c-pap{fill:var(--papel)} .c-rec{fill:var(--recuerdo)}
+    .c-line{stroke:var(--tinta);stroke-width:4;fill:none}
+    .c-name{position:absolute;left:40px;bottom:36px;width:440px;font-family:var(--font-display);font-size:72px;line-height:.95;color:var(--tinta);letter-spacing:.01em}
+    .c-tag{font-family:var(--font-body);font-weight:800;font-size:14px;color:var(--tinta-suave);margin-top:12px;letter-spacing:0}
+  </style>
+  <!-- blocks: oro (r-xl slab 260×300 bleeding top), madera 150×170 r-lg, tinta 150×110 r-lg, sello 70×70 r-full, recuerdo strip 120×40 r-full
+       arrangement: one tall slab with satellites, slab bleeds off the top edge, right of x=480
+       pattern: literal motif — key rings (discs from r-full, hole cut in papel), chosen because the brand is literally a key bow (logo ring + cursor ring)
+       steps/radii: gaps s-3 12 / s-5 24; radii r-lg 14, r-xl 18, r-full -->
+  <svg width="960" height="300" style="position:absolute;left:0;top:0">
+    <rect class="c-oro" x="520" y="-18" width="260" height="300" rx="18" stroke="var(--tinta)" stroke-width="4"/>
+    <rect class="c-mad" x="792" y="24" width="150" height="170" rx="14" stroke="var(--tinta)" stroke-width="4"/>
+    <rect class="c-tin" x="792" y="206" width="150" height="110" rx="14"/>
+    <circle class="c-sel" cx="886" cy="250" r="26"/>
+    <rect class="c-rec" x="640" y="244" width="120" height="40" rx="20" stroke="var(--tinta)" stroke-width="4"/>
+    <g>
+      <circle class="c-tin" cx="590" cy="70" r="40"/><circle class="c-oro" cx="590" cy="70" r="22"/><circle class="c-tin" cx="590" cy="70" r="10"/>
+      <circle class="c-tin" cx="690" cy="70" r="40"/><circle class="c-oro" cx="690" cy="70" r="22"/><circle class="c-tin" cx="690" cy="70" r="10"/>
+      <circle class="c-tin" cx="590" cy="170" r="40"/><circle class="c-oro" cx="590" cy="170" r="22"/><circle class="c-tin" cx="590" cy="170" r="10"/>
+      <circle class="c-pap" cx="690" cy="170" r="40" stroke="var(--tinta)" stroke-width="4"/><circle class="c-tin" cx="690" cy="170" r="12"/>
+      <circle class="c-pap" cx="867" cy="78" r="30" stroke="var(--tinta)" stroke-width="4"/><circle class="c-tin" cx="867" cy="78" r="10"/>
+    </g>
+  </svg>
+  <div class="c-name">Un Millón<br>de Llaves<div class="c-tag">Madera, papel y oro de llave para la trastienda de Mateo.</div></div>
+</div>

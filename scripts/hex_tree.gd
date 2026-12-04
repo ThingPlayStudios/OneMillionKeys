@@ -248,6 +248,7 @@ func _show_info(id: int) -> void:
 			_info_btn.visible = true
 			_info_btn.disabled = true
 			_info_btn.text = T.t("Faltan") + "\n" + game.cost_text(n)
+	_info_btn.text = _info_btn.text.to_upper()  # Luckiest Guy: siempre en mayúsculas
 	_info.reset_size()
 	_info.position = Vector2(12, size.y - _info.size.y - 12)
 

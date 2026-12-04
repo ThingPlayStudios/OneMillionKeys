@@ -233,3 +233,9 @@ Godot --path . -- --shot=menu.png                                   # captura de
   - Prendido es dorado, con la bolita oscura a la derecha.
   - Apagado es gris, con la bolita crema a la izquierda.
   - Miden 38×20, no más alto que el texto, para que el panel siga cabiendo en el menú.
+
+- **Libreta, repaso:**
+  - El resaltador de los avisos pinta un trazo por renglón; antes, si el aviso se partía en dos, solo se resaltaba el segundo.
+  - «LLAVES POR ORDENAR» más grande y con contorno grueso, para que se lea sin la placa aunque detrás pase un letrero.
+  - Con la libreta abierta, el papelito del logro queda pegado dentro de la hoja.
+  - Fuera el interruptor viejo de opciones (lo reemplazó la casilla) y una separación repetida del HUD.

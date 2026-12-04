@@ -24,7 +24,9 @@ var allow_lang := true
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), INK, 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
+	# hoja rayada pegada con cinta (dirección «Libreta» del sistema de diseño)
+	add_theme_stylebox_override("panel", UI.paper_box(Vector2(28, 20)))
+	resized.connect(queue_redraw)
 	_opts = load_opts()
 	visibility_changed.connect(_on_visible)
 	_build()
@@ -69,7 +71,7 @@ func _build() -> void:
 		lr.add_child(ll)
 		for code in T.LANGS:
 			var b := Button.new()
-			b.text = T.LANG_NAMES[code]
+			b.text = String(T.LANG_NAMES[code]).to_upper()
 			b.focus_mode = _fm()
 			b.add_theme_font_override("font", UI.display())
 			b.add_theme_font_size_override("font_size", 16)
@@ -95,9 +97,13 @@ func _build() -> void:
 		v.add_child(ft)
 
 
+func _draw() -> void:
+	UI.draw_paper(self, size, 58.0, 30.0, 0.0, [[0.18, -6.0], [0.82, 5.0]])
+
+
 func _small_btn(text: String, bg: Color) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = text.to_upper()
 	b.focus_mode = _fm()
 	b.add_theme_font_override("font", UI.display())
 	b.add_theme_font_size_override("font_size", 14)
@@ -174,7 +180,7 @@ func _choice(parent: Node, key: String, label: String, items: Array) -> void:
 	var btns := []
 	for it in items:
 		var b := Button.new()
-		b.text = T.t(str(it[0]))
+		b.text = T.t(str(it[0])).to_upper()
 		b.focus_mode = _fm()
 		b.add_theme_font_override("font", UI.display())
 		b.add_theme_font_size_override("font_size", 15)
@@ -218,47 +224,15 @@ func _check(parent: Node, key: String, label: String) -> void:
 		c.add_theme_stylebox_override(st, flat)
 	for st in ["hover", "hover_pressed"]:
 		c.add_theme_stylebox_override(st, hov)
-	# interruptor propio: el de Godot casi no se distingue prendido de apagado sobre el papel
-	c.add_theme_icon_override("checked", _switch_icon(true))
-	c.add_theme_icon_override("unchecked", _switch_icon(false))
+	# casilla de libreta: vacía o con palomita roja (se distingue por forma, no solo por color)
+	c.add_theme_icon_override("checked", UI.check_icon(true, 24))
+	c.add_theme_icon_override("unchecked", UI.check_icon(false, 24))
 	c.button_pressed = bool(_opts[key])
 	c.toggled.connect(func(on):
 		_opts[key] = on
 		_store())
 	parent.add_child(c)
 	_ctl[key] = c
-
-
-static var _switch_cache := {}
-
-
-## Interruptor dibujado a mano: dorado con la bolita a la derecha si está prendido,
-## gris con la bolita crema a la izquierda si está apagado.
-static func _switch_icon(on: bool) -> ImageTexture:
-	if _switch_cache.has(on):
-		return _switch_cache[on]
-	var w := 38
-	var h := 20   # no más alto que el texto: si no, el panel no cabe en el menú
-	var r := h / 2.0
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var track := Color(0.98, 0.74, 0.25) if on else Color(0.7, 0.64, 0.56)
-	var knob := INK if on else Color(1.0, 0.98, 0.92)
-	var kx := (w - r) if on else r
-	for y in h:
-		for x in w:
-			var p := Vector2(x + 0.5, y + 0.5)
-			var d := p.distance_to(Vector2(clampf(p.x, r, w - r), r)) - (r - 0.5)
-			var a := clampf(0.5 - d, 0.0, 1.0)
-			if a <= 0.0:
-				continue
-			var col: Color = INK if d > -1.8 else track   # borde de casi 2 px
-			var dk := p.distance_to(Vector2(kx, r)) - (r - 3.5)
-			col = col.lerp(knob, clampf(0.5 - dk, 0.0, 1.0))
-			col.a = a
-			img.set_pixel(x, y, col)
-	var tex := ImageTexture.create_from_image(img)
-	_switch_cache[on] = tex
-	return tex
 
 
 func _store() -> void:

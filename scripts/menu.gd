@@ -14,6 +14,8 @@ var _new_btn: Button
 var _confirm_new := false
 var _options: PanelContainer
 var _credits: PanelContainer
+var _page: PanelContainer
+var _logo: Control
 
 
 func _ready() -> void:
@@ -42,68 +44,74 @@ func _ready() -> void:
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo.pivot_offset = logo.size / 2
 	add_child(logo)
+	_logo = logo
 	if T.lang == "en":
 		# el logo está en español: debajo, el nombre en inglés
 		var en_name := UI.label("A MILLION KEYS", 24, Color(1, 0.93, 0.8), UI.display())
 		en_name.label_settings.outline_size = 8
 		en_name.label_settings.outline_color = Color(0.25, 0.12, 0.05)
-		en_name.position = Vector2(200, 252)
-		add_child(en_name)
+		en_name.position = Vector2(160, 230)
+		logo.add_child(en_name)
 	var tw := create_tween().set_loops()
 	tw.tween_property(logo, "rotation", deg_to_rad(1.2), 2.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(logo, "rotation", deg_to_rad(-0.8), 2.4).set_trans(Tween.TRANS_SINE)
 
-	# Barra de la que cuelgan las etiquetas
-	var rod := ColorRect.new()
-	rod.color = Color(0.36, 0.2, 0.12)
-	rod.position = Vector2(70, 300)
-	rod.size = Vector2(420, 10)
-	add_child(rod)
+	# La primera hoja de la libreta de Mateo, pegada con cinta a la derecha: el menú es una lista de pendientes.
+	_page = UI.LinedPaper.new(Vector2(30, 22))
+	_page.margin_x = 54.0
+	_page.line_top = 44.0
+	_page.line_h = 34.0
+	_page.tapes = [[0.32, -5.0], [0.78, 4.0]]
+	_page.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_page.offset_left = -500
+	_page.offset_right = -64
+	_page.offset_top = 56
+	_page.rotation = deg_to_rad(1.4)
+	add_child(_page)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 6)
+	_page.add_child(pv)
+	var head := UI.label(T.t("PENDIENTES DE LA TRASTIENDA"), 17, UI.SELLO, UI.display())
+	var hm := MarginContainer.new()
+	hm.add_theme_constant_override("margin_left", 34)
+	hm.add_child(head)
+	pv.add_child(hm)
+	var tag := UI.PriceTag.new()
+	var tag_l := UI.label("%s / 1,000,000" % GameState._fmt(int(GameState.progress() * 1000000.0)), 30, UI.SELLO, UI.numbers())
+	tag.add_child(tag_l)
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var tm := MarginContainer.new()
+	tm.add_theme_constant_override("margin_left", 34)
+	tm.add_theme_constant_override("margin_top", 6)
+	tm.add_theme_constant_override("margin_bottom", 10)
+	tm.add_child(tag)
+	pv.add_child(tm)
 
 	_buttons = VBoxContainer.new()
-	_buttons.position = Vector2(92, 320)
 	_buttons.custom_minimum_size = Vector2(380, 0)
-	_buttons.add_theme_constant_override("separation", 12)
-	add_child(_buttons)
+	_buttons.add_theme_constant_override("separation", 4)
+	pv.add_child(_buttons)
 
 	var has_save := GameState.has_save()
 	if has_save:
-		# Continuar: título, resumen de la partida y una barrita con el avance hacia el millón.
-		var cont := _tag("", _on_continue, -1.2)
-		cont.custom_minimum_size.y = 92
-		var ink := Color(0.14, 0.08, 0.12)
-		var cream := Color(1, 0.95, 0.82)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 2)
-		col.position = Vector2(22, 10)
-		col.size = Vector2(336, 72)
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cont.add_child(col)
-		var head := UI.label(T.t("CONTINUAR"), 28, ink, UI.display())
-		col.add_child(head)
-		var sub := UI.label(GameState.summary(), 15, ink, UI.body())
-		col.add_child(sub)
-		var bar := ProgressBar.new()
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(336, 8)
-		bar.max_value = 1.0
-		bar.step = 0.0
-		bar.value = maxf(GameState.progress(), 0.012)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.add_theme_stylebox_override("background", UI.box(Color(0, 0, 0, 0.25), Color(0, 0, 0, 0), 0, 4, Vector2.ZERO))
-		bar.add_theme_stylebox_override("fill", UI.box(Color(0.62, 0.16, 0.12), Color(0, 0, 0, 0), 0, 4, Vector2.ZERO))
-		col.add_child(bar)
-		var paint := func(on: bool):
-			head.label_settings.font_color = ink if on else cream
-			sub.label_settings.font_color = ink if on else Color(1, 0.88, 0.66)
-			(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.62, 0.16, 0.12) if on else UI.GOLD
-		cont.focus_entered.connect(paint.bind(true))
-		cont.focus_exited.connect(paint.bind(false))
-		paint.call(false)
-	_new_btn = _tag(T.t("NUEVA PARTIDA"), _on_new, 1.0)
-	_tag(T.t("OPCIONES"), _on_options, -0.8)
-	_tag(T.t("CRÉDITOS"), _on_credits, 0.6)
-	_tag(T.t("SALIR"), _on_quit, -1.0)
+		_tag(T.t("CONTINUAR"), _on_continue, 0.0)
+		# resumen de la partida bajo «Continuar», en letra chica de lápiz
+		var sub := UI.label(GameState.summary(), 15, UI.INK_SOFT, UI.body())
+		var sm := MarginContainer.new()
+		sm.add_theme_constant_override("margin_left", 44)
+		sm.add_theme_constant_override("margin_bottom", 6)
+		sm.add_child(sub)
+		_buttons.add_child(sm)
+	else:
+		tm.visible = false
+	_new_btn = _tag(T.t("NUEVA PARTIDA"), _on_new, 0.0)
+	_tag(T.t("OPCIONES"), _on_options, 0.0)
+	_tag(T.t("CRÉDITOS"), _on_credits, 0.0)
+	_tag(T.t("SALIR"), _on_quit, 0.0)
+	var sign_l := UI.label("—M.", 18, UI.AMBER, UI.body())
+	sign_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sign_l.rotation = deg_to_rad(-3)
+	pv.add_child(sign_l)
 	(_buttons.get_child(0) as Button).grab_focus()
 
 	var ver := Label.new()
@@ -122,10 +130,9 @@ func _ready() -> void:
 
 
 func _tag(text: String, cb: Callable, rot_deg: float) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(380, 56)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var b := UI.check_button(text, 30)
+	b.custom_minimum_size = Vector2(0, 44)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.rotation = deg_to_rad(rot_deg)
 	b.pressed.connect(cb)
 	b.mouse_entered.connect(func(): b.grab_focus())
@@ -152,14 +159,17 @@ func _on_new() -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
 
 
+## Las hojas de opciones y créditos se ponen a la izquierda, encima del logo; la lista queda a la mano.
 func _on_options() -> void:
 	_options.visible = not _options.visible
 	_credits.visible = false
+	_logo.visible = not _options.visible
 
 
 func _on_credits() -> void:
 	_credits.visible = not _credits.visible
 	_options.visible = false
+	_logo.visible = not _credits.visible
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -169,14 +179,19 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel") and (_options.visible or _credits.visible):
 		_options.visible = false
 		_credits.visible = false
+		_logo.visible = true
 		get_viewport().set_input_as_handled()
 
 
 func _paper_panel() -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(1.0, 0.96, 0.79), Color(0.14, 0.09, 0.2), 4, 10, Vector2(26, 18)), 12, Vector2(0, 8)))
-	p.position = Vector2(520, 330)
-	p.rotation = deg_to_rad(-0.6)
+	var p := UI.LinedPaper.new(Vector2(30, 20))
+	p.margin_x = 0.0
+	p.line_top = 52.0
+	p.line_h = 24.0
+	p.tapes = [[0.15, -6.0], [0.85, 5.0]]
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.position = Vector2(40, 36)
+	p.rotation = deg_to_rad(-0.8)
 	p.visible = false
 	add_child(p)
 	return p
@@ -186,7 +201,6 @@ func _paper_panel() -> PanelContainer:
 
 func _build_credits() -> void:
 	_credits = _paper_panel()
-	_credits.position = Vector2(730, 36)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	v.custom_minimum_size.x = 470
@@ -279,8 +293,8 @@ func _notification(what: int) -> void:
 func _build_options() -> void:
 	_options = OptionsPanel.new()
 	_options.lang_changed.connect(func(): get_tree().reload_current_scene())
-	_options.position = Vector2(700, 96)
-	_options.rotation = deg_to_rad(-0.6)
+	_options.position = Vector2(40, 30)
+	_options.rotation = deg_to_rad(-0.8)
 	_options.visible = false
 	add_child(_options)
 
@@ -351,9 +365,9 @@ func _handle_cmdline() -> void:
 		if a.begins_with("--shot="):
 			shot = a.substr(7)
 		elif a == "--credits":
-			_credits.visible = true
+			_on_credits()
 		elif a == "--options":
-			_options.visible = true
+			_on_options()
 	if shot == "":
 		return
 	for i in 40:

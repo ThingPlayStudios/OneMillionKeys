@@ -560,48 +560,54 @@ func _build_hud() -> void:
 	top.offset_bottom = 150
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
-	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", UI.shadowed(UI.box(PILL_BG, Color(1, 0.8, 0.3, 0.7), 3, 18, Vector2(26, 6)), 8, Vector2(0, 5)))
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(plate)
+	# Dirección «Libreta»: el contador es una etiqueta de precio (como la del logo) y el resto
+	# es texto suelto con contorno; la escena queda casi libre.
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 0)
+	tv.add_theme_constant_override("separation", 2)
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(tv)
-	counter_label = UI.label("1,000,000", 60, UI.GOLD, UI.numbers(), 10)
+	top.add_child(tv)
+	var price := UI.PriceTag.new()
+	price.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	price.rotation = deg_to_rad(-1.0)
+	tv.add_child(price)
+	counter_label = UI.label("1,000,000", 50, UI.SELLO, UI.numbers())
 	counter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tv.add_child(counter_label)
-	var cap := UI.label(T.t("LLAVES POR ORDENAR"), 15, UI.CREAM, UI.display())
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	price.add_child(counter_label)
+	var cap := UI.hud_text(T.t("LLAVES POR ORDENAR"), 17, UI.CREAM)
+	# contorno grueso: sin placa detrás, tiene que leerse aunque pase un letrero de tablero
+	UI.pill_label(cap).label_settings.outline_size = 9
+	cap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tv.add_child(cap)
 	zone_bar = ProgressBar.new()
 	zone_bar.show_percentage = false
-	zone_bar.custom_minimum_size = Vector2(440, 12)
-	zone_bar.add_theme_stylebox_override("background", UI.box(Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), 0, 6, Vector2.ZERO))
-	zone_bar.add_theme_stylebox_override("fill", UI.box(UI.GOLD, Color(0, 0, 0, 0), 0, 6, Vector2.ZERO))
+	zone_bar.custom_minimum_size = Vector2(380, 12)
+	zone_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	zone_bar.add_theme_stylebox_override("background", UI.box(Color(0, 0, 0, 0.5), UI.INK, 2, 6, Vector2.ZERO))
+	zone_bar.add_theme_stylebox_override("fill", UI.box(UI.GOLD, UI.INK, 2, 6, Vector2.ZERO))
 	zone_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bar_wrap := MarginContainer.new()
 	bar_wrap.add_theme_constant_override("margin_top", 6)
 	bar_wrap.add_child(zone_bar)
 	tv.add_child(bar_wrap)
-	zone_label = UI.label("", 15, Color(1, 0.92, 0.78), UI.body())
+	zone_label = UI.label("", 15, Color(1, 0.92, 0.78), UI.body(), 6)
 	zone_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(zone_label)
 
 	# --- Dinero, recuerdos, racha, máquinas (arriba a la izquierda)
 	var left := VBoxContainer.new()
 	left.position = Vector2(20, 18)
-	left.add_theme_constant_override("separation", 8)
+	left.add_theme_constant_override("separation", 2)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(left)
-	money_pill = UI.pill("$ 0", 30, UI.MONEY, PILL_BG, UI.numbers())
-	rec_pill = UI.pill("◆ 0", 19, UI.TEAL, PILL_BG)
-	combo_pill = UI.pill("", 18, Color(1.0, 0.72, 0.3), PILL_BG)
-	auto_pill = UI.pill("", 16, Color(0.75, 0.85, 1.0), PILL_BG)
-	goal_pill = UI.pill("", 16, UI.CREAM, Color(0.2, 0.13, 0.1, 0.9))
-	timer_pill = UI.pill("", 16, UI.CREAM, PILL_BG)
+	money_pill = UI.hud_text("$ 0", 34, UI.MONEY, UI.numbers())
+	rec_pill = UI.hud_text("◆ 0", 19, UI.TEAL)
+	combo_pill = UI.hud_text("", 19, Color(1.0, 0.72, 0.3))
+	auto_pill = UI.hud_text("", 16, Color(0.75, 0.85, 1.0))
+	goal_pill = UI.hud_text("", 16, UI.CREAM)
+	timer_pill = UI.hud_text("", 16, UI.CREAM)
 	timer_pill.visible = false
-	fps_pill = UI.pill("", 14, UI.CREAM, PILL_BG)
+	fps_pill = UI.hud_text("", 14, UI.CREAM)
 	fps_pill.visible = false
 	for p in [money_pill, rec_pill, combo_pill, auto_pill, goal_pill, timer_pill, fps_pill]:
 		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -628,7 +634,7 @@ func _build_hud() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bottom)
-	hint_pill = UI.pill("", 20, UI.CREAM, PILL_BG)
+	hint_pill = UI.hud_text("", 21, UI.CREAM)
 	hint_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(hint_pill)
 	var hand_row := HBoxContainer.new()
@@ -641,7 +647,7 @@ func _build_hud() -> void:
 		c.visible = false
 		hand_row.add_child(c)
 		chips[t] = c
-	cap_pill = UI.pill("", 18, UI.CREAM, PILL_BG)
+	cap_pill = UI.hud_text("", 18, UI.CREAM)
 	hand_row.add_child(cap_pill)
 	for t in KF.TYPES.size():
 		var pp := UI.pill("", 18, UI.INK, KF.type_color(t).lightened(0.15))
@@ -678,18 +684,22 @@ func _build_hud() -> void:
 	tc.offset_bottom = 220
 	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(tc)
-	toast_pill = UI.pill("", 22, UI.INK, UI.GOLD)
+	toast_pill = UI.marker("", 26)
 	toast_pill.modulate.a = 0.0
 	tc.add_child(toast_pill)
 
 	# --- Pedido de un vecino: papelito arriba a la derecha
-	order_card = PanelContainer.new()
-	order_card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 3, 6, Vector2(16, 10)), 8, Vector2(2, 5)))
+	var oc_paper := UI.LinedPaper.new(Vector2(18, 14))
+	oc_paper.margin_x = 0.0
+	oc_paper.line_top = 38.0
+	oc_paper.line_h = 24.0
+	oc_paper.tapes = [[0.45, 4.0]]
+	order_card = oc_paper
 	order_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	order_card.offset_left = -300
-	order_card.offset_right = -22
-	order_card.offset_top = 20
-	order_card.rotation = deg_to_rad(-1.2)
+	order_card.offset_right = -24
+	order_card.offset_top = 26
+	order_card.rotation = deg_to_rad(2.0)
 	order_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	order_card.visible = false
 	root.add_child(order_card)
@@ -717,8 +727,12 @@ func _build_hud() -> void:
 	obox.add_child(order_prog)
 
 	# --- Nota de Mateo / baúl: papel arriba a la derecha (no bloquea)
-	note_card = PanelContainer.new()
-	note_card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 3, 6, Vector2(20, 14)), 10, Vector2(3, 6)))
+	var nc_paper := UI.LinedPaper.new(Vector2(24, 18))
+	nc_paper.margin_x = 0.0
+	nc_paper.line_top = 46.0
+	nc_paper.line_h = 26.0
+	nc_paper.tapes = [[0.2, -7.0], [0.8, 6.0]]
+	note_card = nc_paper
 	note_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	note_card.offset_left = -470
 	note_card.offset_right = -22
@@ -747,9 +761,12 @@ func _build_hud() -> void:
 	oc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(oc)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER, UI.INK, 4, 14, Vector2(40, 28)), 14, Vector2(0, 8)))
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# hoja de libreta: renglones, margen rojo y dos tiras de cinta
+	var card := UI.LinedPaper.new(Vector2(48, 28))
+	card.margin_x = 30.0
+	card.line_top = 70.0
+	card.line_h = 30.0
+	card.tapes = [[0.2, -5.0], [0.8, 4.0]]
 	card.rotation = deg_to_rad(-0.6)
 	oc.add_child(card)
 	var ov := VBoxContainer.new()
@@ -828,12 +845,15 @@ func _build_pause_box(parent: Control) -> void:
 	chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	chips_row.add_theme_constant_override("separation", 10)
 	pause_box.add_child(chips_row)
-	for col in [UI.GOLD, UI.TEAL, Color(0.75, 0.85, 1.0), UI.MONEY]:
-		var p := UI.pill("", 17, col, Color(0.2, 0.13, 0.12))
+	for col in [UI.AMBER, Color(0.1, 0.45, 0.42), UI.INK_SOFT, Color(0.15, 0.45, 0.2)]:
+		var p := UI.pill("", 17, col, UI.PAPER_LIGHT)
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).border_color = UI.PAPER_EDGE
+		(p.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 0
 		chips_row.add_child(p)
 		_pause_chips.append(p)
 	var tip := PanelContainer.new()
-	tip.add_theme_stylebox_override("panel", UI.box(Color(1.0, 0.9, 0.62), Color(0.75, 0.55, 0.25), 2, 10, Vector2(18, 10)))
+	tip.add_theme_stylebox_override("panel", UI.shadowed(UI.box(UI.PAPER_LIGHT, UI.PAPER_EDGE, 2, 4, Vector2(18, 10)), 5, Vector2(2, 4)))
+	tip.rotation = deg_to_rad(0.6)
 	tip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pause_box.add_child(tip)
 	var tv := VBoxContainer.new()
@@ -884,19 +904,9 @@ func _fill_keys_row() -> void:
 
 
 func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> Button:
-	var b := Button.new()
-	b.text = text
+	# casilla + texto de tinta; al pasar el mouse, trazo de resaltador (como el menú principal)
+	var b := UI.check_button(text, 20)
 	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_override("font", UI.display())
-	b.add_theme_font_size_override("font_size", 18)
-	var sb := UI.box(Color(0.62, 0.38, 0.2), UI.INK, 3, 10, Vector2(16, 8))
-	var hv := UI.box(UI.GOLD, UI.INK, 3, 10, Vector2(16, 8))
-	b.add_theme_stylebox_override("normal", sb)
-	for st in ["hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(st, hv)
-	b.add_theme_color_override("font_color", Color(1, 0.95, 0.82))
-	for k in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, UI.INK)
 	b.mouse_entered.connect(func(): sfx.play("clink", randf_range(0.95, 1.1), -12.0))
 	b.pressed.connect(cb)
 	(row if row else pause_row).add_child(b)
@@ -1143,6 +1153,7 @@ func _flash_saved() -> void:
 func _toast(text: String, hold := 1.5) -> void:
 	var l := UI.pill_label(toast_pill)
 	l.text = text
+	toast_pill.queue_redraw()
 	# Que nunca llegue a las esquinas (el papelito del pedido vive arriba a la derecha):
 	# si no cabe en una línea, se parte en dos dentro del ancho libre del centro.
 	var maxw := maxf(420.0, get_viewport().get_visible_rect().size.x - 2.0 * 340.0)
@@ -1181,9 +1192,13 @@ func _show_achievement(id: String) -> void:
 	if a.is_empty():
 		return
 	_ach_showing = true
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UI.shadowed(UI.box(Color(0.16, 0.1, 0.12), UI.GOLD, 4, 14, Vector2(16, 10)), 10, Vector2(0, 5)))
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# papelito pegado con cinta, como los de la libreta
+	var card := UI.LinedPaper.new(Vector2(18, 14))
+	card.margin_x = 0.0
+	card.line_top = 36.0
+	card.line_h = 24.0
+	card.tapes = [[0.5, 4.0]]
+	card.rotation = deg_to_rad(-2.0)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	card.add_child(h)
@@ -1193,17 +1208,19 @@ func _show_achievement(id: String) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
-	v.add_child(UI.label(T.t("¡LOGRO!  ·  %d/%d") % [gs.achievements.size(), Achievements.LIST.size()], 13, Color(1.0, 0.8, 0.4), UI.display()))
-	v.add_child(UI.label(T.t(str(a["name"])), 22, UI.CREAM, UI.display()))
-	v.add_child(UI.label(T.t(str(a["desc"])), 15, Color(0.9, 0.85, 0.78)))
+	v.add_child(UI.label(T.t("¡LOGRO!  ·  %d/%d") % [gs.achievements.size(), Achievements.LIST.size()], 13, UI.SELLO, UI.display()))
+	v.add_child(UI.label(T.t(str(a["name"])), 22, UI.INK, UI.display()))
+	v.add_child(UI.label(T.t(str(a["desc"])), 15, UI.INK_SOFT))
 	$Hud.add_child(card)
 	card.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	await get_tree().process_frame
 	var vp := get_viewport().get_visible_rect().size
-	card.position = Vector2(24, vp.y + 10)
+	# con la libreta abierta, el papelito queda pegado dentro de la hoja y no colgando del borde
+	var on_book: bool = panel.visible
+	card.position = Vector2(96.0 if on_book else 24.0, vp.y + 10)
 	sfx.play("chest", 1.25, -3.0)
 	var tw := create_tween()
-	tw.tween_property(card, "position:y", vp.y - card.size.y - 90.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position:y", vp.y - card.size.y - (54.0 if on_book else 90.0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(3.2)
 	tw.tween_property(card, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func():

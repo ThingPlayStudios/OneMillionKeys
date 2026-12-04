@@ -1,0 +1,140 @@
+/* Un Millón de Llaves — piezas compartidas. Usa las variables de tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-body); color: var(--tinta); background: var(--papel); }
+.disp { font-family: var(--font-display); font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+.num { font-family: var(--font-body); font-weight: 1000; font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--font-display); font-size: 15px; letter-spacing: .06em; color: var(--sello); text-transform: uppercase; }
+.muted { color: var(--tinta-suave); }
+.row { display: flex; align-items: center; gap: var(--s-2); }
+.col { display: flex; flex-direction: column; gap: var(--s-2); }
+.grow { flex: 1; }
+.pad { padding: var(--s-4); }
+
+/* ---------- escena (pantallas de 960×540) ---------- */
+.scr { position: relative; width: 960px; height: 540px; overflow: hidden; color: var(--crema);
+  background: #2a1a12 url('/_blob/2adcd95baed83df45f00a5f91bb8c76b') center / cover; font-family: var(--font-body); }
+.scr.dim::before { content: ""; position: absolute; inset: 0; background: var(--velo); }
+.scr.soft::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,8,10,.82) 0%, rgba(10,8,10,.35) 55%, rgba(10,8,10,0) 100%); }
+.scr > * { position: absolute; }
+.abs { position: absolute; }
+.logo { width: 330px; display: block; }
+.ver { left: 24px; bottom: 16px; font-size: 13px; font-weight: 800; opacity: .7; }
+
+/* ---------- Botón: etiqueta de madera ---------- */
+.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 22px; line-height: 26px; letter-spacing: .03em;
+  text-transform: uppercase; color: var(--crema); background: var(--madera); border: var(--b-grueso) solid var(--tinta);
+  border-radius: var(--r-lg); padding: 10px 20px 8px; box-shadow: var(--sombra-pegatina); cursor: pointer; white-space: nowrap; }
+.btn:hover, .btn.is-focus { background: var(--oro); color: var(--tinta); }
+.btn:active, .btn.is-press { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta); background: var(--oro-claro); color: var(--tinta); }
+.btn.is-off { background: var(--apagado); color: rgba(255,242,214,.45); box-shadow: none; border-color: #291e22; }
+.btn.sm { font-size: 16px; line-height: 18px; padding: 7px 14px 5px; border-width: var(--b-medio); border-radius: var(--r-md); }
+.btn.gold { background: var(--oro); color: var(--tinta); }
+.btn.ghost { background: transparent; color: var(--tinta); box-shadow: none; border-width: var(--b-fino); }
+
+/* botón chico sobre papel (Restablecer, calidad, idioma) */
+.chip { display: inline-flex; align-items: center; font-family: var(--font-display); font-size: 14px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--tinta); background: var(--papel-viejo); border: var(--b-fino) solid var(--tinta); border-radius: var(--r-md); padding: 5px 11px 3px; }
+.chip.is-on { background: var(--oro); box-shadow: 0 2px 0 var(--tinta); }
+
+/* ---------- Pastilla del HUD ---------- */
+.pill { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 18px; letter-spacing: .03em;
+  color: var(--crema); background: var(--noche); border: var(--b-medio) solid var(--tinta); border-radius: var(--r-lg);
+  padding: 5px 14px 3px; box-shadow: 0 3px 0 rgba(0,0,0,.5); white-space: nowrap; }
+.pill.money { color: var(--dinero); font-size: 28px; }
+.pill.rec { color: var(--recuerdo); }
+.pill.auto { color: var(--maquina); font-size: 16px; }
+.pill.combo { color: var(--racha); }
+.pill.k { color: var(--tinta); border-color: var(--tinta); }
+
+/* ---------- Hojas y papeles ---------- */
+.hoja { background: var(--papel); color: var(--tinta); border: var(--b-grueso) solid var(--tinta); border-radius: var(--r-md);
+  padding: var(--s-5) var(--s-6); box-shadow: var(--sombra-hoja); }
+.memo { background: var(--papel-claro); color: var(--tinta); border: var(--b-fino) solid var(--papel-borde); border-radius: var(--r-sm);
+  padding: 10px 18px; box-shadow: var(--sombra-papelito); }
+.lined { background-color: var(--papel); background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(191,173,148,.7) 27px 28px); }
+.margin-red { box-shadow: inset 46px 0 0 -44px var(--sello); }
+.tape { position: absolute; width: 86px; height: 24px; background: rgba(255,224,138,.75); border: 1px solid rgba(158,77,13,.25); }
+.libreta { background: var(--papel); border: var(--b-cuero) solid var(--cuero); border-radius: var(--r-xl); box-shadow: var(--sombra-hoja); color: var(--tinta); }
+.title { font-family: var(--font-display); font-size: 26px; line-height: 30px; letter-spacing: .02em; text-transform: uppercase; color: var(--tinta); }
+.title.xl { font-size: 38px; line-height: 40px; }
+
+/* ---------- Barra de avance ---------- */
+.bar { height: 12px; border-radius: var(--r-sm); background: rgba(0,0,0,.55); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--oro); border-radius: inherit; }
+.bar.on-paper { background: #e3d4ae; border: var(--b-fino) solid var(--tinta); height: 16px; }
+.bar.on-paper > i { border-right: var(--b-fino) solid var(--tinta); }
+.bar.red > i { background: var(--sello); }
+
+/* ---------- Interruptor ---------- */
+.sw { width: 40px; height: 22px; border-radius: var(--r-full); border: var(--b-fino) solid var(--tinta); background: #b3a38f; position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--papel-claro); border: 1px solid var(--tinta); }
+.sw.on { background: var(--oro); }
+.sw.on::after { left: 20px; background: var(--tinta); }
+
+/* ---------- Deslizador ---------- */
+.sl { height: 12px; border-radius: var(--r-sm); background: var(--madera-oscura); border: var(--b-fino) solid var(--tinta); position: relative; }
+.sl > i { position: absolute; inset: -2px auto -2px -2px; background: var(--oro); border: var(--b-fino) solid var(--tinta); border-radius: var(--r-sm); }
+.sl > b { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--papel-claro); border: var(--b-medio) solid var(--tinta); box-shadow: 0 2px 0 var(--tinta); }
+.val { font-family: var(--font-display); font-size: 16px; color: var(--sello); letter-spacing: .03em; }
+
+/* ---------- Pestaña ---------- */
+.tab { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 16px; letter-spacing: .03em; text-transform: uppercase;
+  color: var(--tinta); border: var(--b-medio) solid var(--c, var(--rama-fundamentos)); border-radius: var(--r-md); padding: 6px 12px 4px;
+  background: color-mix(in srgb, var(--c, var(--rama-fundamentos)) 40%, var(--papel)); }
+.tab.is-on { background: var(--c, var(--rama-fundamentos)); border-color: var(--tinta); box-shadow: 0 3px 0 var(--tinta); }
+.tab .dot { font-family: var(--font-body); font-weight: 900; font-size: 13px; background: var(--tinta); color: var(--oro); border-radius: 9px; padding: 0 6px; }
+
+/* ---------- Sello de rama ---------- */
+.sello { width: 52px; height: 52px; border-radius: 50%; background: var(--c, var(--rama-fundamentos)); border: var(--b-medio) solid var(--tinta);
+  display: grid; place-items: center; flex: none; color: var(--crema); }
+.sello svg { width: 30px; height: 30px; }
+.sello.gray { filter: saturate(.25); opacity: .75; }
+
+/* ---------- Tarjeta de mejora ---------- */
+.card { display: flex; align-items: center; gap: var(--s-3); background: #ffedbd; border: var(--b-medio) solid var(--c, var(--rama-fundamentos));
+  border-radius: var(--r-lg); padding: 10px 12px; box-shadow: 0 3px 0 rgba(28,18,26,.35); color: var(--tinta); }
+.card.locked { background: var(--papel-viejo); border-color: var(--papel-borde); box-shadow: none; }
+.card h4 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: .02em; text-transform: uppercase; }
+.card p { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--tinta-suave); }
+.cost { font-family: var(--font-body); font-weight: 900; color: var(--oro-hondo); }
+
+/* ---------- Tecla dibujada ---------- */
+.key { display: inline-block; font-family: var(--font-display); font-size: 14px; letter-spacing: .03em; color: var(--tinta); background: var(--papel-claro);
+  border: var(--b-fino) solid var(--tinta); border-bottom-width: 5px; border-radius: var(--r-sm); padding: 3px 8px 1px; }
+
+/* ---------- Aviso y logro ---------- */
+.toast { display: inline-flex; font-family: var(--font-display); font-size: 20px; letter-spacing: .03em; color: var(--tinta); background: var(--oro);
+  border: var(--b-medio) solid var(--tinta); border-radius: var(--r-lg); padding: 7px 18px 5px; box-shadow: var(--sombra-pegatina); }
+.logro { display: flex; gap: 12px; align-items: center; background: #2b1a20; border: var(--b-grueso) solid var(--oro); border-radius: var(--r-lg);
+  padding: 10px 16px; box-shadow: var(--sombra-hoja); color: var(--crema); }
+.medal { width: 52px; height: 52px; border-radius: 50%; background: var(--oro); border: var(--b-medio) solid var(--tinta); display: grid; place-items: center; color: var(--tinta); flex: none; }
+.medal svg { width: 30px; height: 30px; }
+
+/* ---------- Opción B · Llavero (latón y aros) ---------- */
+.plate { background: var(--oro); color: var(--tinta); border: var(--b-grueso) solid var(--tinta); border-radius: var(--r-lg); box-shadow: var(--sombra-pegatina); position: relative; }
+.plate.hole::before { content: ""; position: absolute; left: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--tinta); }
+.kbtn { display: flex; align-items: center; height: 58px; font-family: var(--font-display); font-size: 22px; letter-spacing: .03em; text-transform: uppercase; color: var(--crema); }
+.kbtn .bow { width: 58px; height: 58px; border-radius: 50%; border: var(--b-grueso) solid var(--tinta); background: var(--madera); display: grid; place-items: center; flex: none; box-shadow: var(--sombra-pegatina); position: relative; z-index: 1; }
+.kbtn .bow::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--tinta); }
+.kbtn .blade { margin-left: -8px; height: 40px; padding: 7px 26px 0 22px; background: var(--madera); border: var(--b-grueso) solid var(--tinta); border-left: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; box-shadow: var(--sombra-pegatina);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 92% 62%, 92% 100%, 84% 100%, 84% 62%, 0 62%, 0 0); min-width: 280px; }
+.kbtn .blade { clip-path: none; }
+.kbtn.is-focus .bow, .kbtn.is-focus .blade { background: var(--oro); color: var(--tinta); }
+.kbtn.is-focus { color: var(--tinta); }
+.ring { border-radius: 50%; border: 6px solid var(--oro); box-shadow: 0 0 0 3px var(--tinta), inset 0 0 0 3px var(--tinta); }
+
+/* ---------- Opción C · Libreta (papel rayado, lápiz rojo) ---------- */
+.scrawl { font-family: var(--font-body); font-weight: 900; }
+.under { background: linear-gradient(transparent 62%, rgba(255,204,77,.75) 62%); padding: 0 4px; }
+.strike { text-decoration: line-through 3px var(--sello); }
+.check { width: 20px; height: 20px; border: var(--b-fino) solid var(--tinta); border-radius: 4px; display: inline-grid; place-items: center; font-weight: 900; color: var(--sello); flex: none; background: var(--papel-claro); }
+.pricetag { display: inline-flex; align-items: center; gap: 10px; background: var(--papel-claro); color: var(--sello); border: var(--b-medio) solid var(--tinta);
+  padding: 4px 26px 2px 14px; clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%); font-family: var(--font-display); letter-spacing: .03em; }
+.hudtext { font-family: var(--font-display); letter-spacing: .03em; color: var(--crema); text-shadow: 0 2px 0 var(--tinta), 2px 0 0 var(--tinta), -2px 0 0 var(--tinta), 0 -2px 0 var(--tinta), 0 4px 6px rgba(0,0,0,.5); }
+
+/* hexágono del árbol */
+.hex { width: 64px; height: 72px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--tinta); display: grid; place-items: center; position: absolute; }
+.hex > span { width: 56px; height: 64px; clip-path: inherit; background: var(--c, var(--rama-fundamentos)); display: grid; place-items: center; color: var(--crema); }
+.hex.off > span { background: var(--papel-viejo); color: var(--papel-borde); }
+.hex.own > span { background: color-mix(in srgb, var(--c) 55%, var(--papel)); }
+.hex svg { width: 28px; height: 28px; }

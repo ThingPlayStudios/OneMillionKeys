@@ -75,9 +75,14 @@ func build(game_ref, up_ref) -> void:
 	add_child(outer)
 
 	# La libreta: papel crema con borde de cuero
-	_book = PanelContainer.new()
+	# papel cuadriculado de puntos (dirección «Libreta»), con el borde de cuero de siempre
 	var paper := UI.shadowed(UI.box(UI.PAPER, Color(0.36, 0.2, 0.12), 8, 18, Vector2(30, 20)), 18, Vector2(0, 10))
-	_book.add_theme_stylebox_override("panel", paper)
+	var book := UI.LinedPaper.new(Vector2(30, 20), paper)
+	book.dots = true
+	book.margin_x = 0.0
+	book.tapes = [[0.12, -5.0], [0.88, 4.0]]
+	book.mouse_filter = Control.MOUSE_FILTER_PASS
+	_book = book
 	outer.add_child(_book)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -99,7 +104,7 @@ func build(game_ref, up_ref) -> void:
 	head.add_child(_tabs_hint)
 	var close := Button.new()
 	_close = close
-	close.text = "✕  Tab"
+	close.text = "✕  TAB"
 	close.pressed.connect(func(): game.call("_toggle_panel") if game.has_method("_toggle_panel") else hide())
 	head.add_child(close)
 
@@ -172,7 +177,7 @@ func refresh() -> void:
 	if game.has_method("buyable_in") and branch == ARBOL:
 		nb = game.buyable_in("").size()
 	_buy_all.visible = nb >= 2
-	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  X" if _pad() else "  ·  B")
+	_buy_all.text = (T.t("Comprar lo que alcance (%d)") % nb + ("  ·  X" if _pad() else "  ·  B")).to_upper()
 
 	for c in _rows.get_children():
 		c.queue_free()
@@ -319,6 +324,7 @@ func _tab(b: String) -> Button:
 	bt.add_child(ic)
 	if buyable > 0:
 		bt.text += "  ●%d" % buyable
+	bt.text = bt.text.to_upper()  # Luckiest Guy: siempre en mayúsculas
 	var sel := b == branch
 	var sb := UI.box(col if sel else col.lerp(UI.PAPER, 0.55), UI.INK if sel else col.darkened(0.3), 3, 10, Vector2(12, 5))
 	sb.content_margin_left = 34
@@ -344,7 +350,7 @@ func _pad() -> bool:
 func _process(_dt: float) -> void:
 	if visible and _tabs_hint:
 		_tabs_hint.text = T.t("LB / RB  pestañas") if _pad() else T.t("Q / E  pestañas")
-		_close.text = "✕  B" if _pad() else "✕  Tab"
+		_close.text = "✕  B" if _pad() else "✕  TAB"
 
 
 ## LB/RB en el control (o Q/E en el teclado) pasan de pestaña.
@@ -440,6 +446,7 @@ func _card(n: Dictionary, st: int) -> Control:
 		GOAL:
 			b.text = T.t("Termina las\nentregas 1–5")
 			b.disabled = true
+	b.text = b.text.to_upper()
 	b.custom_minimum_size.x = 150
 	b.clip_text = st == REQ
 	h.add_child(b)
