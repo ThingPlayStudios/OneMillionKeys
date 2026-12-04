@@ -226,3 +226,5 @@ Godot --path . -- --shot=menu.png                                   # captura de
   - **Aprendiz / Oficial cerrajero.** Ya no cuentan «Primer día», que viene regalado.
   - **Ayuda de la esquina.** Se esconde mientras está abierta la libreta, para que no se asome debajo.
   - **Revisión.** Las 30 poses de captura corren sin un solo error ni aviso. La simulación termina el millón en 1 h 46 min.
+
+- **Pausa:** la píldora «5 DE 5 TABLEROS» venía de cuando había entregas y siempre decía lo mismo. Ahora muestra los tableros llenos («N TABLEROS LLENOS» / «N BOARDS FILLED»).

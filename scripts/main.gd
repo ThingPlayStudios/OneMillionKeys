@@ -946,7 +946,7 @@ func _show_pause() -> void:
 	var pct := done / 10000.0
 	_pause_prog.text = T.t("%s de 1,000,000 llaves ordenadas") % fmt(done) + "  ·  " + T.pct("%.1f" % pct if pct >= 1.0 else "%.2f" % pct)
 	_pause_bar.value = maxf(done / 1000000.0, 0.008)
-	_set_pill(_pause_chips[0], T.t("%d DE 5 TABLEROS") % stage_boards().size())
+	_set_pill(_pause_chips[0], T.t("%s TABLEROS LLENOS") % fmt(gs.stat("boards")))  # antes «5 de 5»: con un solo cuarto ya no decía nada
 	_set_pill(_pause_chips[1], "◆ " + T.t("%d RECUERDOS") % gs.recuerdos)
 	_set_pill(_pause_chips[2], _fmt_time(gs.play_time).to_upper())
 	_set_pill(_pause_chips[3], "$ " + fmt(int(gs.money)))
