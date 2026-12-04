@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= 9.8 * delta
 	# Aceleración suave en vez de arrancar y frenar en seco
-	# Shift (o apretar la palanca izquierda) para correr: el cuarto crece mucho con las entregas
+	# Shift (o apretar la palanca izquierda) para correr: el cuarto es enorme
 	running = dir != Vector3.ZERO and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and \
 		(Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK))
 	var spd := speed * (RUN_MULT if running else 1.0)

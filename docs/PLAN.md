@@ -208,3 +208,12 @@ Godot --path . -- --shot=menu.png                                   # captura de
   - La Alta va a 100 %, con MSAA 2× y niebla volumétrica.
   - Medido en Iris Xe: Baja y Media a 60 FPS (tope de vsync), Alta a 41 FPS.
   - Argumento de prueba: --quality=N.
+
+- **Repaso visual y pulido**
+  - Hay tres logros que repetían a otros. Ahora cuentan otras cosas: «La primera nota» (1 tramo), «Esto no para» (4 tramos) y «Toda la historia» (los 40 baúles).
+  - Esos tres llevan íconos nuevos: nota doblada y baúl con el 40. Antes salía un camión de la época de las entregas.
+  - El cartel de fin de demo ya no corta la frase a la mitad.
+  - Se ajustó la posición de la nota.
+  - El consejo de Shift ahora habla de la trastienda.
+  - Al salir, el juego calla el audio y espera medio segundo (quit_clean en menu.gd). Así Godot no avisa «2 resources still in use at exit»; con la espera, 10 de 10 salidas limpias.
+  - La pose panel acepta --scroll=N, para capturar el final de la lista.

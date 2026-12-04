@@ -1,6 +1,6 @@
 extends Node3D
-## El juego: la trastienda de la cerrajería de Don Mateo, 6 naves que por dentro son
-## muchísimo más grandes que por fuera.
+## El juego: la trastienda de la cerrajería de Don Mateo, un solo cuarto que por dentro es
+## muchísimo más grande que por fuera.
 ## Agarras llaves de la montaña, las cuelgas en el tablero de su tipo, compras mejoras
 ## y las máquinas terminan ordenando el millón.
 
@@ -38,7 +38,7 @@ const TIPS := [
 	"En la libreta, la pestaña Recuerdos guarda todas las notas de Mateo para releerlas.",
 	"Mantén presionado el clic sobre la montaña para seguir agarrando sin martillar el mouse.",
 	"Con la tecla P sacas una foto de la trastienda sin interfaz.",
-	"Mantén Shift para correr: con cada entrega la trastienda queda más grande.",
+	"Mantén Shift para correr: la trastienda es mucho más grande de lo que parece.",
 	"En la libreta, «Comprar lo que alcance» (tecla B) compra lo más barato de la rama de un jalón.",
 	"Los pedidos urgentes dan solo un minuto, pero pagan casi el doble.",
 	"¿Speedrun? En Opciones puedes prender un cronómetro en pantalla.",
@@ -51,7 +51,7 @@ const MAX_COSMETIC := 40
 var gs: GameState
 var up: Upgrades
 var st: Dictionary = {}
-var pile: Pile                  # la montaña (una sola, crece con cada entrega)
+var pile: Pile                  # la montaña de un millón (una sola)
 var boards: Dictionary = {}     # tipo de llave -> Board
 var world: World
 var machines: Machines
@@ -155,8 +155,10 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and not no_save:
-		gs.save()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		MenuScript.silence(get_tree())
+		if not no_save:
+			gs.save()
 	# Si cambias de ventana, el juego se pausa solo (y guarda)
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and not paused and not ending and not in_intro and not selftest and not no_save:
 		if panel.visible:
@@ -331,7 +333,7 @@ func buy_all_in(branch: String) -> int:
 
 # ================================================================ mundo
 
-## Etapa actual (0-5): cada "entrega" de Mateo agranda el cuarto y la montaña.
+## Etapa del cuarto: siempre la última (5). Viene de cuando había entregas; world.gd la usa para el tamaño.
 func stage() -> int:
 	return gs.unlocked - 1
 
@@ -472,7 +474,7 @@ func _sync_world() -> void:
 		world.final_light.visible = true
 
 
-## Llaves que quedan en la montaña (de todas las entregas).
+## Llaves que quedan en la montaña (de todos los tramos).
 func remaining_total() -> int:
 	var s := 0
 	for z in gs.unlocked:
@@ -480,7 +482,7 @@ func remaining_total() -> int:
 	return s
 
 
-## Entrega de la que se agarra: primero la más vieja.
+## Tramo del que se agarra: el primero que no está terminado.
 func _grab_zone() -> int:
 	for z in gs.unlocked:
 		if pile_remaining(z) > 0:
@@ -721,7 +723,7 @@ func _build_hud() -> void:
 	note_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	note_card.offset_left = -470
 	note_card.offset_right = -22
-	note_card.offset_top = 160  # debajo del contador grande
+	note_card.offset_top = 245  # debajo del contador, de los avisos (2 líneas) y del papelito del pedido
 	note_card.rotation = deg_to_rad(1.5)
 	note_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note_card.modulate.a = 0.0
@@ -905,7 +907,7 @@ func _pause_btn(text: String, cb: Callable, row: HBoxContainer = null) -> Button
 func _quit_game() -> void:
 	if not no_save:
 		gs.save()
-	get_tree().quit()
+	MenuScript.quit_clean(get_tree())
 
 
 func _overlay(title: String, body: String, hint: String) -> void:
@@ -2019,7 +2021,7 @@ func _tick_auto(dt: float) -> void:
 
 
 ## Reparte n llaves ordenadas por las máquinas. keep deja esa cantidad en cada montaña
-## (lo usa el progreso fuera de línea para que la entrega la termines tú).
+## (lo usa el progreso fuera de línea para que el tramo lo termines tú).
 func _auto_sort(n: int, dt: float, keep := 0) -> int:
 	var left := n
 	for z in gs.unlocked:
@@ -2316,7 +2318,7 @@ var instant_delivery := false  # capturas y pruebas: sin animación
 ## Demo: termina al ordenar los dos primeros tramos (20,000 llaves). Se activa exportando con la etiqueta
 ## de función «demo» o con --demo en la línea de comandos.
 
-const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo te espera el resto del millón,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, cuéntaselo a alguien: eso nos ayuda muchísimo."
+const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo te espera el resto del millón, los baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, cuéntaselo a alguien: eso nos ayuda muchísimo."
 var _demo_shown := false
 
 
@@ -2395,7 +2397,7 @@ func _handle_cmdline() -> void:
 		Ambience.station(1)
 		Ambience.station(2)
 		print("texturas y sonidos generados (sonido: %d ms)" % (Time.get_ticks_msec() - t0))
-		get_tree().quit()
+		MenuScript.quit_clean(get_tree())
 		return
 	if selftest:
 		await _selftest()
@@ -2505,6 +2507,10 @@ func _handle_cmdline() -> void:
 				gs.sorted_zone[0] = 1200
 				Achievements.check(self)
 			panel.refresh()
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--scroll="):   # para capturar el final de la lista
+					await get_tree().process_frame
+					panel._scroll.scroll_vertical = int(a.substr(9))
 		"zone3":
 			gs.sorted_zone = [2000, 18000, 30000, 0, 0, 0]
 			for id in range(1, 150):
@@ -2536,7 +2542,7 @@ func _handle_cmdline() -> void:
 			await get_tree().create_timer(0.12).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(shot)
-			get_tree().quit()
+			MenuScript.quit_clean(get_tree())
 			return
 		"gif_loop", "gif_tree", "gif_shrink":
 			# Escenas para los GIF del README: se graban con Movie Maker
@@ -2586,7 +2592,7 @@ func _handle_cmdline() -> void:
 	print("FPS ", Engine.get_frames_per_second(), " · dibujadas ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " primitivas")
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot)
-	get_tree().quit()
+	MenuScript.quit_clean(get_tree())
 
 
 var _sim_t := 0.0
@@ -2703,7 +2709,7 @@ func _simulate() -> void:
 			break
 	report.call("FIN" if gs.finished else "corte")
 	print("\n".join(log))
-	get_tree().quit()
+	MenuScript.quit_clean(get_tree())
 
 func _selftest_machines(fails: PackedStringArray) -> void:
 	machines.focus_zone = 0
@@ -2811,4 +2817,4 @@ func _selftest() -> void:
 	_check_chests(1)
 	if not gs.pending_mystery.has(0): fails.append("baúl de tramo terminado se abrió solo")
 	print("SELFTEST ", "OK" if fails.is_empty() else "FALLO: " + ", ".join(fails), " · ordenadas=", gs.total_sorted(), " auto/min=", int(r), " zona=", gs.unlocked, " recuerdos=", gs.recuerdos)
-	get_tree().quit()
+	MenuScript.quit_clean(get_tree())

@@ -55,7 +55,7 @@ var _mats: Dictionary = {}
 var stage := 0
 
 
-## Se puede volver a llamar cuando el cuarto se rearma (nueva entrega).
+## Recibe la montaña, los tableros y el cuarto.
 func setup(p_piles: Array, p_boards: Array, p_world: World, p_stage := 0) -> void:
 	piles = p_piles
 	boards = p_boards

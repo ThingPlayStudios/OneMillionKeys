@@ -2,8 +2,8 @@ extends Node3D
 ## La trastienda de la cerrajería de Don Mateo: un cobertizo de tablas con techo de lámina
 ## y cerchas de madera, que por dentro es muchísimo más grande que por fuera.
 ## Adelante está la tienda (mostrador, llaves vírgenes) y la puerta "PRIVADO" con el
-## interruptor de la luz. Es UN solo cuarto: con cada entrega (etapa) se rearma más grande,
-## con más montaña y más cosas de la historia de Mateo.
+## interruptor de la luz. Es UN solo cuarto, armado desde el principio a su tamaño final,
+## con la montaña del millón y las cosas de la historia de Mateo.
 
 const Zones = preload("res://scripts/zones.gd")
 const UI = preload("res://scripts/ui.gd")

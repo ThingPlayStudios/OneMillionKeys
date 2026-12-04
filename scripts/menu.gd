@@ -251,7 +251,27 @@ func _menu_ambience() -> void:
 	tw.tween_property(radio, "volume_db", -21.0, 3.5)
 
 func _on_quit() -> void:
-	get_tree().quit()
+	quit_clean(get_tree())
+
+
+## Cerrar callando antes el audio: si un reproductor sigue sonando al salir, Godot deja
+## sin liberar el sonido y avisa «resources still in use at exit».
+static func silence(tree: SceneTree) -> void:
+	for t in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for p in tree.root.find_children("*", t, true, false):
+			p.stream = null
+
+
+static func quit_clean(tree: SceneTree) -> void:
+	silence(tree)
+	# el hilo de audio suelta los sonidos a su ritmo: un frame a veces no alcanza
+	await tree.create_timer(0.5, true, false, true).timeout
+	tree.quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		silence(get_tree())
 
 
 # ---------------------------------------------------------------- opciones
@@ -340,4 +360,4 @@ func _handle_cmdline() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(shot)
-	get_tree().quit()
+	quit_clean(get_tree())

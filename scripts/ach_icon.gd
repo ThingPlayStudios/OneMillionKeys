@@ -276,12 +276,24 @@ func _truck(n: String) -> void:
 	_text(n, 37, 50, 26, _red)
 
 
+## Nota de Mateo doblada, con renglones (llega por el tubo al terminar un tramo).
+func _paper_note(n: String) -> void:
+	var paper := Color(1.0, 0.95, 0.8) if not locked else _fill
+	_poly([24, 18, 66, 18, 78, 30, 78, 82, 24, 82], paper)
+	_poly([66, 18, 66, 30, 78, 30], paper.darkened(0.18))
+	for i in 4:
+		_line(32, 36 + i * 10, 64 if i < 3 else 52, 36 + i * 10, 3, _ink.lightened(0.45))
+	if n != "":
+		_circ(68, 70, 13, _red)
+		_text(n, 68, 70, 20, Color.WHITE if not locked else _hi)
+
+
 func _g_entrega2() -> void:
-	_truck("2")
+	_paper_note("")
 
 
 func _g_entrega4() -> void:
-	_truck("4")
+	_paper_note("4")
 
 
 ## Camión de entrega con cualquier número (tarjeta de "Llegó otra entrega").
@@ -290,17 +302,9 @@ func _g_camion() -> void:
 
 
 func _g_entrega6() -> void:
-	# banderas de meta + 6
-	_line(26, 22, 26, 82, 4, _hi)
-	var flag := [28, 22, 74, 22, 66, 36, 74, 50, 28, 50]
-	_poly(flag, _fill)
-	for c in 4:
-		for r in 2:
-			if (c + r) % 2 == 0:
-				var x := 30.0 + c * 10.0
-				var y := 24.0 + r * 12.0
-				draw_rect(Rect2(_p(x, y), Vector2(9, 11) * _s), _ink)
-	_text("6", 58, 70, 30, _hi)
+	# «Toda la historia»: el baúl de Mateo con los 40
+	_chest(20, 16, 60, 44)
+	_text("40", 50, 78, 26, _hi)
 
 
 func _diamond(cx: float, cy: float, r: float, col: Color) -> void:

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Logros. Se revisan cada segundo contra la partida; los que se cumplen se guardan en gs.achievements.
-## Los ids son los mismos que se usarán en Steamworks.
+## Los ids están pensados para Steamworks (Steam todavía no está conectado). No cambiarlos:
+## las partidas guardadas los usan. Por eso «entrega2/4/6» conservan el nombre de cuando había entregas.
 
 const LIST := [
 	{"id": "primera", "name": "La primera", "desc": "Cuelga tu primera llave.", "icon": "🔑"},
@@ -14,11 +15,11 @@ const LIST := [
 	{"id": "tableros25", "name": "Archivista", "desc": "Llena 25 tableros.", "icon": "🗄"},
 	{"id": "llenas", "name": "Manos llenas", "desc": "Llena el llavero hasta que no quepa ni una.", "icon": "✋"},
 	{"id": "error", "name": "Eso no va ahí", "desc": "Intenta colgar llaves en el tablero equivocado.", "icon": "✗"},
-	{"id": "entrega2", "name": "La primera nota", "desc": "Ordena 2,000 llaves.", "icon": "🚚"},
-	{"id": "entrega4", "name": "Esto no para", "desc": "Ordena 100,000 llaves.", "icon": "🚛"},
-	{"id": "entrega6", "name": "La mitad del millón", "desc": "Ordena 500,000 llaves.", "icon": "🏁"},
+	{"id": "entrega2", "name": "La primera nota", "desc": "Termina el primer tramo (2,000 llaves): llega una nota por el tubo.", "icon": "✉"},
+	{"id": "entrega4", "name": "Esto no para", "desc": "Termina cuatro tramos del millón (250,000 llaves).", "icon": "✉"},
+	{"id": "entrega6", "name": "Toda la historia", "desc": "Abre los 40 baúles de Mateo.", "icon": "◆"},
 	{"id": "baul", "name": "Un recuerdo", "desc": "Abre tu primer baúl.", "icon": "◆"},
-	{"id": "recuerdos10", "name": "Álbum de fotos", "desc": "Junta 10 Recuerdos.", "icon": "📷"},
+	{"id": "recuerdos10", "name": "Álbum de fotos", "desc": "Abre 10 baúles.", "icon": "📷"},
 	{"id": "gato", "name": "Amigo de Candado", "desc": "Acaricia al gato.", "icon": "🐈"},
 	{"id": "gato25", "name": "Candado te eligió", "desc": "Acaricia al gato 25 veces.", "icon": "♥"},
 	{"id": "regalo", "name": "Un regalo de Candado", "desc": "Recibe la llave que te trae el gato.", "icon": "🎁"},
@@ -60,9 +61,9 @@ static func check(game) -> Array:
 		"tableros25": gs.stat("boards") >= 25,
 		"llenas": gs.stat("full_hand") >= 1,
 		"error": gs.stat("wrong") >= 1,
-		"entrega2": gs.total_sorted() >= 2000,
-		"entrega4": gs.total_sorted() >= 100000,
-		"entrega6": gs.total_sorted() >= 500000,
+		"entrega2": gs.zones_done.count(true) >= 1,
+		"entrega4": gs.zones_done.count(true) >= 4,
+		"entrega6": gs.chest_note_idx >= 40,
 		"baul": gs.chest_note_idx >= 1,
 		"recuerdos10": gs.chest_note_idx >= 10,
 		"gato": gs.stat("pets") >= 1,
