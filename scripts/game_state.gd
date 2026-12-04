@@ -26,7 +26,7 @@ var recuerdos := 0
 var owned: Array = []
 var sorted_zone: Array = [0, 0, 0, 0, 0, 0]
 var board_counts: Array = []      # [0][tipo] llaves colgadas en ese tablero (un tablero por tipo)
-var unlocked := 1                 # zonas abiertas
+var unlocked := 6                 # ya no hay entregas: el cuarto está completo desde el inicio
 var zones_done: Array = [false, false, false, false, false, false]
 var chests_found: Array = [0, 0, 0, 0, 0, 0]
 var pending_mystery: Array = []   # zonas con una llave misteriosa esperando en la montaña
@@ -81,7 +81,7 @@ func from_dict(d: Dictionary) -> void:
 		for t in mini(5, (bc[z] as Array).size()):
 			# Antes había un tablero por zona: ahora se juntan en uno por tipo.
 			board_counts[0][t] += int(bc[z][t])
-	unlocked = int(d.get("unlocked", 1))
+	unlocked = 6   # partidas viejas (con entregas) se abren completas
 	zones_done = d.get("zones_done", zones_done)
 	chests_found = (d.get("chests_found", chests_found) as Array).map(func(x): return int(x))
 	pending_mystery = (d.get("pending_mystery", []) as Array).map(func(x): return int(x))
@@ -148,11 +148,10 @@ static func summary() -> String:
 	var gs = load_saved()
 	if gs == null:
 		return ""
-	var z: int = gs.unlocked - 1
 	var n: int = gs.total_sorted()
 	var m := int(gs.play_time / 60.0)
 	var t := "%d h %02d min" % [m / 60, m % 60] if m >= 60 else "%d min" % m
-	return load("res://scripts/i18n.gd").t("Entrega %d · %s llaves · %s") % [z + 1, _fmt(n), t]
+	return load("res://scripts/i18n.gd").t("%s llaves ordenadas · %s") % [_fmt(n), t]
 
 
 ## Avance de la partida guardada (0 a 1), para la barrita del botón Continuar.

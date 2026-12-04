@@ -1,14 +1,16 @@
 extends RefCounted
-## Datos de las 6 zonas (del GDD) y los textos de Mateo.
+## Los 6 tramos del millón y los textos de Mateo.
+## Ya no hay entregas: el cuarto está completo desde el inicio, con los 5 tableros. Los tramos
+## solo marcan la historia (al terminar uno llega una nota de Mateo) y reparten los baúles.
 
 const TOTAL := 1000000
 
 ## El juego pasa en la trastienda de la cerrajería de Don Mateo: un cobertizo detrás
 ## del mostrador que por dentro es muchísimo más grande que por fuera.
 const ZONES = [
-	{"name": "La Trastienda", "size": 2000, "types": [0, 1], "chests": 2},
-	{"name": "La Estantería", "size": 18000, "types": [0, 1, 2], "chests": 4},
-	{"name": "Las Cajas de Mudanza", "size": 80000, "types": [0, 1, 2, 3], "chests": 6},
+	{"name": "La Trastienda", "size": 2000, "types": [0, 1, 2, 3, 4], "chests": 2},
+	{"name": "La Estantería", "size": 18000, "types": [0, 1, 2, 3, 4], "chests": 4},
+	{"name": "Las Cajas de Mudanza", "size": 80000, "types": [0, 1, 2, 3, 4], "chests": 6},
 	{"name": "El Archivo del Pueblo", "size": 150000, "types": [0, 1, 2, 3, 4], "chests": 8},
 	{"name": "La Vitrina", "size": 250000, "types": [0, 1, 2, 3, 4], "chests": 10},
 	{"name": "El Fondo", "size": 500000, "types": [0, 1, 2, 3, 4], "chests": 10},
@@ -84,8 +86,9 @@ static func types(z: int) -> Array:
 
 
 ## Medidas de cada nave: lo justo para la montaña, los tableros a los lados y pasillos.
-static func pile_dims(z: int) -> Vector2:
-	return load("res://scripts/pile.gd").dims(size(z))
+static func pile_dims(_z: int) -> Vector2:
+	# un solo cuarto: medido para la montaña del millón (radio ~11 m), no para el tramo
+	return load("res://scripts/pile.gd").dims(6000)
 
 
 static func width(z: int) -> float:

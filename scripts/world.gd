@@ -495,7 +495,8 @@ func _build_segment(i: int) -> void:
 	deco(Vector3(7.3, 1.05, 0.14), Vector3(0, sy, zf - 2.25 - 0.2), mat(Color(0.62, 0.38, 0.2)))
 	for cx in [-3.0, 3.0]:
 		deco(Vector3(0.03, hw - sy - 0.6, 0.03), Vector3(cx, (hw + sy + 0.6) / 2.0, zf - 2.45), mat(Color(0.15, 0.15, 0.15)))
-	sign_label(T.t("LA TRASTIENDA · %s") % T.t(Zones.zone_name(i)).to_upper(), Vector3(0, sy, zf - 2.25 - 0.2 + 0.09), 80, UI.CREAM)
+	# mira hacia adentro del cuarto (antes daba a la pared y desde adentro no se leía)
+	sign_label("LA TRASTIENDA DE DON MATEO", Vector3(0, sy, zf - 2.25 - 0.2 - 0.09), 64, UI.CREAM, PI)
 	if not OS.get_cmdline_user_args().has("--nodecor"):
 		_decorate(i, half, hw, pk, zf, zb, pz, pdim.x)
 		var frng := RandomNumberGenerator.new()
@@ -793,10 +794,10 @@ func _decorate(i: int, half: float, hw: float, pk: float, zf: float, zb: float, 
 	_target.add_child(dust)
 
 	# --- Cartel pintado de la cerrajería sobre la pared del fondo
-	var sb := deco(Vector3(9.0, 1.6, 0.12), Vector3(0, minf(hw + 0.4, pk - 1.5), zb + 0.25), mat(Color(0.16, 0.3, 0.26)))
-	deco(Vector3(9.3, 1.9, 0.08), Vector3(0, 0, -0.04), mat(Color(0.75, 0.6, 0.3), 0.4, 0.5), Vector3.ZERO, sb)
+	var sb := deco(Vector3(10.6, 1.7, 0.12), Vector3(0, minf(hw + 0.4, pk - 1.5), zb + 0.25), mat(Color(0.16, 0.3, 0.26)))
+	deco(Vector3(10.9, 2.0, 0.08), Vector3(0, 0, -0.04), mat(Color(0.75, 0.6, 0.3), 0.4, 0.5), Vector3.ZERO, sb)
 	var title := sign_label("CERRAJERÍA MATEO", Vector3(0, sb.position.y + 0.18, zb + 0.34), 150, Color(1.0, 0.86, 0.45))
-	title.pixel_size = 0.0065
+	title.pixel_size = 0.0056
 	sign_label("DESDE 1961 · COPIAS AL MINUTO", Vector3(0, sb.position.y - 0.5, zb + 0.34), 70, UI.CREAM)
 
 	# --- Llaveros colgados de clavos en las paredes laterales (entre las ventanas)

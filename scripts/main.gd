@@ -22,6 +22,7 @@ const T = preload("res://scripts/i18n.gd")
 const OptionsPanel = preload("res://scripts/options_panel.gd")
 const Achievements = preload("res://scripts/achievements.gd")
 const AchIcon = preload("res://scripts/ach_icon.gd")
+const DevMenu = preload("res://scripts/dev_menu.gd")
 
 const COMBO_TIMEOUT := 6.0
 const COMBO_FULL := 25.0
@@ -59,6 +60,7 @@ var zone_back: Array[float] = []
 var player: Player
 var sfx: Sfx
 var panel: UpgradePanel
+var dev_menu: DevMenu   # F9: menú de pruebas (se quita al publicar)
 var rng := RandomNumberGenerator.new()
 
 var hand: Array[Vector2i] = []  # x = tipo (o MYSTERY), y = zona de origen
@@ -124,6 +126,10 @@ func _ready() -> void:
 	panel.visible = false
 	panel.buy_requested.connect(try_buy)
 	$Hud.add_child(panel)
+	if DevMenu.ENABLED:
+		dev_menu = DevMenu.new()
+		$Hud.add_child(dev_menu)
+		dev_menu.build(self)
 
 	_recalc()
 	_sync_world()
@@ -241,8 +247,7 @@ func node_state(n: Dictionary) -> int:
 	var id: int = n["id"]
 	if up.is_owned(id):
 		return UpgradePanel.OWNED
-	if int(n["zona"]) > gs.unlocked:
-		return UpgradePanel.ZONE
+
 	if not up.prereq_ok(n):
 		return UpgradePanel.REQ
 	if n["tipo"] == "goal":
@@ -1044,7 +1049,7 @@ func _show_pause() -> void:
 	var pct := done / 10000.0
 	_pause_prog.text = T.t("%s de 1,000,000 llaves ordenadas") % fmt(done) + "  ·  " + T.pct("%.1f" % pct if pct >= 1.0 else "%.2f" % pct)
 	_pause_bar.value = maxf(done / 1000000.0, 0.008)
-	_set_pill(_pause_chips[0], T.t("ENTREGA %d DE 6") % gs.unlocked)
+	_set_pill(_pause_chips[0], T.t("%d DE 5 TABLEROS") % stage_boards().size())
 	_set_pill(_pause_chips[1], "◆ " + T.t("%d RECUERDOS") % gs.recuerdos)
 	_set_pill(_pause_chips[2], _fmt_time(gs.play_time).to_upper())
 	_set_pill(_pause_chips[3], "$ " + fmt(int(gs.money)))
@@ -1163,17 +1168,14 @@ func _set_pill(p: PanelContainer, text: String) -> void:
 func _update_hud() -> void:
 	var total := gs.total_sorted()
 	counter_label.text = fmt(Zones.TOTAL - total)
-	var z := gs.unlocked - 1
-	var pct := 100.0 * float(gs.sorted_zone[z]) / Zones.size(z)
-	var next := ""
-	if gs.unlocked < 6:
-		var a := Zones.unlock_at(z)
-		var b := Zones.unlock_at(gs.unlocked)
-		pct = clampf(100.0 * float(total - a) / float(b - a), 0.0, 100.0)
-		var need := b - total
-		next = T.t("   ·   próxima entrega en %s") % fmt(need) if need > 0 else ""
-	zone_bar.value = pct
-	zone_label.text = T.t("Entrega %d · %s%s") % [z + 1, T.t(Zones.zone_name(z)), next]
+	# ya no hay entregas: la barra va hacia la siguiente nota de Mateo (fin de cada tramo)
+	var z := _tramo()
+	var a := 0
+	for i in z:
+		a += Zones.size(i)
+	var need := a + Zones.size(z) - total
+	zone_bar.value = clampf(100.0 * float(total - a) / Zones.size(z), 0.0, 100.0)
+	zone_label.text = T.t("La trastienda de Don Mateo") + ((T.t("   ·   siguiente nota en %s") % fmt(need)) if need > 0 and z < 5 else "")
 	var mtxt := "$ " + fmt(int(gs.money))
 	var ar := auto_rate()
 	if ar > 0.0:
@@ -1194,6 +1196,14 @@ func _update_hud() -> void:
 		_set_pill(cap_pill, T.t("MANOS VACÍAS · CABEN %d") % hand_cap())
 	else:
 		_set_pill(cap_pill, "%d / %d" % [hand.size(), hand_cap()])
+
+
+## Tramo del millón en el que vas (el primero que no está terminado).
+func _tramo() -> int:
+	for z in 6:
+		if not gs.zones_done[z]:
+			return z
+	return 5
 
 
 ## Objetivo guía: primero enseña lo básico, después muestra el siguiente logro.
@@ -1626,9 +1636,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			if started and not paused and not panel.visible and not in_intro:
 				_photo()
-		KEY_F9 when OS.is_debug_build():
-			gs.money += 500.0 + gs.money
-			_toast("(debug) dinero x2 +$500")
+		KEY_F9:
+			if dev_menu != null and started and not ending:
+				dev_menu.toggle()
 
 
 ## Foto sin interfaz (tecla P): se guarda en la carpeta de datos del juego, en "fotos".
@@ -1694,7 +1704,7 @@ func _open_photos() -> void:
 
 ## Clic principal (mouse, botón A o gatillo): empezar/seguir, o usar lo que miras.
 func _primary() -> void:
-	if panel.visible:
+	if panel.visible or (dev_menu != null and dev_menu.visible):
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if ending:
@@ -1723,7 +1733,9 @@ func _pad() -> bool:  # --pad: simula un control conectado (capturas)
 
 
 func _on_cancel() -> void:
-	if opts_panel.visible:
+	if dev_menu != null and dev_menu.visible:
+		dev_menu.toggle()
+	elif opts_panel.visible:
 		_toggle_options()
 	elif panel.visible:
 		_toggle_panel()
@@ -2101,9 +2113,7 @@ func _apply_offline() -> void:
 	if away < 60.0:
 		return
 	var want := int(auto_rate() / 60.0 * away * 0.5)
-	# la siguiente entrega llega cuando estás tú: las máquinas paran justo antes
-	if gs.unlocked < 6:
-		want = mini(want, Zones.unlock_at(gs.unlocked) - gs.total_sorted() - 1)
+
 	if want <= 0:
 		return
 	var money0 := gs.money
@@ -2315,7 +2325,14 @@ func _after_sorted(z: int) -> void:
 		gs.zones_done[z] = true
 		gs.recuerdos += 3
 		sfx.play("bell")
-		_toast(T.t("¡Entrega %d ordenada! +3 Recuerdos") % (z + 1))
+		var upto := 0
+		for i in z + 1:
+			upto += Zones.size(i)
+		_toast(T.t("¡%s llaves ordenadas! +3 Recuerdos") % fmt(upto))
+		# cada tramo terminado trae una nota de Mateo (la historia sigue sin entregas)
+		if z + 1 < Zones.ZONE_NOTES.size() and not (selftest or instant_delivery):
+			sfx.play("door")
+			_note(Zones.ZONE_NOTES[z + 1], true, "POR EL TUBO LLEGA UNA NOTA")
 	_check_unlock()
 
 
@@ -2358,8 +2375,8 @@ var instant_delivery := false  # capturas y pruebas: sin animación
 
 ## Demo (Next Fest): solo las entregas 1 y 2. Se activa exportando con la etiqueta
 ## de función «demo» o con --demo en la línea de comandos.
-const DEMO_ZONES := 2
-const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo llegan cuatro entregas más,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."
+
+const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo te espera el resto del millón,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."
 var _demo_shown := false
 
 
@@ -2368,24 +2385,11 @@ static func is_demo() -> bool:
 
 
 func _check_unlock() -> void:
-	var opened := false
-	if is_demo() and gs.unlocked >= DEMO_ZONES:
-		if not _demo_shown and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
-			_demo_shown = true
-			sfx.play("door")
-			_note(T.t(DEMO_TEXT), false, T.t("FIN DE LA DEMO"), 30.0)
-		return
-	while gs.unlocked < 6 and gs.total_sorted() >= Zones.unlock_at(gs.unlocked):
-		gs.unlocked += 1
-		opened = true
-	if not opened:
-		return
-	var z := gs.unlocked - 1
-	_new_delivery(not (instant_delivery or selftest))
-	sfx.play("door")
-	_note(Zones.ZONE_NOTES[z], true, "POR EL TUBO LLEGA UNA NOTA")
-	if panel.visible:
-		panel.refresh()
+	# demo: termina al ordenar los dos primeros tramos (20,000 llaves)
+	if is_demo() and not _demo_shown and gs.total_sorted() >= Zones.size(0) + Zones.size(1):
+		_demo_shown = true
+		sfx.play("door")
+		_note(T.t(DEMO_TEXT), false, T.t("FIN DE LA DEMO"), 30.0)
 
 
 func _refresh_hand() -> void:
@@ -2516,10 +2520,11 @@ func _handle_cmdline() -> void:
 			world.lightning(self)
 		"pause":
 			_show_pause()
+		"dev":
+			dev_menu.toggle()
 		"demoend":
 			# tarjeta de fin de la demo (como si terminaras la entrega 2 con --demo)
 			_demo_shown = false
-			gs.unlocked = DEMO_ZONES
 			gs.sorted_zone[1] = Zones.size(1)
 			_note(T.t(DEMO_TEXT), false, T.t("FIN DE LA DEMO"), 30.0)
 			await get_tree().create_timer(0.6).timeout
@@ -2551,7 +2556,6 @@ func _handle_cmdline() -> void:
 				panel.branch = "Fundamentos"
 			if OS.get_cmdline_user_args().has("--recuerdos"):
 				panel.branch = "Recuerdos"
-				gs.unlocked = 3
 				gs.chest_note_idx = 4
 			if panel.branch != "Manos":
 				gs.stats["pets"] = 3
@@ -2699,7 +2703,6 @@ func _selftest() -> void:
 	var fails: PackedStringArray = []
 
 	if up.nodes.size() != 300: fails.append("300 mejoras")
-	if Zones.unlock_at(1) != 1600: fails.append("unlock zona 2 = 1600")
 	# agarrar y colgar
 	_grab(pile)
 	if not (hand.size() == 1 and taken[0] == 1): fails.append("agarrar 1")
@@ -2729,11 +2732,11 @@ func _selftest() -> void:
 	_hang(boards[0])
 	await get_tree().create_timer(0.5).timeout
 	if gs.recuerdos != 1: fails.append("baúl da recuerdo (%d)" % gs.recuerdos)
-	# abrir zona 2
+	# terminar el primer tramo (ya no hay entregas: el cuarto está completo)
 	hand.clear()
-	gs.sorted_zone[0] = 1600
+	gs.sorted_zone[0] = Zones.size(0)
 	_after_sorted(0)
-	if gs.unlocked != 2: fails.append("se abre zona 2")
+	if not gs.zones_done[0] or stage_boards().size() != 5: fails.append("tramo 1 / 5 tableros")
 	# automatización
 	for n in up.nodes:
 		if n["tipo"] == "auto" and int(n["zona"]) <= 3:
