@@ -50,7 +50,7 @@ Cada script empieza con comentarios `##` que explican qué hace. Léelos primero
 | **cat.gd** | Candado, el gato: duerme, camina, ronronea, trae llaves perdidas. |
 | **upgrade_panel.gd** | «La libreta de Mateo» (Tab): pestañas Árbol / Logros / Recuerdos / Números. |
 | **hex_tree.gd** | El árbol de mejoras en hexágonos dentro de la libreta (ver §6). |
-| **achievements.gd** / **ach_icon.gd** | Lista de logros (mismos ids que en Steam) y su medalla dibujada con vectores. |
+| **achievements.gd** / **ach_icon.gd** | Logros **internos del juego** (se guardan en la partida) y su medalla dibujada con vectores. Los ids están pensados para Steam, pero **Steam todavía no está conectado**. |
 | **ui.gd** | Colores, fuentes y estilos compartidos. Para cambiar la tipografía de todo el juego, se cambia aquí. |
 | **i18n.gd** | `T.t("texto")`: devuelve el texto en el idioma elegido. |
 | **sfx.gd** / **ambience.gd** | Efectos y ambiente (lluvia, radio, trueno) **sintetizados por código**. Se pueden cambiar luego por grabaciones. |
@@ -58,7 +58,7 @@ Cada script empieza con comentarios `##` que explican qué hace. Léelos primero
 | **dev_menu.gd** | Menú de pruebas F9. Se apaga con `ENABLED := false` antes de publicar. |
 
 `tools/` tiene scripts que se corren con `--script`: el chequeo de traducciones, los íconos, las cápsulas
-y los logros de Steam, y una galería de modelos.
+y los logros para cuando se suba a Steam (material preparado, nada conectado), y una galería de modelos.
 
 ## 3. Arranque (`main.gd::_ready`)
 
@@ -126,8 +126,25 @@ tramo en `gs.sorted_zone`. Al terminar uno llega una nota de Mateo y el juego da
 
 > **Ojo, vocabulario viejo.** Antes el juego tenía «entregas»: el cuarto crecía por etapas. Eso se quitó.
 > Ahora es un solo cuarto con los 5 tableros desde el inicio. Por eso en el código siguen
-> nombres como `zone`, `stage`, `unlocked`, `_new_delivery` o `sorted_zone`, y algunos comentarios
+> nombres como `zone`, `stage`, `unlocked` o `sorted_zone`, y algunos comentarios
 > todavía hablan de «naves» o «entregas». Hoy `unlocked` vale siempre 6, y «zona» quiere decir «tramo».
+> El código de la animación de entregas ya se borró.
+>
+> Con una sola montaña, los tramos son solo una cuenta: al agarrar, las llaves salen del primer tramo sin terminar,
+> y si se acaba a media mano, el resto sale del siguiente. Las llaves verdes de un tramo ya terminado se quedan
+> en la montaña hasta que las agarres; solo si la montaña entera se vacía, las máquinas abren los baúles que quedaban.
+
+## 4b. Máquinas: qué se rehace al comprar
+
+Antes, **cada compra** (hasta unos guantes) destruía y volvía a construir todas las máquinas: los agentes
+volvían a empezar y había un tirón. Ahora `machines.gd::refresh()` compara los niveles de antes y de ahora:
+
+- si subió una familia de **instalaciones** (`STATIC_FAMS`: tubos, cinta, clasificadora, imanes, grúa), rehace las instalaciones;
+- si subió una familia de **agentes** (`AGENT_FAMS`: patitas, desfile, ratones, carrito, montacargas), solo agrega los que faltan
+  (`_sync_agents`) y los que ya andaban siguen donde estaban;
+- cualquier otra compra no toca las máquinas.
+
+El selftest lo comprueba (`_selftest_machines`).
 
 ## 5. La montaña (`pile.gd`)
 

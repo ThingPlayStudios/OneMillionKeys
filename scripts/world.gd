@@ -101,8 +101,10 @@ func build(p_stage: int) -> void:
 	_cozy_env(env)
 	var we := WorldEnvironment.new()
 	we.environment = env
-	we.camera_attributes = _cozy_camera()
+	cam_attr = _cozy_camera()
+	we.camera_attributes = cam_attr
 	_target.add_child(we)
+	add_to_group("calidad")
 
 	zone_front.append(FRONT)
 	zone_back.append(FRONT - Zones.length(stage))
@@ -110,6 +112,33 @@ func build(p_stage: int) -> void:
 	_build_final_wall()
 	_build_front_and_shop()
 	_build_window_beam()
+	apply_quality.call_deferred()
+
+
+var cam_attr: CameraAttributesPractical
+
+
+## Calidad gráfica (Opciones). Se aplica al momento, sin reiniciar: options_panel.gd llama
+## a todo el grupo «calidad» cuando cambia.
+##   Baja:  resolución 3D al 60 % (FSR), sin antialiasing, sin sombras ni efectos de pantalla.
+##   Media: resolución 3D al 80 % (FSR), sin antialiasing, con SSAO, brillo y desenfoque lejano.
+##   Alta:  resolución completa, antialiasing 2×, todo prendido (también la niebla volumétrica).
+func apply_quality() -> void:
+	var q: int = load("res://scripts/game_state.gd").quality
+	if env != null:
+		_cozy_env(env)
+		env.glow_enabled = q >= 1
+	if cam_attr != null:
+		cam_attr.dof_blur_far_enabled = q >= 1
+	if sun_beam != null:
+		sun_beam.shadow_enabled = q >= 1
+	if not is_inside_tree():
+		return
+	var vp := get_viewport()
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q < 2 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = [0.6, 0.8, 1.0][clampi(q, 0, 2)]
+	vp.msaa_3d = Viewport.MSAA_2X if q >= 2 else Viewport.MSAA_DISABLED
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if q >= 2 else Viewport.SCREEN_SPACE_AA_FXAA
 
 
 # ------------------------------------------------------------------ atmósfera cozy

@@ -151,7 +151,7 @@ El árbol se mueve arrastrando y hace zoom con la rueda.
 
 La libreta también tiene otras pestañas:
 
-- **Logros:** 31 logros, con los mismos ids que usará Steam.
+- **Logros:** 31 logros propios del juego, guardados en la partida. Steam todavía no está conectado.
 - **Recuerdos:** las notas de Mateo y lo que salió de los baúles. Es la historia de Mateo y Elena.
 - **Números:** las estadísticas de la partida.
 

@@ -97,14 +97,3 @@ static func width(z: int) -> float:
 
 static func length(z: int) -> float:
 	return roundf(pile_dims(z).x * 2.0 + 22.0)
-
-
-## Llaves ordenadas (en total) que hacen falta para abrir la zona z (0 = primera).
-## Igual que en la simulación: todas las anteriores menos el 20 % de la última.
-static func unlock_at(z: int) -> int:
-	if z <= 0:
-		return 0
-	var s := 0
-	for i in z:
-		s += size(i)
-	return s - int(0.2 * size(z - 1))

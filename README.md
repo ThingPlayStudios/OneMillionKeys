@@ -117,7 +117,7 @@ assets/
   fonts/               Luckiest Guy + Nunito (OFL). Descargadas pero AÚN NO se usan
   gen/                 Recursos generados por código (sonidos, texturas); se rehacen con --gentex
   logo.png, menu-bg.png
-tools/                 Scripts de línea de comandos (pruebas, íconos, cápsulas de Steam)
+tools/                 Scripts de línea de comandos (pruebas, GIF, ícono; y material para una futura página de Steam)
 docs/                  Plan, GDD, concepto, notas de prueba (Godot ignora esta carpeta: .gdignore)
 build/                 Ejecutables exportados (no se suben)
 ```
@@ -192,7 +192,21 @@ Godot usa `user://`, que en Windows es `%APPDATA%\Godot\app_userdata\Un millón 
 
 Para empezar de cero, borra `partida.json` o elige «Nueva partida» en el menú.
 
-## 8. Reglas del proyecto
+## 8. Qué está hecho y qué no
+
+| Cosa | Estado |
+|---|---|
+| El juego completo (del primer día al millón y la Puerta del Fondo) | ✅ jugable de principio a fin |
+| Guardado, progreso sin conexión, opciones, español e inglés | ✅ |
+| Logros | ✅ dentro del juego (se guardan en la partida) |
+| **Steam** (logros de Steam, página de tienda, subir el juego) | ⬜ **no implementado.** No hay Steamworks ni GodotSteam en el proyecto. `docs/steam/` y `tools/make_capsules.gd`, `make_ach_icons.gd` y `steam_achievements.gd` son material preparado para el futuro, y las capturas de `docs/steam/` son viejas (del tiempo de las entregas). |
+| Versión demo (preset «Windows (demo)») | 🔶 existe; termina a las 20,000 llaves |
+| Control (gamepad) | 🔶 programado, nunca probado con un control real |
+| Fuentes propias (`assets/fonts/`) | ⬜ descargadas, sin aplicar; hoy usa fuentes de Windows |
+| Diseño del árbol de mejoras | 🔶 funciona; el aspecto se va a rehacer |
+| Menú de pruebas F9 | ⚠️ apagarlo antes de publicar |
+
+## 9. Reglas del proyecto
 
 - **Idiomas: solo español e inglés.** Todo texto visible se escribe en español dentro de `T.t("...")`
   y su traducción va en `data/en.json`, con el texto en español como clave.

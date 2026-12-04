@@ -192,3 +192,19 @@ Godot --path . -- --shot=menu.png                                   # captura de
 - ✅ Documentación con capturas: docs/COMO-SE-JUEGA.md (recorrido de una partida), galería en el README, docs/img/ con 16 capturas del juego, y en ARQUITECTURA diagrama de secuencia, glosario, máquinas y cómo trabajar entre dos con git
 - ✅ GIF del juego en el README (intro, agarrar y colgar, árbol, máquinas, montaña bajando): poses gif_loop/gif_tree/gif_shrink + tools/grabar_gifs.ps1 y tools/make_gifs.py (Movie Maker a 20 fps)
 - ✅ Avisos: si no caben en una línea se parten en dos en el centro, ya no los tapa el papelito del pedido
+- ✅ Revisión de errores:
+  - Las máquinas ya no se rehacen en cada compra: solo cambia la familia comprada y los agentes no se reinician.
+  - Las llaves verdes de tramos terminados ya no se abren solas: se quedan en la montaña.
+  - Agarrar reparte las llaves entre tramos.
+  - La llave verde ya no descuadra el conteo.
+  - La simulación (--sim) va en orden e imprime cada tramo.
+  - Se borró el código muerto de las entregas.
+  - El texto de la demo ya no habla de Steam.
+  - README con tabla «qué está hecho y qué no» y docs/steam/LEEME.md: Steam NO está implementado.
+- ✅ Calidad gráfica de verdad y en vivo:
+  - Antes solo se leía al construir el cuarto y no tocaba la resolución ni el antialiasing.
+  - Ahora la Baja va a 60 % de resolución con FSR, sin AA, sin sombras ni efectos.
+  - La Media va a 80 % de resolución, con SSAO, brillo y desenfoque.
+  - La Alta va a 100 %, con MSAA 2× y niebla volumétrica.
+  - Medido en Iris Xe: Baja y Media a 60 FPS (tope de vsync), Alta a 41 FPS.
+  - Argumento de prueba: --quality=N.

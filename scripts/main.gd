@@ -63,7 +63,8 @@ var panel: UpgradePanel
 var dev_menu: DevMenu   # F9: menú de pruebas (se quita al publicar)
 var rng := RandomNumberGenerator.new()
 
-var hand: Array[Vector2i] = []  # x = tipo (o MYSTERY), y = zona de origen
+var hand: Array[Vector2i] = []  # x = tipo (o MYSTERY), y = tramo del que salió
+var held_mystery: Array = []    # tramo del baúl de cada llave verde que llevas en la mano
 var taken: Array[int] = [0, 0, 0, 0, 0, 0]  # llaves fuera de la montaña (mano o en el aire)
 var combo := 0
 var last_hang := -99.0
@@ -494,118 +495,6 @@ func _update_pile(_z := 0) -> void:
 	if growing or pile == null:
 		return
 	pile.set_fraction(clampf(float(remaining_total()) / Zones.size(stage()), 0.0, 1.0))
-
-
-## Llega otra entrega: el cuarto se agranda, la montaña crece con una lluvia de llaves
-## y aparecen los tableros de los tipos nuevos.
-func _new_delivery(animate: bool) -> void:
-	var old_rem := remaining_total() - Zones.size(stage())
-	if not animate:
-		_rebuild_stage()
-		return
-	growing = true
-	player.frozen = true
-	var layer := CanvasLayer.new()
-	layer.layer = 5
-	add_child(layer)
-	var fade := ColorRect.new()
-	fade.color = Color(0, 0, 0, 0)
-	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(fade)
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fade.add_child(cc)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	cc.add_child(v)
-	# camioncito dibujado con el número de la entrega, que entra rodando
-	var truck := AchIcon.make("camion", 150, false, "disc")
-	truck.set("text", str(stage() + 1))
-	truck.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(truck)
-	var t0 := UI.label(T.t("ENTREGA %d DE 6") % (stage() + 1), 16, Color(1, 0.8, 0.4), UI.display(), 4)
-	t0.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t0)
-	var t1 := UI.label(T.t("LLEGÓ OTRA ENTREGA"), 26, UI.CREAM, UI.display(), 6)
-	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t1)
-	var t2 := UI.label(T.t(Zones.zone_name(stage())).to_upper(), 54, UI.GOLD, UI.display(), 10)
-	t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t2)
-	var t3 := UI.label(T.t("+%s llaves") % fmt(Zones.size(stage())), 22, UI.CREAM, UI.numbers(), 6)
-	t3.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t3)
-	v.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(fade, "color:a", 1.0, 0.6)
-	tw.tween_callback(func():
-		truck.pivot_offset = truck.size * 0.5
-		truck.rotation = deg_to_rad(-8.0)
-		var tt := create_tween()
-		tt.tween_property(truck, "rotation", deg_to_rad(3.0), 0.25).set_trans(Tween.TRANS_SINE)
-		tt.tween_property(truck, "rotation", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		sfx.play("door", 1.3, -6.0))
-	tw.tween_property(v, "modulate:a", 1.0, 0.3)
-	var target := clampf(float(remaining_total()) / Zones.size(stage()), 0.0, 1.0)
-	tw.tween_callback(func():
-		_rebuild_stage()
-		# La montaña ya tiene todas sus llaves; empieza "chiquita" (escalada) y crece.
-		var f0 := maxf(0.02, clampf(float(old_rem) / Zones.size(stage()), 0.0, 1.0))
-		pile.set_fraction(target)
-		var s0 := pile.shape_at(f0)
-		var s1 := pile.shape_at(target)
-		pile.scale = Vector3(s0.x / s1.x, maxf(0.05, s0.y / s1.y), s0.x / s1.x)
-		player.teleport(_spawn_point())
-		player.set_look(Vector2(0, 0.22)))
-	tw.tween_interval(1.6)
-	tw.tween_property(v, "modulate:a", 0.0, 0.3)
-	tw.tween_property(fade, "color:a", 0.0, 0.7)
-	tw.tween_callback(func():
-		player.frozen = false
-		sfx.play("chest", 0.8)
-		_key_rain(3.6))
-	tw.tween_method(func(k: float): pile.scale = pile.scale.lerp(Vector3.ONE, k), 0.0, 1.0, 3.6)
-	tw.tween_callback(func():
-		pile.scale = Vector3.ONE
-		growing = false
-		_update_pile()
-		layer.queue_free())
-
-
-func _rebuild_stage() -> void:
-	_build_world()
-	world.entry_door.rotation.y = deg_to_rad(96.0)
-	world.switch_lever.rotation.x = 0.45
-	_sync_world()
-	_refresh_machines()
-	_refresh_hand()
-
-
-## Lluvia de llaves desde la escotilla del techo sobre la montaña.
-func _key_rain(secs: float) -> void:
-	var top := World.peak(Zones.width(stage())) - 0.5
-	var n := 140
-	for i in n:
-		var mi := MeshInstance3D.new()
-		mi.mesh = KF.key_mesh()
-		mi.material_override = KF.solid_material(stage_types()[rng.randi() % stage_types().size()])
-		mi.scale = Vector3.ONE * 2.2
-		add_child(mi)
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * pile.radius * 0.35
-		mi.global_position = pile.global_position + Vector3(cos(a) * r, top, sin(a) * r)
-		mi.visible = false
-		var land := pile.global_position + Vector3(cos(a) * r, pile.height * 0.75, sin(a) * r)
-		var t := create_tween()
-		t.tween_interval(secs * float(i) / n)
-		t.tween_callback(mi.show)
-		t.tween_property(mi, "global_position", land, rng.randf_range(0.6, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		t.parallel().tween_property(mi, "rotation", Vector3(rng.randf() * 9.0, rng.randf() * 9.0, rng.randf() * 9.0), 0.8)
-		t.tween_callback(mi.queue_free)
-		if i % 9 == 0:
-			t.tween_callback(sfx.play.bind("clink", rng.randf_range(0.7, 1.3), -8.0, 0.05))
 
 
 # ================================================================ HUD
@@ -1543,8 +1432,7 @@ func _process(delta: float) -> void:
 	if t.is_empty():
 		_set_hint("")
 	elif t["kind"] == "pile":
-		var p: Pile = t["node"].get_meta("pile")
-		if pile_remaining(p.zone) <= 0:
+		if remaining_total() <= 0:
 			_set_hint(T.t("Montaña vacía"))
 		elif hand.size() < hand_cap():
 			_set_hint(T.t("CLICK · AGARRAR LLAVES"), UI.GOLD)
@@ -1903,19 +1791,25 @@ func _grab(p: Pile) -> void:
 	grab_frac += kpc()
 	var n := int(grab_frac)
 	grab_frac -= n
-	n = clampi(n, 1, mini(space, pile_remaining(z)))
+	# Es una sola montaña: si el tramo de ahora se acaba a media mano, el resto sale del siguiente.
+	n = clampi(n, 1, mini(space, remaining_total()))
 	if not gs.pending_mystery.is_empty():
-		var mz: int = gs.pending_mystery[0]
+		# la llave verde se cuenta como una llave más del tramo de ahora; el baúl que abre
+		# es el del tramo donde apareció (se guarda aparte)
+		held_mystery.append(int(gs.pending_mystery[0]))
 		gs.pending_mystery.remove_at(0)
 		p.set_mystery(not gs.pending_mystery.is_empty())
-		hand.append(Vector2i(KF.MYSTERY, mz))
-		taken[mz] += 1
+		hand.append(Vector2i(KF.MYSTERY, z))
+		taken[z] += 1
 		n -= 1
 		_toast(T.t("¡Una llave misteriosa! Cuélgala en cualquier tablero"))
-	var ts := Zones.types(z)
 	for i in n:
-		hand.append(Vector2i(pick if pick >= 0 else ts[rng.randi() % ts.size()], z))
-		taken[z] += 1
+		var zi := _grab_zone()
+		if zi < 0:
+			break
+		var ts := Zones.types(zi)
+		hand.append(Vector2i(pick if pick >= 0 else ts[rng.randi() % ts.size()], zi))
+		taken[zi] += 1
 	grab_cd = grab_cooldown()
 	if hand.size() >= hand_cap():
 		gs.stat_add("full_hand")
@@ -1988,7 +1882,7 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 	if not order.is_empty() and int(order["type"]) == b.type_idx:
 		_order_progress()
 	if key.x == KF.MYSTERY:
-		_open_chest(z, false)
+		_open_chest(held_mystery.pop_front() if not held_mystery.is_empty() else z, false)
 	combo += 1
 	if combo > gs.stat("best_combo"):
 		gs.stats["best_combo"] = combo
@@ -2394,12 +2288,12 @@ func _check_chests(z: int) -> void:
 		pile.set_mystery(true)
 		sfx.play("note", 1.2)
 		_toast(T.t("Algo brilla en verde en la montaña…"))
-	# Si la montaña se vació, las máquinas encuentran los baúles que quedaban
-	if pile_remaining(z) <= 0 and taken[z] == 0 and gs.pending_mystery.has(z):
-		while gs.pending_mystery.has(z):
-			gs.pending_mystery.erase(z)
-			_open_chest(z, true)
-		pile.set_mystery(not gs.pending_mystery.is_empty())
+	# Es una sola montaña: las llaves verdes de tramos ya terminados siguen ahí para que
+	# las agarres. Solo si la montaña entera se vació, las máquinas abren las que quedaban.
+	if remaining_total() <= 0 and not gs.pending_mystery.is_empty():
+		while not gs.pending_mystery.is_empty():
+			_open_chest(gs.pending_mystery.pop_front(), true)
+		pile.set_mystery(false)
 
 
 func _open_chest(z: int, by_machines: bool, by_lockpick := false) -> void:
@@ -2419,10 +2313,10 @@ func _open_chest(z: int, by_machines: bool, by_lockpick := false) -> void:
 var instant_delivery := false  # capturas y pruebas: sin animación
 
 
-## Demo (Next Fest): solo las entregas 1 y 2. Se activa exportando con la etiqueta
+## Demo: termina al ordenar los dos primeros tramos (20,000 llaves). Se activa exportando con la etiqueta
 ## de función «demo» o con --demo en la línea de comandos.
 
-const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo te espera el resto del millón,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, agrégalo a tu lista de deseados en Steam."
+const DEMO_TEXT := "¡Gracias por jugar la demo!\n\nEn el juego completo te espera el resto del millón,\nlos baúles de Mateo y lo que hay detrás de la Puerta del Fondo.\n\nSi te gustó, cuéntaselo a alguien: eso nos ayuda muchísimo."
 var _demo_shown := false
 
 
@@ -2673,6 +2567,9 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(c[2], c[3]))
 		elif a.begins_with("--pick="):
 			_set_pick(int(a.substr(7)))
+		elif a.begins_with("--quality="):   # capturas: probar la calidad gráfica sin tocar tus opciones
+			GameState.quality = int(a.substr(10))
+			get_tree().call_group("calidad", "apply_quality")
 		elif a == "--nohud":
 			hud.visible = false
 		elif a == "--order":
@@ -2753,22 +2650,20 @@ func _gif_scene(pose: String) -> void:
 
 
 ## Simulación de una partida (--sim): un jugador que va y viene de la montaña y compra
-## siempre la mejora más barata que puede. Sirve para revisar el ritmo de las entregas.
+## siempre la mejora más barata que puede. Sirve para revisar el ritmo: imprime una línea al terminar cada tramo.
 func _simulate() -> void:
 	overlay.visible = false
 	started = true
 	instant_delivery = true
 	_sim_t = 0.0
-	var last_unlock := gs.unlocked
+	var last_done := 0
 	var log := PackedStringArray()
-	log.append("tiempo   entrega  mejoras  mano  /min auto   dinero")
+	log.append("tiempo   tramo    mejoras  mano  /min auto   dinero")
 	var report := func(tag: String):
 		log.append("%7s  %-7s  %7d  %4d  %9s  %s" % [_fmt_time(_sim_t), tag, up.owned.size(), hand_cap(), fmt(int(auto_rate())), fmt(int(gs.money))])
 	while _sim_t < 40.0 * 3600.0 and not gs.finished:
 		# un viaje: agarrar hasta llenar la mano, caminar al tablero, colgar y volver
-		var z := gs.unlocked - 1
-		while z > 0 and pile_remaining(z) <= 0:
-			z -= 1
+		var z := maxi(0, _grab_zone())
 		var k := mini(hand_cap(), maxi(0, pile_remaining(z)))
 		var clicks := ceili(float(hand_cap()) / maxf(kpc(), 0.01))
 		var trip := clicks * grab_cooldown() + 2.0 * 11.0 / maxf(player.speed, 0.1) + 1.2
@@ -2799,15 +2694,47 @@ func _simulate() -> void:
 			if best != null:
 				try_buy(int(best["id"]))
 				bought = true
-		if gs.unlocked != last_unlock:
-			last_unlock = gs.unlocked
-			report.call("#%d" % gs.unlocked)
+		var done_now: int = gs.zones_done.count(true)
+		if done_now != last_done:
+			last_done = done_now
+			report.call("#%d" % done_now)
 		if k == 0 and auto_rate() <= 0.0 and gs.pending_mystery.is_empty():
-			log.append("ATASCADO en la entrega %d" % gs.unlocked)
+			log.append("ATASCADO en el tramo %d" % (_tramo() + 1))
 			break
 	report.call("FIN" if gs.finished else "corte")
 	print("\n".join(log))
 	get_tree().quit()
+
+func _selftest_machines(fails: PackedStringArray) -> void:
+	machines.focus_zone = 0
+	for n in up.nodes:   # todas las de agentes e instalaciones menos «Montacargas»
+		var nm: String = n["nombre"]
+		if (nm.begins_with("Llaves inquietas") or nm.begins_with("Tubo extra")) and not up.is_owned(int(n["id"])):
+			up.owned[int(n["id"])] = true
+	_recalc()
+	var statics_before: Array = machines._statics.duplicate()
+	var agents_before: Array = machines._agents.map(func(a): return a["node"])
+	if agents_before.is_empty(): fails.append("máquinas: no hay agentes para probar")
+	# mejora que no es máquina
+	for n in up.nodes:
+		if str(n["nombre"]).begins_with("Guantes de trabajo") and not up.is_owned(int(n["id"])):
+			up.owned[int(n["id"])] = true
+			break
+	_recalc()
+	if machines._statics != statics_before: fails.append("máquinas rehechas al comprar guantes")
+	# más agentes: los de antes siguen (no se reinician)
+	for n in up.nodes:
+		if str(n["nombre"]).begins_with("Ratones aprendices") and not up.is_owned(int(n["id"])):
+			up.owned[int(n["id"])] = true
+			break
+	_recalc()
+	var agents_after: Array = machines._agents.map(func(a): return a["node"])
+	for node in agents_before:
+		if not agents_after.has(node):
+			fails.append("agentes reiniciados al comprar ratones")
+			break
+	if agents_after.size() <= agents_before.size(): fails.append("no aparecieron los ratones")
+
 
 func _selftest() -> void:
 	overlay.visible = false
@@ -2877,5 +2804,11 @@ func _selftest() -> void:
 		if pile_remaining(z) < 1 and not gs.zones_done[z]: fails.append("fuera de línea vació la montaña %d" % z)
 	Achievements.check(self)
 	if not gs.achievements.has("mil") or not gs.achievements.has("entrega2"): fails.append("logros mil / entrega2")
+	# comprar una mejora que no es máquina no rehace las máquinas; una de agentes no reinicia a los que ya andan
+	_selftest_machines(fails)
+	# una sola montaña: las llaves verdes de un tramo terminado siguen esperando en la montaña
+	gs.pending_mystery = [0]
+	_check_chests(1)
+	if not gs.pending_mystery.has(0): fails.append("baúl de tramo terminado se abrió solo")
 	print("SELFTEST ", "OK" if fails.is_empty() else "FALLO: " + ", ".join(fails), " · ordenadas=", gs.total_sorted(), " auto/min=", int(r), " zona=", gs.unlocked, " recuerdos=", gs.recuerdos)
 	get_tree().quit()

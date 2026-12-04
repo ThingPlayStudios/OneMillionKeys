@@ -274,6 +274,10 @@ static func apply(o: Dictionary) -> void:
 	GameState.mouse_sens = float(o.get("sens", 0.0025))
 	GameState.fov = float(o.get("fov", 75.0))
 	GameState.quality = int(o.get("quality", 2))
+	# que se note al momento: el cuarto (world.gd) vuelve a ajustar efectos, sombras y resolución
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group("calidad", "apply_quality")
 	GameState.motion = bool(o.get("motion", true))
 	GameState.invert_y = bool(o.get("invert_y", false))
 	GameState.show_timer = bool(o.get("timer", false))

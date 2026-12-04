@@ -88,10 +88,35 @@ func total_level() -> int:
 	return s
 
 
-## Vuelve a armar todo (al comprar una mejora o abrir una zona).
+## Familias que se dibujan como instalaciones fijas y familias que son "agentes" que caminan.
+const STATIC_FAMS := ["tubos", "cinta", "clasificadora", "imanes", "grua"]
+const AGENT_FAMS := ["patitas", "desfile", "ratones", "carrito", "montacargas"]
+
+
+## Se llama en cada compra. Solo rearma lo que cambió:
+## - si subió una familia de instalaciones (tubos, cinta…), se rehacen las instalaciones;
+## - si subió una familia de agentes, se agregan o quitan los que faltan o sobran,
+##   sin mover a los que ya estaban trabajando;
+## - cualquier otra mejora (guantes, tarifas…) no toca nada.
 func refresh(p_levels: Dictionary, p_unlocked: int) -> void:
+	var old := levels
 	levels = p_levels
+	var first := _statics.is_empty() or p_unlocked != unlocked
 	unlocked = p_unlocked
+	if first or _fams_changed(old, STATIC_FAMS):
+		_rebuild_statics()
+	if first or _fams_changed(old, AGENT_FAMS):
+		_sync_agents()
+
+
+func _fams_changed(old: Dictionary, fams: Array) -> bool:
+	for f in fams:
+		if int(old.get(f, 0)) != int(levels.get(f, 0)):
+			return true
+	return false
+
+
+func _rebuild_statics() -> void:
 	for s in _statics:
 		s.queue_free()
 	_statics.clear()
@@ -106,7 +131,6 @@ func refresh(p_levels: Dictionary, p_unlocked: int) -> void:
 		add_child(root)
 		_statics.append(root)
 		_build_statics(z, root)
-	_rebuild_agents()
 	_cull_statics()
 
 
@@ -640,17 +664,11 @@ func _build_crane(z: int, root: Node3D, R: float, pz: float, wall_h: float, stee
 
 # ================================================================ agentes (solo en la zona donde estás)
 
-func _rebuild_agents() -> void:
-	for c in _agents_root.get_children():
-		c.queue_free()
-	_agents.clear()
-	var z := focus_zone
-	if z < 0 or z >= unlocked or boards.size() <= z:
-		return
+## Cuántos agentes de cada tipo tocan con las mejoras de ahora.
+func _agent_plan() -> Dictionary:
 	var walkers := int(levels.get("patitas", 0)) * 2 + int(levels.get("desfile", 0))
 	if int(levels.get("patitas", 0)) > 0:
 		walkers += 2
-	var hats := int(levels.get("desfile", 0)) > 0
 	var mice := int(levels.get("ratones", 0)) * 2
 	var carts := 0
 	if int(levels.get("carrito", 0)) > 0:
@@ -659,14 +677,52 @@ func _rebuild_agents() -> void:
 	var budget := MAX_AGENTS - carts - forks
 	mice = mini(mice, budget / 2)
 	walkers = mini(walkers, budget - mice)
-	for i in walkers:
-		_new_agent(z, "walker", hats and i % 2 == 0)
-	for i in mice:
-		_new_agent(z, "mouse", false)
-	for i in carts:
-		_new_agent(z, "cart", false)
-	for i in forks:
-		_new_agent(z, "fork", false)
+	return {"walker": walkers, "mouse": mice, "cart": carts, "fork": forks,
+		"hats": int(levels.get("desfile", 0)) > 0}
+
+
+var _hats := false
+
+
+## Deja la cantidad justa de agentes sin reiniciar a los que ya andan.
+## Solo si cambia el sombrero del desfile se rehacen las llaves con patitas.
+func _sync_agents() -> void:
+	var z := focus_zone
+	if z < 0 or z >= unlocked or boards.size() <= z:
+		return
+	var plan := _agent_plan()
+	if bool(plan["hats"]) != _hats:
+		_hats = plan["hats"]
+		_remove_agents("walker", 0)
+	for kind in ["walker", "mouse", "cart", "fork"]:
+		var have := 0
+		for a in _agents:
+			if a["kind"] == kind:
+				have += 1
+		var want: int = plan[kind]
+		if have > want:
+			_remove_agents(kind, want)
+		for i in range(have, want):
+			_new_agent(z, kind, kind == "walker" and _hats and i % 2 == 0)
+
+
+func _remove_agents(kind: String, keep: int) -> void:
+	var n := 0
+	for a in _agents.duplicate():
+		if a["kind"] != kind:
+			continue
+		n += 1
+		if n > keep:
+			(a["node"] as Node).queue_free()
+			_agents.erase(a)
+
+
+func _rebuild_agents() -> void:
+	for c in _agents_root.get_children():
+		c.queue_free()
+	_agents.clear()
+	_hats = int(levels.get("desfile", 0)) > 0
+	_sync_agents()
 
 
 func _new_agent(z: int, kind: String, hat: bool) -> void:
