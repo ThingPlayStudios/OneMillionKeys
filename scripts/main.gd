@@ -628,6 +628,8 @@ var saved_lbl: Label
 var _saved_tw: Tween
 var toast_pill: PanelContainer
 var cap_pill: PanelContainer
+var pick := -1                   # un solo color: tipo que se agarra (-1 = todos)
+var pick_pills: Dictionary = {}  # tipo -> pill «SOLO …»
 var chips: Dictionary = {}
 var cross: Panel
 var note_card: PanelContainer
@@ -751,6 +753,11 @@ func _build_hud() -> void:
 		chips[t] = c
 	cap_pill = UI.pill("", 18, UI.CREAM, PILL_BG)
 	hand_row.add_child(cap_pill)
+	for t in KF.TYPES.size():
+		var pp := UI.pill("", 18, UI.INK, KF.type_color(t).lightened(0.15))
+		pp.visible = false
+		hand_row.add_child(pp)
+		pick_pills[t] = pp
 
 	var help := UI.label(T.t("TAB libreta   ·   ESC pausa"), 14, Color(1, 1, 1, 0.7), UI.display(), 4)
 	_help_lbl = help
@@ -1605,6 +1612,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_X:
 				if paused and not ending:
 					_toggle_options()
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+				if started and not paused and not panel.visible:
+					var step := 1 if jb.button_index == JOY_BUTTON_DPAD_RIGHT else -1
+					var nxt := posmod(pick + 1 + step, KF.TYPES.size() + 1) - 1   # -1 (todos), 0..4
+					_set_pick(pick if nxt < 0 else nxt)
 			JOY_BUTTON_DPAD_DOWN:
 				if started and not paused and not panel.visible:
 					_photo()
@@ -1636,6 +1648,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			if started and not paused and not panel.visible and not in_intro:
 				_photo()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			if started and not paused and not panel.visible:
+				_set_pick(k.physical_keycode - KEY_1)
+		KEY_0:
+			if pick >= 0:
+				_set_pick(pick)
 		KEY_F9:
 			if dev_menu != null and started and not ending:
 				dev_menu.toggle()
@@ -1725,7 +1743,20 @@ var _help_lbl: Label
 ## Ayuda de la esquina: teclas o botones según haya control conectado.
 func _refresh_help() -> void:
 	if _help_lbl:
-		_help_lbl.text = T.t("Y libreta   ·   START pausa") if _pad() else T.t("TAB libreta   ·   ESC pausa")
+		_help_lbl.text = T.t("◄ ► un color   ·   Y libreta   ·   START pausa") if _pad() else T.t("1–5 un color   ·   TAB libreta   ·   ESC pausa")
+
+
+## Un solo color: la montaña solo te da llaves de ese tipo (como elegir qué ordenar).
+## Otra vez el mismo número (o 0) vuelve a todos los colores.
+func _set_pick(t: int) -> void:
+	pick = -1 if t == pick else t
+	for k in pick_pills:
+		_set_pill(pick_pills[k], (T.t("SOLO %s") % T.t(KF.type_name(k)).to_upper()) if k == pick else "")
+	sfx.play("page", 1.2, -8.0)
+	if pick < 0:
+		_toast(T.t("Agarras llaves de todos los colores"))
+	else:
+		_toast(T.t("Solo agarras llaves %s") % T.t(KF.type_name(pick)).to_upper())
 
 
 func _pad() -> bool:  # --pad: simula un control conectado (capturas)
@@ -1868,7 +1899,7 @@ func _grab(p: Pile) -> void:
 		_toast(T.t("¡Una llave misteriosa! Cuélgala en cualquier tablero"))
 	var ts := Zones.types(z)
 	for i in n:
-		hand.append(Vector2i(ts[rng.randi() % ts.size()], z))
+		hand.append(Vector2i(pick if pick >= 0 else ts[rng.randi() % ts.size()], z))
 		taken[z] += 1
 	grab_cd = grab_cooldown()
 	if hand.size() >= hand_cap():
@@ -1877,7 +1908,7 @@ func _grab(p: Pile) -> void:
 	# sensación: llaves que saltan de la montaña, la mano golpea, cámara se sacude un poco
 	var hit := player.ray.get_collision_point() if player.ray.is_colliding() else p.global_position
 	var cols := []
-	for t2 in Zones.types(z):
+	for t2 in ([pick] if pick >= 0 else Zones.types(z)):
 		cols.append(KF.type_color(t2))
 	_burst(hit, cols, mini(6 + n * 2, 30), 3.2)
 	_float_text(hit + Vector3(0, 0.4, 0), "+%d" % (hand.size() - (hand_cap() - space)), UI.CREAM, 56)
@@ -2621,6 +2652,8 @@ func _handle_cmdline() -> void:
 			var c := a.substr(6).split_floats(",")
 			player.teleport(Vector3(c[0], 0.1, c[1]))
 			player.set_look(Vector2(c[2], c[3]))
+		elif a.begins_with("--pick="):
+			_set_pick(int(a.substr(7)))
 		elif a == "--nohud":
 			hud.visible = false
 		elif a == "--order":

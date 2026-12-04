@@ -19,9 +19,16 @@ Sin control a mano, las ayudas con botones se pueden ver abriendo el juego con `
 - [ ] Libreta: LB / RB cambian de pestaña; X compra lo que alcance; B cierra.
 - [ ] Pausa: A seguir, X opciones, Select menú.
 
+## Sin entregas y árbol nuevo
+- [ ] Partida nueva: los 5 tableros desde el inicio; llaves de todos los colores.
+- [ ] Libreta → Árbol: al principio se ven pocas; al comprar aparecen las hijas con un saltito.
+- [ ] Arrastrar y rueda del mouse en el árbol; click compra; la ficha de abajo explica.
+- [ ] Teclas 1–5: solo ese color; la misma tecla o 0 vuelve a todos.
+- [ ] F9: menú de pruebas (ordenar 100,000, comprar todas, ir al final).
+
 ## Demo (Next Fest)
 La tarjeta se puede ver sin jugar con `--pose=demoend`.
-- [ ] Abrir con `--demo`: al llenar la entrega 2 sale «Fin de la demo» y no llega la entrega 3.
+- [ ] Abrir con `--demo`: al ordenar 20,000 llaves sale «Fin de la demo».
 - [ ] El menú dice «Demo · v0.4».
 
 ## Mejoras de Oficio

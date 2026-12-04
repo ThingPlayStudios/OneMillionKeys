@@ -57,6 +57,11 @@ Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer
 - ✅ Partículas, sacudida de cámara, números flotantes de dinero
 - 🔶 Optimizar para gráficas integradas: la montaña dibuja solo la corteza (3 capas + laderas, ~37 mil de 1 millón) y al recoger hace swap con la última activa y baja visible_instance_count. Iris Xe: de 5 a 35–44 FPS en Forward+
 - ⬜ Juice al depositar, Fiebre de Llave Maestra, pulso magnético y tableros que evolucionan
+- ✅ Sin entregas: un solo cuarto con los 5 tableros desde el inicio; los tramos del millón solo traen las notas de Mateo y los baúles
+- ✅ Árbol de mejoras en hexágonos (pestaña Árbol): empieza con una mejora y se ramifica en 7 direcciones
+- ✅ Un solo color: teclas 1–5 (◄ ► con control) para agarrar solo llaves de un tipo; 0 vuelve a todas
+- ✅ Letreros: el de la entrada mira hacia adentro; el de la pared del fondo ya no se sale
+- 🔶 Menú de pruebas F9 (dinero, ordenar al instante, mejoras, eventos): QUITAR antes de publicar (DevMenu.ENABLED = false)
 - 🔶 Demo con zonas 1–2 para Next Fest (listo: preset «Windows (demo)» en export_presets.cfg; solo faltan las plantillas de exportación)
 - ⬜ 👤 Playtest con 5–10 amigos, grabar clips para TikTok
 - ⬜ Exportar .exe y subir a Steam (👤 cuenta de Steamworks, pago de $100, banco, W-8BEN)
