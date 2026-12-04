@@ -64,7 +64,6 @@ var dev_menu: DevMenu   # F9: menú de pruebas (se quita al publicar)
 var rng := RandomNumberGenerator.new()
 
 var hand: Array[Vector2i] = []  # x = tipo (o MYSTERY), y = tramo del que salió
-var held_mystery: Array = []    # tramo del baúl de cada llave verde que llevas en la mano
 var taken: Array[int] = [0, 0, 0, 0, 0, 0]  # llaves fuera de la montaña (mano o en el aire)
 var combo := 0
 var last_hang := -99.0
@@ -1701,6 +1700,8 @@ func _toggle_options() -> void:
 
 func _toggle_panel() -> void:
 	panel.visible = not panel.visible
+	if _help_lbl:
+		_help_lbl.visible = not panel.visible  # si no, la ayuda de la esquina se asoma bajo la libreta
 	sfx.play("page", rng.randf_range(0.9, 1.1), -4.0)
 	if panel.visible:
 		panel.refresh()
@@ -1797,8 +1798,8 @@ func _grab(p: Pile) -> void:
 	n = clampi(n, 1, mini(space, remaining_total()))
 	if not gs.pending_mystery.is_empty():
 		# la llave verde se cuenta como una llave más del tramo de ahora; el baúl que abre
-		# es el del tramo donde apareció (se guarda aparte)
-		held_mystery.append(int(gs.pending_mystery[0]))
+		# es el del tramo donde apareció (gs.held_mystery)
+		gs.held_mystery.append(int(gs.pending_mystery[0]))
 		gs.pending_mystery.remove_at(0)
 		p.set_mystery(not gs.pending_mystery.is_empty())
 		hand.append(Vector2i(KF.MYSTERY, z))
@@ -1884,7 +1885,7 @@ func _landed(mi: MeshInstance3D, b: Board, key: Vector2i) -> void:
 	if not order.is_empty() and int(order["type"]) == b.type_idx:
 		_order_progress()
 	if key.x == KF.MYSTERY:
-		_open_chest(held_mystery.pop_front() if not held_mystery.is_empty() else z, false)
+		_open_chest(gs.held_mystery.pop_front() if not gs.held_mystery.is_empty() else z, false)
 	combo += 1
 	if combo > gs.stat("best_combo"):
 		gs.stats["best_combo"] = combo
@@ -2036,8 +2037,10 @@ func _auto_sort(n: int, dt: float, keep := 0) -> int:
 		var extra := k % ts.size()
 		for j in ts.size():
 			var b: Board = boards[ts[j]]
-			if b.add_bulk(per + (1 if j < extra else 0)) > 0:
+			var filled := b.add_bulk(per + (1 if j < extra else 0))
+			if filled > 0:
 				sfx.play("bell", 1.0, -8.0, 2.5)
+				gs.stat_add("boards", filled)  # los tableros que llenan las máquinas también cuentan
 			gs.board_counts[0][ts[j]] = b.count
 		gs.money += k * (1.0 + float(st["pay"])) * combo_mult() * rare_ev()
 		_after_sorted(z)
@@ -2280,7 +2283,8 @@ func _after_sorted(z: int) -> void:
 
 func _check_chests(z: int) -> void:
 	var total_chests: int = Zones.ZONES[z]["chests"]
-	var have: int = int(gs.chests_found[z]) + gs.pending_mystery.count(z)
+	# también cuentan las llaves verdes que llevas en la mano (si no, saldría un baúl repetido)
+	var have: int = int(gs.chests_found[z]) + gs.pending_mystery.count(z) + gs.held_mystery.count(z)
 	while have < total_chests:
 		var thr := int(Zones.size(z) * (have + 1) / float(total_chests + 1))
 		if int(gs.sorted_zone[z]) < thr:
@@ -2774,6 +2778,9 @@ func _selftest() -> void:
 	grab_cd = 0.0
 	_grab(pile)
 	if not (hand.size() >= 1 and hand[0].x == KF.MYSTERY): fails.append("agarrar misteriosa")
+	_after_sorted(0)   # con la verde en la mano, seguir ordenando el tramo no debe sacar otra igual
+	if gs.pending_mystery.count(0) + gs.held_mystery.count(0) != 1: fails.append("baúl repetido con la verde en la mano")
+	if not (gs.to_dict()["pending_mystery"] as Array).has(0): fails.append("la verde en la mano no se guarda")
 	_hang(boards[0])
 	await get_tree().create_timer(0.5).timeout
 	if gs.recuerdos != 1: fails.append("baúl da recuerdo (%d)" % gs.recuerdos)

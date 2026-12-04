@@ -30,6 +30,9 @@ var unlocked := 6                 # ya no hay entregas: el cuarto está completo
 var zones_done: Array = [false, false, false, false, false, false]
 var chests_found: Array = [0, 0, 0, 0, 0, 0]
 var pending_mystery: Array = []   # zonas con una llave misteriosa esperando en la montaña
+## Llaves verdes que llevas en la mano (tramo de su baúl). La mano no se guarda: al guardar
+## vuelven a la montaña junto con las pendientes, para que el baúl no se pierda.
+var held_mystery: Array = []
 var chest_note_idx := 0
 var play_time := 0.0
 var finished := false
@@ -65,7 +68,7 @@ func to_dict() -> Dictionary:
 	return {
 		"v": 1, "money": money, "recuerdos": recuerdos, "owned": owned,
 		"sorted_zone": sorted_zone, "board_counts": board_counts, "unlocked": unlocked,
-		"zones_done": zones_done, "chests_found": chests_found, "pending_mystery": pending_mystery,
+		"zones_done": zones_done, "chests_found": chests_found, "pending_mystery": held_mystery + pending_mystery,
 		"chest_note_idx": chest_note_idx, "play_time": play_time, "finished": finished,
 		"achievements": achievements, "stats": stats, "saved_at": saved_at,
 	}
@@ -92,6 +95,19 @@ func from_dict(d: Dictionary) -> void:
 	var sd = d.get("stats", {})
 	stats = sd if typeof(sd) == TYPE_DICTIONARY else {}
 	saved_at = int(d.get("saved_at", 0))
+	# una partida dañada o vieja con menos tramos no debe tronar el juego: se completa a 6
+	sorted_zone = _six(sorted_zone, 0)
+	zones_done = _six(zones_done, false)
+	chests_found = _six(chests_found, 0)
+
+
+static func _six(a: Array, fill) -> Array:
+	var out := a.duplicate()
+	if out.size() > 6:
+		out.resize(6)
+	while out.size() < 6:
+		out.append(fill)
+	return out
 
 
 func save() -> void:

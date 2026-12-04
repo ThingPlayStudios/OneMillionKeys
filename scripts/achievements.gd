@@ -76,8 +76,9 @@ static func check(game) -> Array:
 		"pedido": gs.stat("orders") >= 1,
 		"pedidos15": gs.stat("orders") >= 15,
 		"maquinas": game.auto_rate() > 0.0,
-		"mejoras10": game.up.owned.size() >= 10,
-		"mejoras100": game.up.owned.size() >= 100,
+		# «Primer día» (id 0) viene regalado: no cuenta como compra
+		"mejoras10": game.up.owned.size() - 1 >= 10,
+		"mejoras100": game.up.owned.size() - 1 >= 100,
 		"rico": gs.money >= 100000.0,
 		"hora": gs.play_time >= 3600.0,
 		"puerta": gs.finished,

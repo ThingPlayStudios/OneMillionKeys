@@ -217,3 +217,12 @@ Godot --path . -- --shot=menu.png                                   # captura de
   - El consejo de Shift ahora habla de la trastienda.
   - Al salir, el juego calla el audio y espera medio segundo (quit_clean en menu.gd). Así Godot no avisa «2 resources still in use at exit»; con la espera, 10 de 10 salidas limpias.
   - La pose panel acepta --scroll=N, para capturar el final de la lista.
+
+- **Segunda revisión de fallos**
+  - **Baúles repetidos.** La llave verde que llevas en la mano no contaba como encontrada. Si se seguía ordenando ese tramo, salía otro baúl igual, con su Recuerdo extra, y la historia se adelantaba. Ahora vive en `gs.held_mystery` y sí cuenta. El selftest lo prueba.
+  - **Llave verde perdida al salir.** Si guardabas y salías con ella en la mano, el baúl se perdía. Ahora al guardar vuelve a la montaña.
+  - **Partidas viejas o dañadas.** Si traen menos de 6 tramos, se completan al cargar en vez de tronar.
+  - **Tableros de las máquinas.** Los que llenan las máquinas ahora cuentan para «Tablero lleno», «Archivista» y los Números.
+  - **Aprendiz / Oficial cerrajero.** Ya no cuentan «Primer día», que viene regalado.
+  - **Ayuda de la esquina.** Se esconde mientras está abierta la libreta, para que no se asome debajo.
+  - **Revisión.** Las 30 poses de captura corren sin un solo error ni aviso. La simulación termina el millón en 1 h 46 min.
