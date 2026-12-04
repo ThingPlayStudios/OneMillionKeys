@@ -189,3 +189,4 @@ Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (in
 Godot --path . -- --shot=menu.png                                   # captura del menú
 ```
 - ✅ Documentación para el equipo: README.md reescrito (abrir, controles, F9, pruebas, exportar, reglas) y docs/ARQUITECTURA.md (cómo está armado el código)
+- ✅ Documentación con capturas: docs/COMO-SE-JUEGA.md (recorrido de una partida), galería en el README, docs/img/ con 16 capturas del juego, y en ARQUITECTURA diagrama de secuencia, glosario, máquinas y cómo trabajar entre dos con git

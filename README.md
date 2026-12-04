@@ -1,5 +1,7 @@
 # Un millón de llaves
 
+![La trastienda de Don Mateo](docs/img/03_trastienda.png)
+
 Juego incremental en primera persona hecho en **Godot 4.7** (GDScript, renderer **Forward+**).
 
 Estás en la trastienda de la cerrajería de Don Mateo, un cobertizo detrás del mostrador que por dentro
@@ -10,9 +12,30 @@ La meta es ordenar el millón y abrir la Puerta del Fondo.
 
 > ¿Eres nuevo en el proyecto? Lee en este orden:
 > 1. Este README: cómo abrirlo, jugarlo y probarlo.
-> 2. [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está armado el código, archivo por archivo, y cómo fluye una partida.
-> 3. [`docs/PLAN.md`](docs/PLAN.md): qué está hecho, qué falta y el historial de cambios.
-> 4. [`docs/PROBAR.md`](docs/PROBAR.md): lista de cosas para probar jugando.
+> 2. [`docs/COMO-SE-JUEGA.md`](docs/COMO-SE-JUEGA.md): recorrido de una partida con capturas, pantalla por pantalla, y qué archivo hace cada cosa.
+> 3. [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está armado el código, archivo por archivo, y cómo fluye una partida.
+> 4. [`docs/PLAN.md`](docs/PLAN.md): qué está hecho, qué falta y el historial de cambios.
+> 5. [`docs/PROBAR.md`](docs/PROBAR.md): lista de cosas para probar jugando.
+
+## Así se ve
+
+| | |
+|---|---|
+| ![Menú](docs/img/01_menu.png) **Menú principal** | ![Montaña](docs/img/04_montana.png) **La montaña de un millón** |
+| ![Agarrar](docs/img/05_agarrar.png) **Agarrar llaves** | ![Tableros](docs/img/06_tableros.png) **Colgarlas en su tablero** |
+| ![Máquinas](docs/img/09_maquinas.png) **Las máquinas trabajando** | ![Árbol](docs/img/11_arbol.png) **El árbol de mejoras** |
+| ![Pedido](docs/img/07_pedido.png) **Pedidos de los vecinos** | ![Candado](docs/img/08_candado.png) **Candado, el gato** |
+
+Hay más en [docs/COMO-SE-JUEGA.md](docs/COMO-SE-JUEGA.md).
+
+## El bucle en 30 segundos
+
+1. **Agarras** llaves de la montaña (click).
+2. **Las cuelgas** en el tablero de su color (Plana, Candado, Paleta, Coche, Seguridad) y cada una paga.
+3. **Compras mejoras** en la libreta (Tab): un árbol de 300 hexágonos que se va abriendo.
+4. Las mejoras te hacen más rápido y luego compran **máquinas** que ordenan solas, aunque no estés jugando.
+5. En el camino hay pedidos de vecinos, baúles con recuerdos, tormentas y el gato.
+   Al llegar al millón se abre la **Puerta del Fondo**.
 
 ---
 

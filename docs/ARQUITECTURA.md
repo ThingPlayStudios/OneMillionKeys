@@ -85,6 +85,29 @@ click en un tablero ─► _hang()   → separa las del color del tablero; las d
                        _after_sorted() → notas de Mateo al terminar un tramo, logros, fin del juego
 ```
 
+El mismo recorrido, visto como mensajes entre las piezas:
+
+```mermaid
+sequenceDiagram
+    actor J as Jugador
+    participant M as main.gd
+    participant P as pile.gd
+    participant B as board.gd
+    participant G as game_state.gd
+    J->>M: click en la montaña
+    M->>M: _grab(): cuántas (kpc), de qué color (pick o al azar)
+    M->>P: la montaña debe tener 1M − ordenadas − en la mano
+    P-->>J: llaves que vuelan a la mano + destello
+    J->>M: click en un tablero
+    M->>M: _hang(): separa las del color correcto
+    M->>B: reserve_slot() (gancho libre)
+    M-->>J: tween: la llave vuela al gancho
+    M->>B: add_key()
+    M->>G: sorted_zone[tramo] += 1, money += pago
+    M->>M: _after_sorted(): ¿terminó el tramo? ¿logro? ¿final?
+    B-->>M: señal filled (tablero lleno → se archiva)
+```
+
 Las fórmulas están al principio de `main.gd`, en la sección «reglas». `st` es lo que devuelve `up.stats()`.
 
 | Qué | Fórmula |
@@ -107,6 +130,8 @@ tramo en `gs.sorted_zone`. Al terminar uno llega una nota de Mateo y el juego da
 > todavía hablan de «naves» o «entregas». Hoy `unlocked` vale siempre 6, y «zona» quiere decir «tramo».
 
 ## 5. La montaña (`pile.gd`)
+
+![La montaña](img/04_montana.png)
 
 Son 1,000,000 de llaves **de verdad**: cada una tiene un índice, un metal y una columna. Con esta cantidad
 hay que tener cuidado con el rendimiento:
@@ -145,6 +170,8 @@ Para medir: `--fpslog` imprime los FPS y cuántas llaves se están dibujando.
 - cada rama nace de una mejora de Fundamentos (`BRANCH_ANCHOR`).
 
 Si cambias el JSON, el árbol se reacomoda solo.
+
+![Árbol de mejoras](img/11_arbol.png)
 
 **Dibujo (`hex_tree.gd`).** Coordenadas axiales de hexágono.
 
@@ -186,7 +213,56 @@ Las opciones van aparte, en `user://opciones.json` (`options_panel.gd`).
 | Cambiar el tamaño de la montaña | `pile.gd` (`RADIUS`, `CELL`, `DY`) y `zones.gd::pile_dims`. |
 | Probar algo sin jugar horas | F9 en el juego, o `--savefile=` con una partida preparada. |
 
-## 10. Antes de hacer commit
+## 10. Máquinas: lo que se ve y lo que cuenta
+
+Las máquinas tienen dos partes separadas a propósito:
+
+- **El conteo** (`main.gd::_tick_auto`) ordena `auto_rate()` llaves por minuto. Para eso suma
+  a `sorted_zone`, llena los tableros con `add_bulk()` y paga.
+- **El espectáculo** (`machines.gd`) se encarga de lo visual. Revisa qué familias de mejoras compraste
+  (`FAMILIES`: patitas, ratones, tubos, cinta, clasificadora, imanes, grúa, carrito, montacargas)
+  y pone esas máquinas en el cuarto. Solo se mueven mientras de verdad hay trabajo.
+
+Si agregas una máquina nueva, la mejora va en el JSON con `tipo` `auto` o `autop`, y la figura va en `machines.gd`.
+
+## 11. Glosario
+
+| Palabra | En el código | Qué es |
+|---|---|---|
+| Tramo | `z`, `zone`, `Zones.ZONES[z]` | Uno de los 6 pedazos del millón (2k, 18k, 80k, 150k, 250k, 500k). |
+| Mano | `hand: Array[Vector2i]` | Llaves cargadas: `x` = tipo (o `KF.MYSTERY`), `y` = tramo. |
+| En el aire | `taken[z]` | Llaves que salieron de la montaña y todavía no se cuelgan. |
+| Racha | `combo`, `combo_mult()` | Multiplicador por colgar seguido sin errores. |
+| Recuerdos | `gs.recuerdos` | Moneda de historia: se gana al terminar tramos. |
+| Baúl / llave verde | `pending_mystery`, `_open_chest()` | Llave misteriosa que da una nota de `CHEST_NOTES`. |
+| Primer día | id 0 | Raíz del árbol, gratis. |
+| Puerta del Fondo | `tipo: "goal"` | La última mejora; abre el final. |
+| Un solo color | `pick` | Teclas 1–5: la montaña solo da ese tipo. |
+
+## 12. Trabajar entre dos con git
+
+El repo está en `https://github.com/ThingPlayStudios/OneMillionKeys` (privado).
+
+```powershell
+git pull                          # antes de empezar, trae lo del otro
+git checkout -b mi-cambio         # una rama por tarea
+# ... cambios, pruebas ...
+git add -A; git commit -m "Qué cambié, en español"
+git push -u origin mi-cambio      # y abre un Pull Request en GitHub
+```
+
+Consejos para no pisarse:
+
+- **`main.gd` es enorme**: avísense si los dos van a tocarlo, o trabajen en funciones distintas.
+- `world.gd` y `machines.gd` también son grandes; lo mismo aplica.
+- No abran `main.tscn` ni `menu.tscn` en el editor para "acomodar" cosas: no tienen nada que acomodar,
+  y Godot podría reescribirlos y causar conflictos sin necesidad.
+- Los archivos `.uid` que crea Godot sí se suben, junto con su `.gd`.
+- `.godot/` y `build/` nunca se suben (ya están en `.gitignore`).
+- Si dos personas agregan textos, los dos van a tocar el principio de `data/en.json`. Al resolver el conflicto,
+  dejen las dos entradas y revisen que el JSON siga siendo válido.
+
+## 13. Antes de hacer commit
 
 ```powershell
 Godot --headless --path . main.tscn -- --selftest              # → SELFTEST OK
