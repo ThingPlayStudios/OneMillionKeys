@@ -24,6 +24,54 @@ func load_data() -> void:
 		n["costo"] = float(n["costo"])
 		by_id[n["id"]] = n
 		by_name[n["nombre"]] = n
+	_branch_out()
+
+
+## Convierte las 7 cadenas del JSON en un árbol que se ramifica (lo que pinta la libreta en
+## hexágonos):
+## - Raíz: «Primer día». De ella sale UNA sola mejora; las ramas brotan de los Fundamentos.
+## - Cada familia sigue en orden (Imán de latón I → II → III…).
+## - La cabeza de cada familia nueva sale del 2º escalón de la familia anterior: así hay
+##   bifurcaciones en vez de una fila larga.
+const BRANCH_ANCHOR := {"Manos": 0, "Carga": 1, "Imanes": 2, "Tableros": 3, "Llaves vivas": 5, "Oficio": 7}
+
+
+func _branch_out() -> void:
+	var root: Dictionary = by_id[0]
+	var re := RegEx.create_from_string("^(.*) ([IVX]+)$")
+	var fund_sorted: Array = []
+	for b in BRANCHES:
+		var list: Array = in_branch(b).filter(func(n): return n["id"] != 0)
+		list.sort_custom(func(a, c): return a["costo"] < c["costo"] if a["costo"] != c["costo"] else a["id"] < c["id"])
+		if b == "Fundamentos":
+			fund_sorted = list
+		var anchor: Dictionary = root
+		if BRANCH_ANCHOR.has(b) and not fund_sorted.is_empty():
+			anchor = fund_sorted[mini(int(BRANCH_ANCHOR[b]), fund_sorted.size() - 1)]
+		var fam_members := {}    # familia -> [nodos en orden]
+		var prev_head_fam := ""
+		for n in list:
+			var nm: String = n["nombre"]
+			var m := re.search(nm)
+			var fam := m.get_string(1) if m != null else nm
+			var members: Array = fam_members.get(fam, [])
+			if not members.is_empty():
+				n["requiere"] = members[-1]["nombre"]   # sigue su familia
+			elif prev_head_fam == "":
+				n["requiere"] = anchor["nombre"]        # primera de la rama
+			else:
+				var pf: Array = fam_members[prev_head_fam]
+				n["requiere"] = (pf[1] if pf.size() > 1 else pf[0])["nombre"]   # bifurcación
+			if members.is_empty():
+				prev_head_fam = fam
+			members.append(n)
+			fam_members[fam] = members
+
+
+## Mejoras que salen directo de esta (sus hijas en el árbol).
+func children_of(id: int) -> Array:
+	var nm: String = by_id[id]["nombre"]
+	return nodes.filter(func(n): return n["requiere"] == nm)
 
 
 func get_node_data(id: int) -> Dictionary:

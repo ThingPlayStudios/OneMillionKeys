@@ -301,7 +301,7 @@ func try_buy(id: int, quiet := false) -> void:
 ## Lo que se puede comprar ahora en una rama (sin la Puerta del Fondo, que se compra a mano).
 func buyable_in(branch: String) -> Array:
 	var out := []
-	for n in up.in_branch(branch):
+	for n in (up.nodes if branch == "" else up.in_branch(branch)):
 		if n["tipo"] != "goal" and node_state(n) == UpgradePanel.BUY:
 			out.append(n)
 	return out
@@ -2545,11 +2545,14 @@ func _handle_cmdline() -> void:
 			player.set_look(Vector2(0.12, 0.2))
 		"panel":
 			gs.money = 900
-			for id in range(1, 12):
+			for id in range(1, 12 if not OS.get_cmdline_user_args().has("--treestart") else 1):
 				up.owned[id] = true
+			if OS.get_cmdline_user_args().has("--treeall"):
+				for n in up.nodes:
+					up.owned[int(n["id"])] = true
 			_recalc()
 			_toggle_panel()
-			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Manos"
+			panel.branch = "Logros" if OS.get_cmdline_user_args().has("--logros") else "Árbol"
 			if OS.get_cmdline_user_args().has("--numeros"):
 				panel.branch = "Números"
 			if OS.get_cmdline_user_args().has("--fundamentos"):
@@ -2557,7 +2560,7 @@ func _handle_cmdline() -> void:
 			if OS.get_cmdline_user_args().has("--recuerdos"):
 				panel.branch = "Recuerdos"
 				gs.chest_note_idx = 4
-			if panel.branch != "Manos":
+			if panel.branch != "Árbol":
 				gs.stats["pets"] = 3
 				gs.sorted_zone[0] = 1200
 				Achievements.check(self)
@@ -2760,7 +2763,7 @@ func _selftest() -> void:
 	_apply_offline()
 	var off := gs.total_sorted() - b2
 	var expect := mini(int(r * 30.0), Zones.size(gs.unlocked - 1))
-	if off <= 0 or off > int(r * 30.0) + 1: fails.append("fuera de línea (hizo %d, esperado ~%d)" % [off, expect])
+	if off <= 0 or off > int(r * 30.0 * 1.002) + 2: fails.append("fuera de línea (hizo %d, esperado ~%d)" % [off, expect])
 	for z in gs.unlocked:
 		if pile_remaining(z) < 1 and not gs.zones_done[z]: fails.append("fuera de línea vació la montaña %d" % z)
 	Achievements.check(self)

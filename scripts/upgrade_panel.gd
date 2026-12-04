@@ -12,7 +12,7 @@ enum { OWNED, BUY, POOR, REQ, ZONE, GOAL }
 const BRANCH_COLORS = {
 	"Fundamentos": Color(0.85, 0.62, 0.25), "Manos": Color(0.9, 0.45, 0.17), "Carga": Color(0.55, 0.43, 0.85),
 	"Imanes": Color(0.86, 0.24, 0.3), "Tableros": Color(0.15, 0.62, 0.64), "Llaves vivas": Color(0.3, 0.52, 0.85),
-	"Oficio": Color(0.2, 0.68, 0.5), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48), "Recuerdos": Color(0.35, 0.8, 0.75),
+	"Oficio": Color(0.2, 0.68, 0.5), "Árbol": Color(0.85, 0.62, 0.25), "Logros": Color(0.95, 0.75, 0.25), "Números": Color(0.62, 0.55, 0.48), "Recuerdos": Color(0.35, 0.8, 0.75),
 }
 const BRANCH_DESC = {
 	"Fundamentos": "Lo básico del oficio: mejores manos, mejor paga.",
@@ -22,12 +22,15 @@ const BRANCH_DESC = {
 	"Tableros": "Tableros que pagan más y se llenan solos.",
 	"Llaves vivas": "Llaves con patitas, ratones, carretillas y máquinas.",
 	"Oficio": "Se paga con Recuerdos. Lo que Mateo te quiso enseñar.",
+	"Árbol": "Compra una mejora y se abren las que salen de ella. Arrastra para moverte, rueda para acercar.",
 	"Logros": "Lo que llevas hecho en la trastienda.",
 	"Números": "Las cuentas de la trastienda, en la letra apretada de Mateo.",
 	"Recuerdos": "Las notas de Mateo y lo que encontraste en los baúles. Para releer con calma.",
 }
 const INK_SOFT := Color(0.3, 0.22, 0.2)
+const ARBOL := "Árbol"
 const LOGROS := "Logros"
+const HexTree = preload("res://scripts/hex_tree.gd")
 const NUMEROS := "Números"
 const RECUERDOS := "Recuerdos"
 const Zones = preload("res://scripts/zones.gd")
@@ -36,7 +39,9 @@ const AchIcon = preload("res://scripts/ach_icon.gd")
 
 var game  # main.gd: node_state(n), cost_text(n), stats_text()
 var up    # upgrades.gd
-var branch := "Fundamentos"
+var branch := ARBOL
+var _tree: HexTree
+var _center_tree := true
 var _rows: GridContainer
 var _after: VBoxContainer
 var _stats: Label
@@ -123,7 +128,7 @@ func build(game_ref, up_ref) -> void:
 	_buy_all.tooltip_text = T.t("Compra en esta rama lo más barato primero, hasta que no alcance el dinero.")
 	_buy_all.pressed.connect(func():
 		if game.has_method("buy_all_in"):
-			game.buy_all_in(branch))
+			game.buy_all_in("" if branch == ARBOL else branch))
 	drow.add_child(_buy_all)
 
 	_scroll = ScrollContainer.new()
@@ -144,21 +149,28 @@ func build(game_ref, up_ref) -> void:
 	_after = VBoxContainer.new()
 	inner.add_child(_after)
 
+	# El árbol de hexágonos (pestaña Árbol)
+	HexTree.colors = BRANCH_COLORS
+	_tree = HexTree.new()
+	_tree.build(game, up)
+	_tree.buy_requested.connect(func(id: int): buy_requested.emit(id))
+	v.add_child(_tree)
+	visibility_changed.connect(func(): _center_tree = true)
+
 
 func refresh() -> void:
 	_stats.text = game.stats_text()
 	for c in _tabs.get_children():
 		c.queue_free()
-	for b in up.BRANCHES:
-		_tabs.add_child(_tab(b))
+	_tabs.add_child(_tab(ARBOL))
 	_tabs.add_child(_tab(LOGROS))
 	_tabs.add_child(_tab(RECUERDOS))
 	_tabs.add_child(_tab(NUMEROS))
 	_focus_first.call_deferred()
 	_desc.text = T.t(BRANCH_DESC.get(branch, ""))
 	var nb := 0
-	if game.has_method("buyable_in") and up.BRANCHES.has(branch):
-		nb = game.buyable_in(branch).size()
+	if game.has_method("buyable_in") and branch == ARBOL:
+		nb = game.buyable_in("").size()
 	_buy_all.visible = nb >= 2
 	_buy_all.text = T.t("Comprar lo que alcance (%d)") % nb + ("  ·  X" if _pad() else "  ·  B")
 
@@ -166,6 +178,14 @@ func refresh() -> void:
 		c.queue_free()
 	for c in _after.get_children():
 		c.queue_free()
+	_tree.visible = branch == ARBOL
+	_scroll.visible = branch != ARBOL
+	if branch == ARBOL:
+		_tree.refresh()
+		if _center_tree:
+			_center_tree = false
+			_tree.center_view.call_deferred()
+		return
 	if branch == LOGROS:
 		_fill_achievements()
 		return
@@ -226,6 +246,9 @@ func _fill_achievements() -> void:
 func _focus_first() -> void:
 	if Input.get_connected_joypads().is_empty() or not visible:
 		return
+	if branch == ARBOL:
+		_tree.focus_first()
+		return
 	for b in _rows.find_children("*", "Button", true, false):
 		if not (b as Button).disabled:
 			(b as Button).grab_focus()
@@ -278,6 +301,11 @@ func _tab(b: String) -> Button:
 		bt.text = T.t("Números")
 	elif b == RECUERDOS:
 		bt.text = T.t("Recuerdos")
+	elif b == ARBOL:
+		for n in up.nodes:
+			if game.node_state(n) == BUY:
+				buyable += 1
+		bt.text = T.t("Árbol de mejoras") + "  %d/%d" % [up.owned.size(), up.nodes.size()]
 	elif b == LOGROS:
 		bt.text = T.t("Logros") + "  %d/%d" % [game.gs.achievements.size(), Achievements.LIST.size()]
 	else:
@@ -286,7 +314,7 @@ func _tab(b: String) -> Button:
 				buyable += 1
 		bt.text = "%s  %d/%d" % [T.t(b), up.owned_in_branch(b), up.in_branch(b).size()]
 	# dibujito de la rama a la izquierda del texto
-	var ic := AchIcon.branch(b, 20, UI.CREAM)
+	var ic := AchIcon.branch("Fundamentos" if b == ARBOL else b, 20, UI.CREAM)
 	ic.position = Vector2(9, 6)
 	bt.add_child(ic)
 	if buyable > 0:
@@ -340,7 +368,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if step == 0:
 		return
-	var order: Array = up.BRANCHES + [LOGROS, RECUERDOS, NUMEROS]
+	var order: Array = [ARBOL, LOGROS, RECUERDOS, NUMEROS]
 	var i := order.find(branch)
 	_set_branch(order[(i + step + order.size()) % order.size()])
 	get_viewport().set_input_as_handled()
@@ -423,7 +451,9 @@ func _fill_memories() -> void:
 	var gs = game.gs
 	_after.add_theme_constant_override("separation", 10)
 	_after.add_child(UI.label(T.t("NOTAS DE MATEO"), 20, Color(0.62, 0.16, 0.12), UI.display()))
-	for z in mini(gs.unlocked, Zones.ZONE_NOTES.size()):
+	for z in Zones.ZONE_NOTES.size():
+		if z > 0 and not gs.zones_done[z - 1]:
+			break
 		_after.add_child(_memo(T.t(str(Zones.ZONES[z]["name"])).to_upper(), T.quote(T.t(Zones.ZONE_NOTES[z])) + "  —M.", z % 2 == 0))
 	if gs.finished:
 		_after.add_child(_memo(T.t("LA PUERTA DEL FONDO"), T.t(Zones.ENDING), true))
