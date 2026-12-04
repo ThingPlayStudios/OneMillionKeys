@@ -19,7 +19,7 @@ Desde aquí se entra a Jugar / Nueva partida, Opciones (idioma, volumen, gráfic
 
 ## 2. La intro: la puerta y el interruptor
 
-![Intro](img/02_intro.png)
+![Intro](img/intro.gif)
 
 En una partida nueva empiezas en la tienda de Don Mateo, a oscuras. Abres la puerta **PRIVADO**,
 prendes el interruptor y las lámparas del cobertizo se encienden una por una. Ahí aparece la montaña.
@@ -51,7 +51,9 @@ y la montaña se va vaciando de arriba hacia abajo conforme ordenas.
 
 ## 5. Agarrar
 
-![Agarrar llaves](img/05_agarrar.png)
+| Agarrar | Agarrar y colgar |
+|---|---|
+| ![Agarrar llaves](img/05_agarrar.png) | ![Agarrar y colgar](img/bucle.gif) |
 
 Click en la montaña y las llaves vuelan a tu mano. Saltan llavecitas, aparece un «+N» y la cámara se sacude un poquito.
 Cuántas agarras por click y cuántas caben en la mano depende de las mejoras.
@@ -97,7 +99,9 @@ Cada tanto encuentra una llave perdida y te la trae en la boca.
 
 ## 9. Máquinas
 
-![Máquinas](img/09_maquinas.png)
+| Las máquinas | Con máquinas, la montaña baja sola |
+|---|---|
+| ![Máquinas](img/maquinas.gif) | ![La montaña baja](img/montana_baja.gif) |
 
 Las ramas automáticas del árbol compran ayudantes que **se ven trabajando** en el cuarto:
 
@@ -134,6 +138,8 @@ que aparecen con un saltito, y el árbol se va abriendo en 7 ramas:
 
 En total son **300 mejoras**. El hexágono que brilla es una mejora que alcanzas a comprar, y las que tienen palomita ya las tienes.
 El árbol se mueve arrastrando y hace zoom con la rueda.
+
+![El árbol creciendo](img/arbol.gif)
 
 > El diseño visual del árbol se va a rehacer: se están reuniendo referencias.
 

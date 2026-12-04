@@ -1,6 +1,18 @@
-# Un millón de llaves
+<div align="center">
 
-![La trastienda de Don Mateo](docs/img/03_trastienda.png)
+<img src="assets/logo.png" alt="Un millón de llaves" width="420">
+
+**Un juego de [ThingPlay Studios](https://github.com/ThingPlayStudios)**
+
+![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/GDScript-100%25-355570)
+![Forward+](https://img.shields.io/badge/render-Forward%2B-6a4c93)
+![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-f4a261)
+![Plataforma](https://img.shields.io/badge/PC-Windows%20%7C%20Linux-2a9d8f)
+
+<img src="docs/img/intro.gif" alt="Se prenden las luces de la trastienda" width="720">
+
+</div>
 
 Juego incremental en primera persona hecho en **Godot 4.7** (GDScript, renderer **Forward+**).
 
@@ -10,6 +22,16 @@ Tú agarras llaves, las cuelgas en el tablero de su color, ganas dinero y compra
 Las mejoras te hacen más rápido y luego ponen máquinas que ordenan solas.
 La meta es ordenar el millón y abrir la Puerta del Fondo.
 
+## En movimiento
+
+| Agarrar y colgar | El árbol se ramifica |
+|:---:|:---:|
+| <img src="docs/img/bucle.gif" width="400"> | <img src="docs/img/arbol.gif" width="400"> |
+| **Las máquinas trabajando** | **La montaña baja** |
+| <img src="docs/img/maquinas.gif" width="400"> | <img src="docs/img/montana_baja.gif" width="400"> |
+
+Los GIF se rehacen con `tools/grabar_gifs.ps1` (ver §5).
+
 > ¿Eres nuevo en el proyecto? Lee en este orden:
 > 1. Este README: cómo abrirlo, jugarlo y probarlo.
 > 2. [`docs/COMO-SE-JUEGA.md`](docs/COMO-SE-JUEGA.md): recorrido de una partida con capturas, pantalla por pantalla, y qué archivo hace cada cosa.
@@ -17,7 +39,7 @@ La meta es ordenar el millón y abrir la Puerta del Fondo.
 > 4. [`docs/PLAN.md`](docs/PLAN.md): qué está hecho, qué falta y el historial de cambios.
 > 5. [`docs/PROBAR.md`](docs/PROBAR.md): lista de cosas para probar jugando.
 
-## Así se ve
+## Capturas
 
 | | |
 |---|---|
@@ -137,6 +159,16 @@ Godot --path . main.tscn -- --shot=captura.png --pose=far --wait=3
   - `--pad`: finge que hay un control conectado.
   - `--lang=en`: inglés.
   - `--fpslog`: imprime los FPS y las llaves dibujadas.
+
+### GIF de la documentación
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/grabar_gifs.ps1 -Godot "C:\ruta\Godot_v4.7-stable_win64.exe"
+```
+
+Graba 5 escenas actuadas (`intro`, `gif_loop`, `gif_tree`, `machines`, `gif_shrink`) con el Movie Maker de Godot,
+a 20 fps fijos, así salen fluidas aunque la PC sea lenta. Luego `tools/make_gifs.py` las convierte en `docs/img/*.gif`.
+Necesita Python con Pillow (`pip install pillow`). Con `-Only arbol` se graba una sola.
 
 ## 6. Exportar el .exe
 

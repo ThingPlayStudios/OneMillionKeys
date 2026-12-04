@@ -190,3 +190,5 @@ Godot --path . -- --shot=menu.png                                   # captura de
 ```
 - ✅ Documentación para el equipo: README.md reescrito (abrir, controles, F9, pruebas, exportar, reglas) y docs/ARQUITECTURA.md (cómo está armado el código)
 - ✅ Documentación con capturas: docs/COMO-SE-JUEGA.md (recorrido de una partida), galería en el README, docs/img/ con 16 capturas del juego, y en ARQUITECTURA diagrama de secuencia, glosario, máquinas y cómo trabajar entre dos con git
+- ✅ GIF del juego en el README (intro, agarrar y colgar, árbol, máquinas, montaña bajando): poses gif_loop/gif_tree/gif_shrink + tools/grabar_gifs.ps1 y tools/make_gifs.py (Movie Maker a 20 fps)
+- ✅ Avisos: si no caben en una línea se parten en dos en el centro, ya no los tapa el papelito del pedido

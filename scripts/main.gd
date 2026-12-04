@@ -1251,7 +1251,22 @@ func _flash_saved() -> void:
 
 
 func _toast(text: String, hold := 1.5) -> void:
-	UI.pill_label(toast_pill).text = text
+	var l := UI.pill_label(toast_pill)
+	l.text = text
+	# Que nunca llegue a las esquinas (el papelito del pedido vive arriba a la derecha):
+	# si no cabe en una línea, se parte en dos dentro del ancho libre del centro.
+	var maxw := maxf(420.0, get_viewport().get_visible_rect().size.x - 2.0 * 340.0)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.custom_minimum_size.x = 0.0
+	var w := l.get_minimum_size().x   # ancho real del texto en una línea
+	if w > maxw:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = maxw
+	else:
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.custom_minimum_size.x = 0.0
+	toast_pill.reset_size()
 	if _toast_tween:
 		_toast_tween.kill()
 	toast_pill.modulate.a = 1.0
@@ -2629,6 +2644,10 @@ func _handle_cmdline() -> void:
 			get_viewport().get_texture().get_image().save_png(shot)
 			get_tree().quit()
 			return
+		"gif_loop", "gif_tree", "gif_shrink":
+			# Escenas para los GIF del README: se graban con Movie Maker
+			# (--write-movie carpeta/f.png --fixed-fps 20) y tools/make_gifs.py las arma.
+			_gif_scene(pose)
 		"machines", "machines2":
 			# Todas las máquinas compradas, en la 4ª entrega mientras trabajan.
 			gs.sorted_zone = [2000, 18000, 80000, 60000, 0, 0]
@@ -2674,6 +2693,63 @@ func _handle_cmdline() -> void:
 
 
 var _sim_t := 0.0
+
+
+## Escenas actuadas para los GIF de la documentación (corren solas, sin input).
+##  - gif_loop: agarrar de la montaña tres veces y colgar en el tablero de las planas.
+##  - gif_tree: la libreta abierta comprando mejoras: el árbol se va ramificando.
+##  - gif_shrink: las máquinas ordenan a toda velocidad y la montaña baja.
+func _gif_scene(pose: String) -> void:
+	var w := func(s: float): await get_tree().create_timer(s).timeout
+	match pose:
+		"gif_loop":
+			_set_pick(0)
+			var pg := pile
+			var a_pos := Vector3(0, 0.1, pg.position.z + pg.radius + 1.6)
+			var a_look := Vector2(0, -0.22)
+			var b0: Board = boards[0]
+			var b_pos := b0.global_position + Vector3(3.2, 0, 0.9)
+			var b_look := Vector2(PI / 2.0 - 0.22, -0.08)
+			player.teleport(a_pos)
+			player.set_look(a_look)
+			await w.call(0.6)
+			for i in 3:
+				_grab(pile)
+				await w.call(0.55)
+			var tw := create_tween()
+			tw.tween_method(func(t: float):
+				var e := ease(t, -2.0)
+				player.teleport(a_pos.lerp(b_pos, e))
+				player.set_look(a_look.lerp(b_look, e)), 0.0, 1.0, 1.3)
+			await tw.finished
+			await w.call(0.3)
+			_hang(b0)
+		"gif_tree":
+			gs.money = 1.0e12
+			_toggle_panel()
+			panel.branch = "Árbol"
+			panel.refresh()
+			await w.call(0.8)
+			for i in 60:
+				var can := buyable_in("")
+				if can.is_empty():
+					break
+				can.sort_custom(func(x, y): return float(x["costo"]) < float(y["costo"]))
+				try_buy(int(can[0]["id"]), true)
+				if i % 6 == 5:
+					panel._center_tree = true
+				panel.refresh()
+				await w.call(0.18)
+		"gif_shrink":
+			hud.visible = true
+			player.teleport(_spawn_point(0) + Vector3(0, 0, 1.5))
+			player.set_look(Vector2(0, 0.12))
+			_ach_showing = true
+			await w.call(0.8)
+			for i in 45:
+				_auto_sort(20000, 0.15)
+				_update_hud()
+				await w.call(0.15)
 
 
 ## Simulación de una partida (--sim): un jugador que va y viene de la montaña y compra
