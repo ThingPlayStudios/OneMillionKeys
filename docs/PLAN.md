@@ -1,6 +1,6 @@
 # Plan de desarrollo — Un millón de llaves
 
-Basado en el GDD (`docs/gdd.html`) y el PDF del concepto. Motor: Godot 4.7, renderer Compatibility.
+Basado en el GDD (`docs/gdd.html`) y el PDF del concepto. Motor: Godot 4.7, renderer Forward+.
 Meta: demo para Steam Next Fest y lanzamiento a $3.99. 6 hitos de ~1 semana cada uno.
 
 Leyenda: ✅ hecho · 🔶 a medias · ⬜ pendiente · 👤 lo tienes que hacer tú (o tu amigo)
@@ -188,3 +188,4 @@ Godot --headless --path . main.tscn -- --selftest                  # prueba la l
 Godot --path . main.tscn -- --shot=captura.png --pose=zone3        # captura (intro|far|boards|grab|panel|zone3|machines|machines2|delivery|ending|gift|storm|options|welcome) [--lang=en] [--nohud]
 Godot --path . -- --shot=menu.png                                   # captura del menú
 ```
+- ✅ Documentación para el equipo: README.md reescrito (abrir, controles, F9, pruebas, exportar, reglas) y docs/ARQUITECTURA.md (cómo está armado el código)

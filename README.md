@@ -1,33 +1,151 @@
 # Un millón de llaves
 
-Juego incremental en primera persona: ordenar el millón de llaves de la trastienda de la cerrajería de Don Mateo
-(un cobertizo detrás del mostrador que por dentro es muchísimo más grande que por fuera).
-Godot 4.7 (renderer Compatibility, corre bien en gráficas integradas).
+Juego incremental en primera persona hecho en **Godot 4.7** (GDScript, renderer **Forward+**).
 
-## Abrir y jugar
-Godot → Importar → `project.godot` → F5. Arranca en el menú principal.
+Estás en la trastienda de la cerrajería de Don Mateo, un cobertizo detrás del mostrador que por dentro
+es muchísimo más grande que por fuera. Ahí hay una montaña de **un millón de llaves reales**.
+Tú agarras llaves, las cuelgas en el tablero de su color, ganas dinero y compras mejoras.
+Las mejoras te hacen más rápido y luego ponen máquinas que ordenan solas.
+La meta es ordenar el millón y abrir la Puerta del Fondo.
 
-## Controles
-- WASD moverse · Mouse mirar · Click agarrar de la montaña / colgar en el tablero
-- Tab mejoras · 1–6 viajar entre zonas abiertas · Esc pausa (M = guardar y volver al menú)
-- F9 (debug) dinero x2
+> ¿Eres nuevo en el proyecto? Lee en este orden:
+> 1. Este README: cómo abrirlo, jugarlo y probarlo.
+> 2. [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está armado el código, archivo por archivo, y cómo fluye una partida.
+> 3. [`docs/PLAN.md`](docs/PLAN.md): qué está hecho, qué falta y el historial de cambios.
+> 4. [`docs/PROBAR.md`](docs/PROBAR.md): lista de cosas para probar jugando.
 
-## Estructura
-- `menu.tscn` / `scripts/menu.gd` — menú principal y opciones
-- `main.tscn` / `scripts/main.gd` — el juego: reglas, HUD, intro (puerta + interruptor), máquinas, baúles
-- `scripts/world.gd` — la trastienda: tienda, puerta PRIVADO, interruptor, 6 naves, lámparas
-- `scripts/ui.gd` — tipografías y estilos de la interfaz
-- `scripts/zones.gd` — tamaños de zona, tipos de llave y textos de Mateo
-- `scripts/upgrades.gd` — carga `data/mejoras.json` (300 mejoras) y calcula efectos
-- `scripts/upgrade_panel.gd` — panel de mejoras (Tab)
-- `scripts/game_state.gd` — partida guardada (`user://partida.json`)
-- `scripts/pile.gd`, `board.gd`, `player.gd`, `key_factory.gd`, `sfx.gd`
-- `assets/` — fondo y logo del menú (exportados de `docs/menu-principal.html`)
-- `docs/` — plan (`PLAN.md`), GDD, PDF del concepto, CSV de mejoras (Godot ignora esta carpeta)
+---
 
-## Pruebas
+## 1. Abrir y jugar
+
+1. Instala **Godot 4.7 estable** (la versión normal, no la de .NET/C#).
+2. En el gestor de proyectos: **Importar** y elige `project.godot`.
+3. Pulsa **F5**. El juego arranca en el menú principal (`menu.tscn`).
+
+La primera vez que se abre, Godot reimporta los modelos y las texturas y tarda un poco.
+La carpeta `.godot/` se genera sola y no se sube al repo.
+
+## 2. Controles
+
+| Acción | Teclado y mouse | Control |
+|---|---|---|
+| Moverse / mirar | WASD (o flechas) + mouse | Stick izq. / der. |
+| Correr | Shift | L3 |
+| Agarrar de la montaña / colgar en el tablero | Click | A |
+| Un solo color (la montaña solo te da ese tipo) | 1–5 (0 o la misma tecla = todos) | Cruceta izq./der. |
+| Libreta de mejoras | Tab | Y |
+| Pausa | Esc | Start |
+| Opciones (en pausa) | O | X |
+| Volver al menú (en pausa) | M | Select |
+| Foto sin interfaz | P | — |
+| **Menú de pruebas** (solo desarrollo) | **F9** | — |
+
+En la libreta: Q / E (o LB / RB) cambian de pestaña y B (o X) compra todo lo que te alcance.
+
+## 3. Menú de pruebas (F9)
+
+Llegar al millón llave por llave toma horas, así que mientras se desarrolla hay un menú para adelantar.
+Con él puedes:
+
+- dar dinero o recuerdos;
+- ordenar 1,000, 10,000 o 100,000 llaves al instante, o dejar solo 100;
+- comprar todas las mejoras, las 25 más baratas, o quitarlas todas;
+- lanzar eventos: baúl, pedido de un vecino, tormenta, regalo de Candado o ir directo al final.
+
+Está en `scripts/dev_menu.gd`. **Antes de publicar** hay que poner `const ENABLED := false` en ese archivo.
+
+## 4. Estructura del repositorio
+
 ```
+project.godot          Configuración del proyecto (escena inicial: menu.tscn)
+menu.tscn              Escena del menú principal  → scripts/menu.gd
+main.tscn              Escena del juego (un solo nodo) → scripts/main.gd
+export_presets.cfg     Exportación: Windows, Windows (demo), Linux
+icon.png               Ícono (lo genera tools/make_icon.gd)
+
+scripts/               Todo el código del juego (ver docs/ARQUITECTURA.md)
+data/
+  mejoras.json         Las 300 mejoras: rama, nombre, efecto, tipo, valor, costo, requisito
+  en.json              Traducción al inglés (clave = texto en español)
+assets/
+  models/              Modelos .glb de terceros (licencias en assets/models/CREDITS.md)
+  fonts/               Luckiest Guy + Nunito (OFL). Descargadas pero AÚN NO se usan
+  gen/                 Recursos generados por código (sonidos, texturas); se rehacen con --gentex
+  logo.png, menu-bg.png
+tools/                 Scripts de línea de comandos (pruebas, íconos, cápsulas de Steam)
+docs/                  Plan, GDD, concepto, notas de prueba (Godot ignora esta carpeta: .gdignore)
+build/                 Ejecutables exportados (no se suben)
+```
+
+Casi todo se construye **por código**: el cobertizo, los tableros, las llaves, la interfaz y hasta
+los sonidos. Las escenas `.tscn` solo tienen un nodo raíz con su script. Si buscas dónde se crea algo,
+búscalo en `scripts/`, no en el editor.
+
+## 5. Pruebas automáticas
+
+Cambia `Godot` por la ruta de tu ejecutable de Godot 4.7.
+
+```powershell
+# Prueba completa sin ventana: debe terminar con "SELFTEST OK"
 Godot --headless --path . main.tscn -- --selftest
-Godot --path . main.tscn -- --shot=captura.png --pose=zone3 --wait=3
-# poses: far | pile | boards | panel | zone3 | menu | intro (con --wait=segundos)
+
+# Que todos los textos tengan traducción al inglés: debe decir 0 faltantes
+Godot --headless --path . --script res://tools/i18n_check.gd
+
+# Simulación de una partida completa (ritmo y balance)
+Godot --headless --path . main.tscn -- --sim
 ```
+
+**Corre las dos primeras antes de cada commit.**
+La prueba usa su propio archivo de guardado, así que no toca tu partida.
+
+### Capturas de pantalla desde la línea de comandos
+
+```powershell
+Godot --path . main.tscn -- --shot=captura.png --pose=far --wait=3
+```
+
+- Poses útiles: `far`, `pile`, `boards`, `panel`, `grab`, `dev`, `menu`, `intro`, `demoend`.
+- Opciones extra:
+  - `--cam=x,z,yaw,pitch`: cámara libre.
+  - `--nohud`: sin interfaz.
+  - `--pick=N`: un solo color.
+  - `--treeall` / `--treestart`: árbol de mejoras completo o recién empezado.
+  - `--pad`: finge que hay un control conectado.
+  - `--lang=en`: inglés.
+  - `--fpslog`: imprime los FPS y las llaves dibujadas.
+
+## 6. Exportar el .exe
+
+Hacen falta las *export templates* de Godot 4.7. Se instalan desde el editor en
+Editor → Manage Export Templates.
+
+```powershell
+Godot --headless --path . --export-release "Windows" "build/windows/UnMillonDeLlaves.exe"
+```
+
+El preset **Windows (demo)** agrega la etiqueta `demo`. Con ella el juego termina a las 20,000 llaves
+y muestra la tarjeta de la demo. Si el .exe está abierto, la exportación falla porque Windows bloquea el archivo.
+
+## 7. Dónde se guardan las cosas
+
+Godot usa `user://`, que en Windows es `%APPDATA%\Godot\app_userdata\Un millón de llaves\`.
+
+- `partida.json`: la partida (se guarda cada 10 s y al salir).
+- `opciones.json`: idioma, volumen, gráficos, sensibilidad, etc.
+- `fotos/`: las fotos tomadas con P.
+
+Para empezar de cero, borra `partida.json` o elige «Nueva partida» en el menú.
+
+## 8. Reglas del proyecto
+
+- **Idiomas: solo español e inglés.** Todo texto visible se escribe en español dentro de `T.t("...")`
+  y su traducción va en `data/en.json`, con el texto en español como clave.
+  `tools/i18n_check.gd` avisa si falta alguno.
+- **Fuentes:** la interfaz usa fuentes de Windows (Segoe UI / Bahnschrift).
+  Las de `assets/fonts/` no se aplican hasta que se decida. Cuando se haga, solo cambia `scripts/ui.gd`.
+- **Estilo de código:** GDScript con tipos, tabulaciones, archivos en UTF-8 sin BOM.
+  - Los comentarios `##` al inicio de cada script explican qué hace; mantenlos al día.
+  - Los commits van en español.
+- Cada cambio deja una línea en `docs/PLAN.md`.
+- Antes de publicar: apagar el menú de pruebas (`DevMenu.ENABLED = false`).
